@@ -772,6 +772,42 @@ select{font-size:14px;padding:4px 8px;border-radius:8px;border:1px solid var(--b
 """
 
 
+CSS += """
+@keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@keyframes pop{from{opacity:0;transform:scale(.7)}to{opacity:1;transform:none}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes ping{0%{transform:scale(1);opacity:.75}100%{transform:scale(3.4);opacity:0}}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(239,83,80,.65)}60%{box-shadow:0 0 0 9px rgba(239,83,80,0)}}
+@keyframes glow{0%,100%{box-shadow:0 0 0 0 rgba(239,83,80,.0)}50%{box-shadow:0 0 14px 2px rgba(239,83,80,.55)}}
+@keyframes cellpulse{0%,100%{fill-opacity:.22}50%{fill-opacity:.48}}
+@keyframes march{to{stroke-dashoffset:-20}}
+@keyframes flow{to{stroke-dashoffset:-11}}
+@keyframes fwd{0%,100%{transform:translateY(3px);opacity:.55}50%{transform:translateY(-4px);opacity:1}}
+@keyframes soft{50%{opacity:.5}}
+.card,.hint,h2{animation:rise .5s ease both}
+.tile{animation:rise .55s ease both}.tile:nth-child(2){animation-delay:.07s}.tile:nth-child(3){animation-delay:.14s}.tile:nth-child(4){animation-delay:.21s}.tile:nth-child(5){animation-delay:.28s}
+.chips .b{animation:pop .4s ease both}.chips .b:nth-child(2){animation-delay:.05s}.chips .b:nth-child(3){animation-delay:.1s}.chips .b:nth-child(4){animation-delay:.15s}.chips .b:nth-child(5){animation-delay:.2s}.chips .b:nth-child(n+6){animation-delay:.25s}
+.tile{transition:transform .15s}.tile:active{transform:scale(.97)}
+.tile.c3{animation:rise .55s ease both,glow 2.2s ease-in-out .6s infinite}
+.btn,.opt,select{transition:transform .15s,background .2s}.btn:active{transform:scale(.9)}
+.sweep{display:inline-block;width:22px;height:22px;border-radius:50%;margin-right:8px;vertical-align:-3px;position:relative;border:1.5px solid #43a047;
+background:radial-gradient(circle,rgba(67,160,71,.9) 0 2px,transparent 3px),repeating-radial-gradient(circle,transparent 0 4px,rgba(67,160,71,.3) 4.5px 5px)}
+.sweep:after{content:"";position:absolute;inset:0;border-radius:50%;background:conic-gradient(from 0deg,rgba(67,160,71,0) 0 290deg,rgba(67,160,71,.85) 360deg);animation:spin 2.8s linear infinite}
+.leaflet-rad-pane .leaflet-layer,.leaflet-sat-pane .leaflet-layer{transition:opacity .45s ease}
+.pill.k3{animation:pulse 1.7s ease-out infinite}
+path.cellp{stroke-dasharray:7 5;animation:march 1.4s linear infinite}
+path.cellp.k3{animation:march 1.4s linear infinite,cellpulse 1.8s ease-in-out infinite}
+path.flow{stroke-dasharray:5 6;animation:flow .9s linear infinite}
+.ap{display:block;animation:fwd 1.3s ease-in-out infinite}
+.ping{position:absolute;width:12px;height:12px;margin:-6px 0 0 -6px;border:2px solid var(--fg);border-radius:50%;animation:ping 2.6s ease-out infinite;pointer-events:none}
+#tl.fc{animation:soft 1.8s ease-in-out infinite}#age.stale{animation:soft 1s ease-in-out infinite}
+body.noanim .card,body.noanim .hint,body.noanim h2,body.noanim .tile,body.noanim .chips .b,body.noanim .sweep:after,body.noanim .pill,body.noanim path.cellp,
+body.noanim path.flow,body.noanim .ap,body.noanim .ping,body.noanim #tl,body.noanim #age{animation:none!important}
+body.noanim .leaflet-rad-pane .leaflet-layer,body.noanim .leaflet-sat-pane .leaflet-layer{transition:none!important}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+"""
+
+
 def fmt(v, nd=0, unit=""):
     return "-" if v is None else f"{v:.{nd}f}{unit}"
 
@@ -1082,6 +1118,7 @@ MAP_HTML = """<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/lib
 <div class="bar"><button id="pl" class="btn">⏸</button><input type="range" id="sl" min="0" max="0" value="0"><b id="tl">…</b></div>
 <div class="bar opts"><label class="opt"><input type="checkbox" id="cr" checked> Radar</label>
 <label class="opt"><input type="checkbox" id="ca" checked> Spazi aerei</label>
+<label class="opt"><input type="checkbox" id="an" checked> Animazioni</label>
 <select id="cs"><option value="">Nuvole · no</option><option value="ir">Nuvole · infrarosso</option><option value="geocolour">Nuvole · colori</option></select>
 <select id="ap"><option value="">Vista: LIRU 50 NM</option><option value="IT">Italia intera</option>__APOPT__</select>
 <select id="cv"><option value="1">Velocità: lenta</option><option value="2">media</option><option value="3">veloce</option></select></div>
@@ -1111,7 +1148,7 @@ LC.forEach(function(l){map.removeLayer(l)})}).catch(function(){});
 L.marker([C[0]+r/60,C[1]],{interactive:false,icon:L.divIcon({className:"rl",iconSize:[0,0],html:"<div>"+r+" NM</div>"})}).addTo(map)});
 D.a.forEach(function(a){L.circleMarker([a[1],a[2]],{radius:3.5,color:K.ar,weight:1,fillColor:K.land,fillOpacity:1,interactive:false}).addTo(map)
 .bindTooltip(a[0],{permanent:true,direction:"bottom",offset:[0,4],className:a[3]?"loc":""})});
-L.marker(C,{interactive:false,icon:L.divIcon({className:"liru",iconSize:[0,0],html:'<div class="lm"></div><div class="ll">LIRU</div>'})}).addTo(map);
+L.marker(C,{interactive:false,icon:L.divIcon({className:"liru",iconSize:[0,0],html:'<div class="ping"></div><div class="lm"></div><div class="ll">LIRU</div>'})}).addTo(map);
 var SW={},SL={};
 function openSec(k){var id="sp-"+k;document.querySelectorAll(".sp").forEach(function(p){p.hidden=p.id!=id});
 var e=document.getElementById(id);if(e)e.scrollIntoView({behavior:"smooth",block:"start"});Object.keys(SW).forEach(function(x){SW[x].setStyle({weight:x==k?3:1})})}
@@ -1127,6 +1164,9 @@ if((j.data||[]).length)$("ca").parentNode.style.display=""}).catch(function(){})
 $("ca").onchange=function(){this.checked?AL.addTo(map):map.removeLayer(AL)};
 map.on("zoomend",function(){map.getContainer().classList.toggle("far",map.getZoom()<7.5)});
 var APR=L.layerGroup().addTo(map);
+var setAnim=function(on){document.body.classList.toggle("noanim",!on)};
+try{if(localStorage.getItem("an")==="0"){$("an").checked=false;setAnim(false)}}catch(e){}
+$("an").onchange=function(){setAnim(this.checked);try{localStorage.setItem("an",this.checked?"1":"0")}catch(e){}};
 var APM=null,APW={},AFG=[],AN=null,NG=13;
 function destp(la,lo,b,r){var a=b*Math.PI/180;return [la+r*Math.cos(a)/60,lo+r*Math.sin(a)/(60*Math.cos(la*Math.PI/180))]}
 function pillIcon(k,c,t){return L.divIcon({className:"sl",iconSize:[0,0],html:'<div class="pill k'+(c==null?"n":c)+'"><b>'+k+'</b>'+(t?'<span>'+t+'</span>':'')+'</div>'})}
@@ -1186,6 +1226,7 @@ else{var a=D.ap[v]||{};APM=v;Object.keys(SW).forEach(function(k){map.removeLayer
 [25,50].forEach(function(r){L.circle([a.lat,a.lon],{radius:r*1852,color:"#4da3ff",weight:1.6,dashArray:"5 5",fill:false,interactive:false}).addTo(APR);
 L.marker([a.lat+r/60,a.lon],{interactive:false,icon:L.divIcon({className:"rl",iconSize:[0,0],html:"<div>"+r+" NM</div>"})}).addTo(APR)});
 L.circleMarker([a.lat,a.lon],{radius:6,color:"#4da3ff",weight:2,fillColor:"#fff",fillOpacity:1,interactive:false}).addTo(APR);
+L.marker([a.lat,a.lon],{interactive:false,icon:L.divIcon({className:"liru",iconSize:[0,0],html:'<div class="ping" style="border-color:#4da3ff"></div>'})}).addTo(APR);
 Object.keys(D.sb).forEach(function(k){var bb=D.sb[k],poly=[[a.lat,a.lon]];for(var i=0;i<11;i++)poly.push(destp(a.lat,a.lon,bb-22.5+4.5*i,50));
 var w=L.polygon(poly,{color:"#4da3ff",weight:1,opacity:.5,fillColor:"#888",fillOpacity:0}).addTo(map),l=L.marker(destp(a.lat,a.lon,bb,33),{interactive:false,icon:pillIcon(k,null,"")}).addTo(map);APW[k]={w:w,l:l};
 w.bindPopup(function(){if(!AN)return "<b>"+v+" · "+k+"</b><br>analisi in corso…";return "<b>"+v+" · "+k+"</b><br>"+AN.t.map(function(t,i){return t.slice(11,13)+"Z "+(AN.sec[k][i]||"–")}).join("<br>")})});
@@ -1198,11 +1239,11 @@ show(ix)};
 var LAY={geocolour:"mtg_fd:rgb_geocolour",ir:"mtg_fd:ir105_hrfi"},fr=[],rad=[],sat=[],ix=0,tm=null,run=true,nr=0,FG=[];
 $("lg").innerHTML=["pioggia debole","pioggia/neve","rovesci","temporale"].map(function(t,i){return '<span class="lgd" style="background:'+SC[i]+'">'+t+'</span>'}).join(" ");
 function arrow(g,lat,lon,m,v){var d=Math.min(v/2,26)*1852,a=m*Math.PI/180,la=lat+d*Math.cos(a)/111320,lo=lon+d*Math.sin(a)/(111320*Math.cos(lat*Math.PI/180));
-g.push(L.polyline([[lat,lon],[la,lo]],{color:K.ar,weight:2.2,interactive:false}));
-g.push(L.marker([la,lo],{interactive:false,icon:L.divIcon({className:"ar",iconSize:[0,0],html:'<div style="transform:translate(-50%,-50%) rotate('+m+'deg)">▲</div>'})}))}
+g.push(L.polyline([[lat,lon],[la,lo]],{color:K.ar,weight:2.2,interactive:false,className:"flow"}));
+g.push(L.marker([la,lo],{interactive:false,icon:L.divIcon({className:"ar",iconSize:[0,0],html:'<div style="transform:translate(-50%,-50%) rotate('+m+'deg)"><span class="ap">▲</span></div>'})}))}
 function mkC(h){return mkCl(D.cl.c[h]||[])}
 function mkCl(list){var g=[];list.forEach(function(c){var col=SC[c.k];
-g.push(L.polygon(c.p,{color:col,weight:2,opacity:.95,fillColor:col,fillOpacity:.3,interactive:false}));
+g.push(L.polygon(c.p,{color:col,weight:2,opacity:.95,fillColor:col,fillOpacity:.3,interactive:false,className:"cellp k"+c.k}));
 if(c.m!=null&&c.v)arrow(g,c.c[0],c.c[1],c.m,c.v);
 if(c.lb){var sz=(c.L-c.W<5)?"ø~"+c.L+" NM":"~"+c.L+"×"+c.W+" NM";
 g.push(L.marker(c.c,{interactive:false,icon:L.divIcon({className:"cl",iconSize:[0,0],html:'<div class="clb k'+c.k+'"><b>'+c.x+'</b><span>'+(c.v!=null?c.v+" kt · ":"")+(c.o?"≥":"~")+c.d+" h</span><span>"+sz+"</span></div>"})}))}});
@@ -1355,7 +1396,11 @@ def compass_html(by, now):
     return '<div id="map"></div>'
 
 
-PANEL_JS = """<script>(function(){var P=document.querySelectorAll(".sp");
+PANEL_JS = """<script>(function(){
+if(!document.body.classList.contains("noanim")&&!matchMedia("(prefers-reduced-motion: reduce)").matches)document.querySelectorAll(".tile b").forEach(function(b){
+var t=b.textContent.trim();if(!/^[0-9]+$/.test(t))return;var v=+t,s0=performance.now();
+(function f(n){var p=Math.min((n-s0)/800,1);b.textContent=Math.round(v*(1-Math.pow(1-p,3)));if(p<1)requestAnimationFrame(f)})(s0)});
+var P=document.querySelectorAll(".sp");
 document.querySelectorAll(".cb").forEach(function(b){b.onclick=function(){var id="sp-"+b.dataset.s;
 P.forEach(function(p){p.hidden=p.id!=id});document.getElementById(id).scrollIntoView({behavior:"smooth",block:"start"})}});
 document.querySelectorAll(".hb").forEach(function(b){b.onclick=function(){var s=b.closest(".sp");
@@ -1424,7 +1469,7 @@ def render(points, metars, now, missing=(), sat=None, grid=None, apdata=None, da
     return f"""<!doctype html><html lang="it"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="refresh" content="300"><title>Cruscotto LIRU</title><style>{CSS}</style></head><body>
-<header class="top"><div><h1>Cruscotto LIRU</h1><div class="mut">50 NM · {MODEL} · aggiornato {now:%H:%M}Z · v1.4</div></div>{age_js}</header>
+<header class="top"><div><h1><span class="sweep"></span>Cruscotto LIRU</h1><div class="mut">50 NM · {MODEL} · aggiornato {now:%H:%M}Z · v1.5</div></div>{age_js}</header>
 <div class="card warn mut">Supporto informativo, non sostituisce briefing, METAR/TAF/SIGMET, ATC e osservazione diretta delle nubi.</div>
 {map_card}
 <div class="card"><div class="lab" style="margin:0 0 6px">LIRU · prossime ore</div><div class="tiles">{tiles}</div>
