@@ -808,6 +808,47 @@ body.noanim .leaflet-rad-pane .leaflet-layer,body.noanim .leaflet-sat-pane .leaf
 """
 
 
+CSS += """
+:root{--bar:rgba(246,247,249,.88)}
+@media (prefers-color-scheme:dark){:root{--bar:rgba(16,18,21,.88)}}
+body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;max-width:860px;margin:0 auto;padding:0 0 92px}
+.appbar{position:sticky;top:0;z-index:25;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 14px;
+background:var(--bar);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border-bottom:1px solid var(--bd)}
+.ttl{display:flex;align-items:center;gap:10px}.ttl h1{font-size:18px;margin:0;letter-spacing:-.2px}.ttl .sweep{margin:0;width:28px;height:28px;flex:none}.sub{font-size:12px}
+#age{font-size:12px;padding:4px 10px;border-radius:999px;background:var(--cn);white-space:nowrap}
+.banner{--acc:#43a047;margin:10px 14px 4px;padding:12px 14px;border-radius:16px;display:flex;gap:12px;align-items:center;font-size:15px;line-height:1.35;
+border-left:6px solid var(--acc);background:var(--c0)}
+.banner.b1{--acc:#e6c200;background:var(--c1)}.banner.b2{--acc:#f08a24;background:var(--c2)}.banner.b3{--acc:#ef5350;background:var(--c3);animation:glow 2.4s ease-in-out infinite}
+.bi{font-size:28px;line-height:1}.bw{font-size:13px;opacity:.85;margin-top:3px}
+main{padding:6px 14px 0}.tab{display:none}.tab.on{display:block;animation:rise .35s ease both}
+h2{font-size:16px;margin:14px 2px 8px}.card h2{margin:0 0 10px}
+.card{border-radius:18px;padding:14px;margin:10px 0;box-shadow:0 2px 8px rgba(0,0,0,.12)}.card.warn{border-left:5px solid #c0392b}
+.mapcard{padding:10px}
+.viewbar{display:flex;align-items:center;gap:10px;margin-bottom:8px}.viewbar label{font-size:12px;text-transform:uppercase;letter-spacing:.5px;color:var(--mut)}
+.viewbar select{flex:1;font-size:15px;padding:8px 10px}
+#map{border-radius:14px;max-height:68vh}
+.bar{margin-top:10px}.btn{width:46px;height:46px;padding:0;border-radius:50%;font-size:18px;display:flex;align-items:center;justify-content:center;flex:none}
+input[type=range]{height:30px;accent-color:#4da3ff}#tl{min-width:140px;font-size:14px}
+.optd{margin-top:10px}.optd summary{cursor:pointer;font-size:14px;color:var(--mut);padding:4px 0}
+.optd .bar{margin-top:6px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:0 0 10px}
+.tile{--acc:#7a8794;padding:12px 12px 10px;border-radius:16px;flex:none}
+.tt{display:flex;align-items:center;gap:6px;font-size:11px;text-transform:uppercase;letter-spacing:.6px;opacity:.85}.ti{font-size:16px}
+.tv{margin-top:6px}.tv b{font-size:30px;line-height:1.05;letter-spacing:-.5px}.tu{font-size:13px;opacity:.75}
+.lvl{display:flex;gap:4px;margin-top:10px}.lvl i{flex:1;height:6px;border-radius:3px;background:rgba(127,127,127,.28)}.lvl i.on{background:var(--acc)}
+.tc{font-size:12px;opacity:.85;margin-top:6px;min-height:15px}
+.tile.c0{--acc:#43a047}.tile.c1{--acc:#e6c200}.tile.c2{--acc:#f08a24}.tile.c3{--acc:#ef5350}
+.tabbar{position:fixed;left:0;right:0;bottom:0;z-index:40;display:flex;justify-content:center;gap:4px;padding:6px 8px calc(6px + env(safe-area-inset-bottom));
+background:var(--bar);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border-top:1px solid var(--bd)}
+.tabbar button{flex:1;max-width:210px;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 4px;border:0;border-radius:14px;background:none;color:var(--mut);font-size:11px;font-weight:600;font-family:inherit}
+.tabbar button .ic{font-size:22px;line-height:1.1;filter:grayscale(.6)}.tabbar button.on{background:var(--cn);color:var(--fg)}.tabbar button.on .ic{filter:none}
+.tabbar button:active{transform:scale(.94)}
+.st{margin:10px 0}.st .hd .sn{font-size:20px}
+.sp{scroll-margin-top:70px}
+@media (min-width:700px){.tabbar{max-width:560px;left:50%;right:auto;transform:translateX(-50%);border-radius:20px 20px 0 0;border:1px solid var(--bd)}}
+"""
+
+
 def fmt(v, nd=0, unit=""):
     return "-" if v is None else f"{v:.{nd}f}{unit}"
 
@@ -1114,17 +1155,18 @@ def sector_card(sec, by, now):
 
 
 MAP_HTML = """<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
-<div class="card mapcard"><div id="map"></div>
+<div class="card mapcard">
+<div class="viewbar"><label for="ap">Vista</label><select id="ap"><option value="">LIRU · 50 NM</option><option value="IT">Italia intera</option>__APOPT__</select></div>
+<div id="map"></div>
 <div class="bar"><button id="pl" class="btn">⏸</button><input type="range" id="sl" min="0" max="0" value="0"><b id="tl">…</b></div>
-<div class="bar opts"><label class="opt"><input type="checkbox" id="cr" checked> Radar</label>
+<div class="s" id="lg"></div>
+<details class="optd"><summary>Opzioni della mappa</summary><div class="bar opts"><label class="opt"><input type="checkbox" id="cr" checked> Radar</label>
 <label class="opt"><input type="checkbox" id="ca" checked> Spazi aerei</label>
 <label class="opt"><input type="checkbox" id="an" checked> Animazioni</label>
 <select id="cs"><option value="">Nuvole · no</option><option value="ir">Nuvole · infrarosso</option><option value="geocolour">Nuvole · colori</option></select>
-<select id="ap"><option value="">Vista: LIRU 50 NM</option><option value="IT">Italia intera</option>__APOPT__</select>
-<select id="cv"><option value="1">Velocità: lenta</option><option value="2">media</option><option value="3">veloce</option></select></div>
-<div class="s" id="lg"></div><div class="s" id="st"></div><div id="apinfo" style="display:none"></div>
-<div class="s">Radar: <a href="https://www.rainviewer.com/">Weather data by RainViewer</a> (ultima ora). PREVISIONE = figure ricavate dalla griglia del modello ICON-EU (punti ogni 11 km): forma, dimensione, moto e durata sono stime, non un radar previsto.
-Nuvole: Contains modified EUMETSAT Meteosat data. Sfondo: Natural Earth. Spazi aerei (se attivi): OpenAIP, uso non commerciale, solo indicativi, non per la navigazione. Tocca un settore per METAR e TAF.</div></div>
+<select id="cv"><option value="1">Velocità: lenta</option><option value="2">media</option><option value="3">veloce</option></select></div></details>
+<div class="s" id="st"></div><div id="apinfo" style="display:none"></div>
+<div class="s">Radar: <a href="https://www.rainviewer.com/">Weather data by RainViewer</a> · Nuvole: dati EUMETSAT modificati · Sfondo: Natural Earth · Altri crediti e avvertenze nella scheda Info.</div></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>(function(){var D=__DATA__,C=D.c,$=function(i){return document.getElementById(i)},
 dark=matchMedia("(prefers-color-scheme:dark)").matches,
@@ -1133,7 +1175,7 @@ SC=["#43a047","#e6c200","#f08a24","#d32f2f"],
 ll=function(l){return l.map(function(q){return [q[1],q[0]]})},
 esc=function(t){return String(t).replace(/&/g,"&amp;").replace(/</g,"&lt;")},
 IT=[[35.3,6.5],[47.2,19]],FT=(D.cl&&D.cl.t&&D.cl.t.length)?D.cl.t:D.ft;
-var map=L.map("map",{zoomSnap:.25,attributionControl:false});
+var map=L.map("map",{zoomSnap:.25,attributionControl:false});window.__map=map;
 map.fitBounds(L.latLng(C).toBounds(190000));$("map").style.background=K.land;
 ["land","base","sat","rad"].forEach(function(n,i){map.createPane(n).style.zIndex=[205,210,250,260][i]});
 var LC=D.geo.coast.map(function(l){return L.polyline(ll(l),{color:K.ln,weight:1.3,opacity:.9,interactive:false}).addTo(map)});
@@ -1312,31 +1354,65 @@ def fmt_taf(raw):
     return re.sub(r"\s+(?=(?:TEMPO|BECMG|FM\d{6}|PROB\d{2})\b)", "\n   ", raw)
 
 
-def cloud_types(h, code, cape):
-    """Tipologia di nubi stimata (euristica) da fenomeno, CAPE e copertura bassa/media/alta."""
+def cloud_layers(h, code, cape):
+    """Tipologie di nubi stimate per strato (euristica da fenomeno, CAPE e copertura bassa/media/alta). Sempre almeno una."""
     lo, mi, hi = (h.get("cl") or 0), (h.get("cm") or 0), (h.get("ch") or 0)
-    t = []
+    cape = cape or 0
+    out = []
     if code and "TS" in code:
-        t.append("CB")
+        out.append(("CB", max(lo, 60)))
     elif code and "SH" in code:
-        t.append("TCU" if (cape or 0) >= 800 else "CU")
+        out.append(("TCU" if cape >= 800 else "CU", lo))
     elif code and any(x in code for x in ("RA", "DZ", "SN")):
-        t.append("NS")
-    elif lo >= 40:
-        t.append("SC" if (cape or 0) < 400 else "CU")
-    if mi >= 40:
-        t.append("AS" if (code and mi >= 80) else "AC")
-    if hi >= 40:
-        t.append("CI")
-    return t or ["poche"]
+        out.append(("NS", max(lo, mi)))
+    elif lo >= 10:
+        out.append(("ST" if (lo >= 80 and cape < 100) else "CU" if cape >= 400 else "SC", lo))
+    if mi >= 10:
+        out.append(("AS" if (mi >= 80 or (code and mi >= 60)) else "AC", mi))
+    if hi >= 10:
+        out.append(("CS" if hi >= 70 else "CI", hi))
+    return out or [("SKC", 0)]
 
 
 def lvl3(v, a, b, c):
     return None if v is None else 0 if v < a else 1 if v < b else 2 if v < c else 3
 
 
-def tile(label, val, unit, lvl):
-    return f'<div class="tile c{"n" if lvl is None else lvl}"><span class="tl">{label}</span><b>{val}</b> <span class="tu">{unit}</span></div>'
+def tile(label, val, unit, lvl, icon="", sub=""):
+    bars = "".join(f'<i class="{"on" if lvl is not None and k <= lvl else ""}"></i>' for k in range(4))
+    cap = sub or (LABELS[lvl] if lvl is not None else "n/d")
+    return (f'<div class="tile c{"n" if lvl is None else lvl}"><div class="tt"><span class="ti">{icon}</span><span class="tl">{label}</span></div>'
+            f'<div class="tv"><b>{val}</b> <span class="tu">{unit}</span></div><div class="lvl">{bars}</div><div class="tc">{cap}</div></div>')
+
+
+def banner_html(points, now):
+    """Fascia di sintesi: il fenomeno peggiore previsto, dove e quando, e se puo' arrivare su LIRU."""
+    sec = sector_data(points)
+    best = None
+    for k, sd in sec.items():
+        for i, c in enumerate(sd["c"]):
+            if c and (best is None or RANK[c] > best[0] or (RANK[c] == best[0] and i < best[1])):
+                best = (RANK[c], i, c)
+    center = points[0]
+    if best:
+        code, hi = best[2], best[1]
+        secs = [k for k, sd in sec.items() if code in sd["c"]]
+        cls = pheno_cls(code)
+        txt = f"<b>{code}</b> previsto nei settori {', '.join(secs)} · entro le {next(iter(sec.values()))['t'][hi][11:13]}Z"
+        etas = [p for p in points[1:] if p["ph"] and p["eta"] is not None and RANK[p["ph"]] >= 6]
+        if etas:
+            p = min(etas, key=lambda q: q["eta"])
+            txt += f" · possibile su LIRU {arrival_text(p, now).split(' ')[0]}"
+        icon = ("🌦️", "🌧️", "🌧️", "⛈️")[cls]
+    else:
+        cls, icon, txt = 0, "✅", "Nessun fenomeno significativo previsto nelle prossime ore"
+    w = center["windlvl"]
+    if w is not None and w >= 2 and w > (cls or 0):                  # vento forte: la fascia non resta verde
+        if not best:
+            icon, txt = "💨", "Nessun fenomeno significativo previsto, ma vento forte"
+        cls = w
+    extra = f'<div class="bw">💨 Raffiche fino a {fmt(center["gust"])} kt su LIRU</div>' if w is not None and w >= 2 else ""
+    return f'<div class="banner b{cls}"><span class="bi">{icon}</span><div>{txt}{extra}</div></div>'
 
 
 def station_card(icao, metar, m_off, tafs):
@@ -1400,6 +1476,9 @@ PANEL_JS = """<script>(function(){
 if(!document.body.classList.contains("noanim")&&!matchMedia("(prefers-reduced-motion: reduce)").matches)document.querySelectorAll(".tile b").forEach(function(b){
 var t=b.textContent.trim();if(!/^[0-9]+$/.test(t))return;var v=+t,s0=performance.now();
 (function f(n){var p=Math.min((n-s0)/800,1);b.textContent=Math.round(v*(1-Math.pow(1-p,3)));if(p<1)requestAnimationFrame(f)})(s0)});
+var tabs=document.querySelectorAll(".tab"),tb=document.querySelectorAll(".tabbar button");
+tb.forEach(function(b){b.onclick=function(){var id=b.dataset.t;tabs.forEach(function(t){t.classList.toggle("on",t.id==="t-"+id)});
+tb.forEach(function(x){x.classList.toggle("on",x===b)});if(id==="map"&&window.__map)setTimeout(function(){window.__map.invalidateSize()},60);window.scrollTo(0,0)}});
 var P=document.querySelectorAll(".sp");
 document.querySelectorAll(".cb").forEach(function(b){b.onclick=function(){var id="sp-"+b.dataset.s;
 P.forEach(function(p){p.hidden=p.id!=id});document.getElementById(id).scrollIntoView({behavior:"smooth",block:"start"})}});
@@ -1434,18 +1513,20 @@ def render(points, metars, now, missing=(), sat=None, grid=None, apdata=None, da
     liru_ph = f'<b>{center["ph"]}</b> entro le {center["ph_time"]}' if center["ph"] else "nessun fenomeno"
     h0 = center["hrs"][0] if center["hrs"] else None
     ft = None if center["frz"] is None else round(center["frz"] * 3.281, -2)
-    ctypes = cloud_types(h0, center["ph"], center["cape"]) if h0 else ["–"]
+    cl = cloud_layers(h0, center["ph"], center["cape"]) if h0 else [("SKC", 0)]
+    pc = lambda v: "n/d" if v is None else f"{v:.0f}%"
+    csub = f"bassa {pc(h0.get('cl'))} · media {pc(h0.get('cm'))} · alta {pc(h0.get('ch'))}" if h0 else ""
     tiles = "".join([
-        tile("CAPE", fmt(center["cape"]), "J/kg", lvl3(center["cape"], 300, 1000, 2000)),
-        tile("Vento", fmt(center["wind"]), "kt", lvl3(center["wind"], 15, 25, 35)),
-        tile("Raffiche", fmt(center["gust"]), "kt", center["windlvl"]),
-        tile("Zero termico", fmt(ft), "ft", None if ft is None else 3 if ft <= 3000 else 2 if ft <= 6000 else 1 if ft <= 9000 else 0),
-        tile("Nubi (stima)", " ".join(ctypes), "", max(({"CB": 3, "TCU": 2, "CU": 1, "NS": 1}.get(c, 0) for c in ctypes), default=0))])
+        tile("CAPE", fmt(center["cape"]), "J/kg", lvl3(center["cape"], 300, 1000, 2000), "⚡"),
+        tile("Vento", fmt(center["wind"]), "kt", lvl3(center["wind"], 15, 25, 35), "💨"),
+        tile("Raffiche", fmt(center["gust"]), "kt", center["windlvl"], "🌬️"),
+        tile("Zero termico", fmt(ft), "ft", None if ft is None else 3 if ft <= 3000 else 2 if ft <= 6000 else 1 if ft <= 9000 else 0, "❄️"),
+        tile("Nubi (stima)", " · ".join(t for t, _ in cl), "", max(({"CB": 3, "TCU": 2, "CU": 1, "NS": 1}.get(t, 0) for t, _ in cl), default=0), "☁️", csub)])
     order = sorted(SECTORS, key=lambda sc: (-max(RANK.get(_worst(by[(sc, 25)], by[(sc, 50)], i), 0) for i in range(len(by[(sc, 25)]["hrs"]))), list(SECTORS).index(sc)))
     cards = "".join(sector_card(sc, by, now) for sc in order)
     age_js = ('<div id="age" class="mut"></div><script>(function(){var t=EPOCH*1000;function u(){'
               'var m=Math.round((Date.now()-t)/60000),e=document.getElementById("age");'
-              'if(m>15){e.className="stale";e.textContent="Dati vecchi di "+m+" min: non fidarti";}'
+              'if(m>15){e.className="stale";e.textContent="Dati vecchi di "+m+" min";}'
               'else{e.className="mut";e.textContent="Dati di "+m+" min fa";}}'
               'u();setInterval(u,20000);})();</script>').replace("EPOCH", str(int(now.timestamp())))
     map_card = MAP_HTML.replace("__DATA__", json.dumps(map_data(points, sat, grid, apdata))).replace("__APOPT__", AP_OPTS)
@@ -1464,20 +1545,28 @@ def render(points, metars, now, missing=(), sat=None, grid=None, apdata=None, da
                 + station_card("LIRA", mm.get("LIRA", ""), True, [("TAF", ap.get("LIRA", {}).get("taf", ""), True)])
                 + station_card("LIRF", mm.get("LIRF", ""), True, [("TAF", ap.get("LIRF", {}).get("taf", ""), True)]))
     legend = ("Severità crescente: -RA, -DZ, RA, DZ, +RA, -SHRA, SHRA, +SHRA, -TSRA, TSRA, +TSRA, TSGR (neve: -SN, SN, +SN, SHSN). "
-              "Freccia = direzione di spostamento (vento a 700 hPa). «Su LIRU» = ora stimata di arrivo in linea retta (±30'). "
-              "Le tipologie di nubi sono stimate dal modello. Quando un METAR o un TAF è «fittizio» è generato dal modello: non è ufficiale.")
+              "La freccia indica la direzione di spostamento (vento a 700 hPa). «Su LIRU» è l'ora stimata di arrivo in linea retta (±30'). "
+              "Le tipologie di nubi sono stimate dal modello per strato (bassa, media, alta). "
+              "Un METAR o un TAF «fittizio» è generato dal modello: non è ufficiale.")
     return f"""<!doctype html><html lang="it"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta http-equiv="refresh" content="300"><title>Cruscotto LIRU</title><style>{CSS}</style></head><body>
-<header class="top"><div><h1><span class="sweep"></span>Cruscotto LIRU</h1><div class="mut">50 NM · {MODEL} · aggiornato {now:%H:%M}Z · v1.5</div></div>{age_js}</header>
-<div class="card warn mut">Supporto informativo, non sostituisce briefing, METAR/TAF/SIGMET, ATC e osservazione diretta delle nubi.</div>
-{map_card}
-<div class="card"><div class="lab" style="margin:0 0 6px">LIRU · prossime ore</div><div class="tiles">{tiles}</div>
-<div class="s">{liru_ph} · Regime: {html.escape(regime(points))}<br>{top}</div>{missing_note(missing)}</div>
-<div class="mut hint">Tocca un settore sulla mappa per METAR/TAF fittizi e immagine prevista.</div>
-{cards}
-<h2>METAR e TAF</h2>{stations}
-<div class="mut">{legend}</div>
+<header class="appbar"><div class="ttl"><span class="sweep"></span><div><h1>Cruscotto LIRU</h1><div class="mut sub">50 NM · {MODEL} · {now:%H:%M}Z · v1.6</div></div></div>{age_js}</header>
+{banner_html(points, now)}
+<main>
+<section id="t-map" class="tab on">{map_card}
+<div class="mut hint">Tocca un settore sulla mappa per METAR/TAF fittizi e immagine prevista.</div>{cards}</section>
+<section id="t-liru" class="tab"><div class="card"><h2>LIRU · prossime ore</h2><div class="tiles">{tiles}</div>
+<div class="s">{liru_ph} · Regime: {html.escape(regime(points))}<br>{top}</div>{missing_note(missing)}</div></section>
+<section id="t-wx" class="tab"><h2>METAR e TAF</h2>{stations}</section>
+<section id="t-info" class="tab"><div class="card"><h2>Come leggere</h2><div class="s">{legend}</div></div>
+<div class="card warn"><h2>Avvertenze</h2><div class="s">Supporto informativo: non sostituisce briefing, METAR/TAF/SIGMET ufficiali, ATC né l'osservazione diretta delle nubi.
+Le previsioni del modello possono sbagliare posizione, forma e orario dei fenomeni. Gli spazi aerei sono indicativi e non per la navigazione.</div></div>
+<div class="card"><h2>Crediti</h2><div class="s">Radar: <a href="https://www.rainviewer.com/">RainViewer</a>. Nuvole: dati Meteosat EUMETSAT modificati (GeoColour: EUMETSAT e NASA).
+Modello: DWD ICON-EU tramite Open-Meteo. METAR e TAF: aviationweather.gov. Sfondo: Natural Earth. Spazi aerei (se attivi): OpenAIP, uso non commerciale.</div></div></section>
+</main>
+<nav class="tabbar"><button data-t="map" class="on"><span class="ic">🗺️</span>Mappa</button><button data-t="liru"><span class="ic">📊</span>LIRU</button>
+<button data-t="wx"><span class="ic">📄</span>METAR/TAF</button><button data-t="info"><span class="ic">ℹ️</span>Info</button></nav>
 {PANEL_JS}</body></html>"""
 
 
