@@ -662,9 +662,9 @@ def tutorial_html():
             + sec("METAR e TAF", "METAR and TAF",
                   "Quelli UFFICIALI vengono da aviationweather.gov. Se manca il METAR di LIRU, o per il TAF di oggi e di domani, il sistema ne genera uno FITTIZIO dal modello: serve a capire la tendenza, non è valido per la navigazione. Nei TAF, BECMG indica un cambio graduale e TEMPO una variazione temporanea.",
                   "OFFICIAL ones come from aviationweather.gov. If the LIRU METAR is missing, or for today's and tomorrow's TAF, the system generates a FICTITIOUS one from the model: it shows the trend and is not valid for navigation. In TAFs, BECMG means a gradual change and TEMPO a temporary variation.")
-            + sec("Limiti e buon uso", "Limits and good practice",
-                  "I dati si aggiornano ogni pochi minuti ma possono ritardare: controlla l'indicatore «Dati di N min fa». Il modello può sbagliare posizione e orario dei fenomeni. Confronta sempre con le fonti ufficiali e con ciò che vedi fuori. La decisione resta del pilota.",
-                  "Data refresh every few minutes but can be late: check the “Data N min ago” indicator. The model can get the position and timing of phenomena wrong. Always compare with official sources and with what you see outside. The decision rests with the pilot.")
+            + sec("Aggiornare i dati", "Refreshing the data",
+                  "La pagina si ricarica da sola ogni 5 minuti. Il tasto ⟳ in alto la ricarica subito, con i dati più recenti già pubblicati e nuove immagini radar. Dopo la pubblicazione di nuovi dati può servire fino a un paio di minuti: se l'indicatore mostra ancora «Dati vecchi», riprova più tardi. Il tasto diventa rosso e pulsa quando i dati hanno più di 15 minuti.",
+                  "The page reloads by itself every 5 minutes. The ⟳ button at the top reloads it now, with the latest data already published and new radar images. After new data is published it can take up to a couple of minutes: if the indicator still shows “Data old”, try again later. The button turns red and pulses when the data is more than 15 minutes old.")
             + "</div>")
 
 
@@ -672,7 +672,10 @@ def footer_html():
     disc = T("Strumento a solo scopo informativo e di supporto. Le informazioni sono generate automaticamente da modelli e fonti pubbliche e possono essere errate, incomplete o in ritardo: non sostituiscono briefing, METAR/TAF/SIGMET/AIRMET ufficiali, ATC né il giudizio del pilota. Gli autori e i collaboratori non si assumono alcuna responsabilità per l'uso delle informazioni né per danni o decisioni che ne derivino. Il pilota è l'unico responsabile della sicurezza del volo.",
              "For information and support purposes only. The information is generated automatically from models and public sources and may be wrong, incomplete or late: it does not replace official briefings, METAR/TAF/SIGMET/AIRMET, ATC or the pilot's judgement. The authors and contributors accept no responsibility for the use of this information or for any damage or decisions arising from it. The pilot is solely responsible for flight safety.")
     cr = T("Creato da Claudio Pernazza con il supporto di Claude (Anthropic)", "Created by Claudio Pernazza with the support of Claude (Anthropic)")
-    return f'<div class="foot"><div class="disc">{disc}</div><div class="cr">{cr}</div></div>'
+    lim = T("I dati si aggiornano ogni pochi minuti ma possono ritardare: controlla l'indicatore «Dati di N min fa». Il modello può sbagliare posizione e orario dei fenomeni. Confronta sempre con le fonti ufficiali e con ciò che vedi fuori. La decisione resta del pilota.",
+            "Data refresh every few minutes but can be late: check the “Data N min ago” indicator. The model can get the position and timing of phenomena wrong. Always compare with official sources and with what you see outside. The decision rests with the pilot.")
+    return (f'<div class="foot"><div class="limits"><b>⚠ {T("Limiti e buon uso", "Limits and good practice")}</b><br>{lim}</div>'
+            f'<div class="disc">{disc}</div><div class="cr">{cr}</div></div>')
 
 
 def missing_vars(series):
@@ -1072,6 +1075,17 @@ body.noscroll{overflow:hidden}
 .tut details{border-top:1px solid var(--bd);padding:2px 0}.tut summary{cursor:pointer;font-weight:600;font-size:15px;padding:12px 2px}
 .tut .tb{font-size:14px;line-height:1.55;padding:0 2px 12px;color:var(--fg);opacity:.92}
 .tut h2{margin-bottom:4px}
+"""
+
+
+CSS += """
+:root{--red:#b71c1c}@media (prefers-color-scheme:dark){:root{--red:#ff7b78}}
+.limits{margin:0 0 12px;padding:12px 14px;border-radius:14px;border:2px solid var(--red);background:rgba(211,47,47,.10);color:var(--red);font-size:14px;line-height:1.5;font-weight:600}
+.limits b{font-size:15px}
+.rf{width:34px;height:34px;border-radius:50%;border:1px solid var(--bd);background:var(--card);color:var(--fg);font-size:19px;line-height:1;padding:0;display:flex;align-items:center;justify-content:center;flex:none;transition:transform .15s}
+.rf:active{transform:scale(.9)}.rf.spin{animation:spin .8s linear infinite}
+.rf.hot{border-color:var(--red);color:var(--red);animation:pulse 1.7s ease-out infinite}
+body.noanim .rf.hot{animation:none!important}
 """
 
 
@@ -1730,6 +1744,12 @@ def compass_html(by, now):
 
 PANEL_JS = """<script>(function(){
 var INFO=__INFO__;
+function reloadNow(){try{sessionStorage.setItem("tab",(document.querySelector(".tab.on")||{id:"t-map"}).id.slice(2))}catch(e){}
+location.replace(location.pathname+"?r="+Date.now())}
+window.__reload=reloadNow;
+var rfb=document.getElementById("rf");if(rfb)rfb.onclick=function(){rfb.classList.add("spin");reloadNow()};
+setInterval(function(){var q=document.getElementById("sheet");if(q&&!q.hidden)return;reloadNow()},300000);
+if(window.__age)window.__age();
 document.querySelectorAll(".lang button").forEach(function(x){x.classList.toggle("on",x.dataset.l===window.LANG)});
 document.querySelectorAll(".lang button").forEach(function(b){b.onclick=function(){window.LANG=b.dataset.l;document.body.classList.toggle("en",window.LANG==="en");document.documentElement.lang=window.LANG;
 try{localStorage.setItem("lang",window.LANG)}catch(e){}
@@ -1741,6 +1761,7 @@ var t=b.textContent.trim();if(!/^[0-9]+$/.test(t))return;var v=+t,s0=performance
 var tabs=document.querySelectorAll(".tab"),tb=document.querySelectorAll(".tabbar button");
 tb.forEach(function(b){b.onclick=function(){var id=b.dataset.t;tabs.forEach(function(t){t.classList.toggle("on",t.id==="t-"+id)});
 tb.forEach(function(x){x.classList.toggle("on",x===b)});if(id==="map"&&window.__map)setTimeout(function(){window.__map.invalidateSize()},60);window.scrollTo(0,0)}});
+try{var t0=sessionStorage.getItem("tab");if(t0){sessionStorage.removeItem("tab");var b0=document.querySelector('.tabbar button[data-t="'+t0+'"]');if(b0&&t0!=="map")b0.onclick()}}catch(e){}
 document.querySelectorAll(".hb").forEach(function(b){b.onclick=function(){var s=b.closest(".sp");
 s.querySelectorAll(".hb").forEach(function(x){x.classList.toggle("on",x==b)});
 s.querySelectorAll(".fr").forEach(function(g){g.style.display=g.dataset.h==b.dataset.h?"":"none"})}});
@@ -1807,7 +1828,7 @@ def render(points, metars, now, missing=(), sat=None, grid=None, apdata=None, da
     order = sorted(SECTORS, key=lambda sc: (-max(RANK.get(_worst(by[(sc, 25)], by[(sc, 50)], i), 0) for i in range(len(by[(sc, 25)]["hrs"]))), list(SECTORS).index(sc)))
     cards = "".join(sector_card(sc, by, now) for sc in order)
     age_js = ('<div id="age" class="mut"></div><script>(function(){var t=EPOCH*1000;function u(){'
-              'var m=Math.round((Date.now()-t)/60000),e=document.getElementById("age"),en=window.LANG==="en";'
+              'var m=Math.round((Date.now()-t)/60000),e=document.getElementById("age"),en=window.LANG==="en",rf=document.getElementById("rf");if(rf)rf.classList.toggle("hot",m>15);'
               'if(m>15){e.className="stale";e.textContent=en?"Data "+m+" min old":"Dati vecchi di "+m+" min";}'
               'else{e.className="mut";e.textContent=en?"Data "+m+" min ago":"Dati di "+m+" min fa";}}'
               'u();setInterval(u,20000);window.__age=u;})();</script>').replace("EPOCH", str(int(now.timestamp())))
@@ -1841,10 +1862,10 @@ def render(points, metars, now, missing=(), sat=None, grid=None, apdata=None, da
     nav = "".join(f'<button data-t="{k}"{on if k == "map" else ""}><span class="ic">{ic}</span>{T(a, b)}</button>' for k, ic, a, b in tabs)
     return f"""<!doctype html><html lang="it"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta http-equiv="refresh" content="300"><title>Cruscotto LIRU</title><style>{CSS}</style></head><body>
+<title>Cruscotto LIRU</title><style>{CSS}</style></head><body>
 {LANG_JS}
-<header class="appbar"><div class="ttl"><span class="sweep"></span><div><h1>Cruscotto LIRU</h1><div class="mut sub">50 NM · {MODEL} · {now:%H:%M}Z · v1.7</div></div></div>
-<div class="rt">{age_js}<div class="lang"><button data-l="it">IT</button><button data-l="en">EN</button></div></div></header>
+<header class="appbar"><div class="ttl"><span class="sweep"></span><div><h1>Cruscotto LIRU</h1><div class="mut sub">50 NM · {MODEL} · {now:%H:%M}Z · v1.8</div></div></div>
+<div class="rt">{age_js}<button id="rf" class="rf" aria-label="Aggiorna / Refresh" title="Aggiorna / Refresh">⟳</button><div class="lang"><button data-l="it">IT</button><button data-l="en">EN</button></div></div></header>
 {banner_html(points, now)}
 <main>
 <section id="t-map" class="tab on">{map_card}
