@@ -5,24 +5,16 @@ on:
     - cron: "*/5 * * * *"
   workflow_dispatch:
 
-# La pagina viene pubblicata direttamente da questo workflow (Settings -> Pages -> Source: GitHub Actions).
-# Cosi' non vale il limite di 10 pubblicazioni all'ora delle pagine pubblicate da un ramo.
 permissions:
   contents: write
-  pages: write
-  id-token: write
 
 concurrency:
   group: aggiorna
   cancel-in-progress: false
 
 jobs:
-  aggiorna:
+  run:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -32,14 +24,9 @@ jobs:
       - run: python nowcast.py
         env:
           OPENAIP_API_KEY: ${{ secrets.OPENAIP_API_KEY }}
-      - name: Salva lo stato (cache e storico, non la pagina)
+      - name: Salva risultati
         run: |
           git config user.name "cruscotto-bot"
           git config user.email "bot@users.noreply.github.com"
-          git add data docs ':(exclude)docs/index.html'
-          git diff --cached --quiet || (git commit -m "stato $(date -u +%H:%MZ)" && git pull --rebase && git push)
-      - uses: actions/upload-pages-artifact@v3
-        with:
-          path: docs
-      - id: deployment
-        uses: actions/deploy-pages@v4
+          git add docs data
+          git diff --cached --quiet || (git commit -m "aggiornamento $(date -u +%H:%MZ)" && git pull --rebase && git push)
