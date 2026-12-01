@@ -140,7 +140,7 @@ def trim_past(series, now):
                     h[key] = h[key][k:]
 
 
-GRID_N, GRID_REFRESH_MIN = 17, 100
+GRID_N, GRID_REFRESH_MIN = 17, 180
 GRID_VARS = ["precipitation", "showers", "weather_code", "cape", "temperature_2m", "wind_speed_700hPa", "wind_direction_700hPa"]
 PALETTE = []
 
@@ -157,7 +157,7 @@ def fetch_grid(now):
     try:
         if path.exists():
             old = json.loads(path.read_text())
-            if old.get("n") == GRID_N and "v" in old and (now - dt.datetime.fromisoformat(old["ts"])).total_seconds() < GRID_REFRESH_MIN * 60:
+            if old.get("n") == GRID_N and "v" in old and old.get("model", MODEL) == GRID_MODEL and (now - dt.datetime.fromisoformat(old["ts"])).total_seconds() < GRID_REFRESH_MIN * 60:
                 return old
             if old.get("n") != GRID_N or "v" not in old:
                 old = None
@@ -166,7 +166,7 @@ def fetch_grid(now):
             ch = pts[k:k + 45]
             r = requests.get("https://api.open-meteo.com/v1/forecast", timeout=40, params={
                 "latitude": ",".join(str(a) for a, _ in ch), "longitude": ",".join(str(b) for _, b in ch),
-                "hourly": ",".join(GRID_VARS), "models": MODEL, "wind_speed_unit": "kn", "timezone": "UTC",
+                "hourly": ",".join(GRID_VARS), "models": GRID_MODEL, "wind_speed_unit": "kn", "timezone": "UTC",
                 "forecast_hours": HORIZON_H + 3})
             if r.status_code != 200:
                 raise RuntimeError(f"Open-Meteo {r.status_code}: {r.text[:200]}")
@@ -177,7 +177,7 @@ def fetch_grid(now):
                     cols[v].append(loc["hourly"].get(v) or [None] * len(times))
         nd = {"precipitation": 2, "showers": 2, "temperature_2m": 1}
         rd = lambda x, v: None if x is None else round(x, nd.get(v, 0))
-        g = {"n": GRID_N, "ts": now.isoformat(timespec="seconds"), "t": times,
+        g = {"n": GRID_N, "ts": now.isoformat(timespec="seconds"), "model": GRID_MODEL, "t": times,
              "v": {v: [[rd(cols[v][c][h], v) for c in range(len(pts))] for h in range(len(times))] for v in GRID_VARS}}
         DOCS.mkdir(exist_ok=True)
         path.write_text(json.dumps(g, separators=(",", ":")))
@@ -468,8 +468,8 @@ def fetch_italy():
 
 def fetch_airports():
     """METAR e TAF ufficiali dei campi del menu (aviationweather.gov)."""
-    out = {k: {"lat": v[0], "lon": v[1], "metar": "", "taf": ""} for k, v in AIRPORT_MENU.items()}
-    ids = ",".join(AIRPORT_MENU)
+    out = {k: {"lat": v[0], "lon": v[1], "metar": "", "taf": ""} for k, v in {**AIRPORT_MENU, "LIRU": CENTER}.items()}
+    ids = ",".join(list(AIRPORT_MENU) + ["LIRU"])
     for kind, key, raw, stamp in (("metar", "metar", "rawOb", "obsTime"), ("taf", "taf", "rawTAF", "issueTime")):
         try:
             r = requests.get(f"https://aviationweather.gov/api/data/{kind}", params={"ids": ids, "format": "json", "hours": 4}, timeout=20)
@@ -633,6 +633,13 @@ def info_dict():
         "conv": [T("Conv · ambiente convettivo", "Conv · convective environment"),
                  P("Quanto l'ambiente è favorevole alla convezione nel punto, calcolato dal CAPE e dall'indice di sollevamento e ridotto se c'è un forte cappello (CIN). Se è previsto un temporale non scende mai sotto Moderato.",
                    "How favourable the environment is to convection at the point, computed from CAPE and the lifted index and reduced if there is a strong cap (CIN). If a thunderstorm is forecast it never drops below Moderate.")],
+        "models": [T("Come uso più modelli", "How I use several models"),
+                   P("Ogni modello meteo sbaglia in modo diverso. Qui ne vengono confrontati diversi (ad esempio ICON-2I italiano a 2 km, ICON-EU, ECMWF, Météo-France, GFS).",
+                     "Every weather model makes different mistakes. Several are compared here (for example the Italian 2 km ICON-2I, ICON-EU, ECMWF, Météo-France, GFS).")
+                   + P("Per ogni punto e ogni ora i modelli «votano» se ci sarà un fenomeno e quale: se la maggioranza pesata lo prevede, viene mostrato (es. «4/7 modelli»). Il voto di ciascun modello pesa in base a quanto ha indovinato nelle ultime 48 ore rispetto ai METAR reali di LIRF, LIRA e LIRU, oltre a una fiducia di partenza.",
+                       "For each point and hour the models “vote” on whether there will be a phenomenon and which: if the weighted majority forecasts it, it is shown (e.g. “4/7 models”). Each model's vote is weighted by how well it did in the last 48 hours compared with the real METARs of LIRF, LIRA and LIRU, plus a base level of trust.")
+                   + P("Limite: 48 ore e tre stazioni sono pochi dati; il voto non garantisce di avere ragione, ma riduce gli errori di un singolo modello.",
+                       "Limit: 48 hours and three stations are little data; the vote does not guarantee being right, but it reduces the errors of a single model.")],
         "code": [T("Codici dei fenomeni", "Phenomenon codes"),
                  P("Come nei METAR: il segno − indica intensità debole, nessun segno moderata, + forte.", "As in METARs: − means light intensity, no sign moderate, + heavy.")
                  + _scale([(Y_, "RA · pioggia · DZ · pioggerella", "RA · rain · DZ · drizzle"), (O_, "SHRA · rovescio di pioggia", "SHRA · rain shower"),
@@ -662,6 +669,9 @@ def tutorial_html():
             + sec("METAR e TAF", "METAR and TAF",
                   "Quelli UFFICIALI vengono da aviationweather.gov. Se manca il METAR di LIRU, o per il TAF di oggi e di domani, il sistema ne genera uno FITTIZIO dal modello: serve a capire la tendenza, non è valido per la navigazione. Nei TAF, BECMG indica un cambio graduale e TEMPO una variazione temporanea.",
                   "OFFICIAL ones come from aviationweather.gov. If the LIRU METAR is missing, or for today's and tomorrow's TAF, the system generates a FICTITIOUS one from the model: it shows the trend and is not valid for navigation. In TAFs, BECMG means a gradual change and TEMPO a temporary variation.")
+            + sec("Come scelgo i modelli", "How the models are chosen",
+                  "Più modelli meteo vengono confrontati ogni ora. Per ogni punto votano se ci sarà pioggia, rovesci o temporale: la maggioranza pesata decide (accanto al fenomeno vedi, ad esempio, «4/7 modelli»). Il peso di ciascun modello dipende da quanto ha indovinato nelle ultime 48 ore rispetto ai METAR reali. Nella scheda LIRU trovi la classifica dei modelli.",
+                  "Several weather models are compared every hour. For each point they vote on whether there will be rain, showers or a thunderstorm: the weighted majority decides (next to the phenomenon you see, for example, “4/7 models”). The weight of each model depends on how well it did in the last 48 hours compared with the real METARs. The LIRU tab shows the model ranking.")
             + sec("Aggiornare i dati", "Refreshing the data",
                   "La pagina si ricarica da sola ogni 5 minuti. Il tasto ⟳ in alto la ricarica subito, con i dati più recenti già pubblicati e nuove immagini radar. Dopo la pubblicazione di nuovi dati può servire fino a un paio di minuti: se l'indicatore mostra ancora «Dati vecchi», riprova più tardi. Il tasto diventa rosso e pulsa quando i dati hanno più di 15 minuti.",
                   "The page reloads by itself every 5 minutes. The ⟳ button at the top reloads it now, with the latest data already published and new radar images. After new data is published it can take up to a couple of minutes: if the indicator still shows “Data old”, try again later. The button turns red and pulses when the data is more than 15 minutes old.")
@@ -676,6 +686,222 @@ def footer_html():
             "Data refresh every few minutes but can be late: check the “Data N min ago” indicator. The model can get the position and timing of phenomena wrong. Always compare with official sources and with what you see outside. The decision rests with the pilot.")
     return (f'<div class="foot"><div class="limits"><b>⚠ {T("Limiti e buon uso", "Limits and good practice")}</b><br>{lim}</div>'
             f'<div class="disc">{disc}</div><div class="cr">{cr}</div></div>')
+
+
+MODEL_CANDIDATES = ["italia_meteo_arpae_icon_2i", "icon_eu", "ecmwf_ifs025", "meteofrance_seamless", "icon_global", "gfs_seamless", "gem_seamless", "ukmo_seamless"]
+MODEL_PRIOR = {"italia_meteo_arpae_icon_2i": 1.0, "icon_eu": 0.9, "ecmwf_ifs025": 0.9, "meteofrance_seamless": 0.75, "icon_global": 0.65,
+               "gfs_seamless": 0.6, "gem_seamless": 0.5, "ukmo_seamless": 0.65}
+MODEL_NAMES = {"italia_meteo_arpae_icon_2i": "ICON-2I (Italia, 2 km)", "icon_eu": "ICON-EU (7 km)", "ecmwf_ifs025": "ECMWF IFS",
+               "meteofrance_seamless": "Météo-France (ARPEGE)", "icon_global": "ICON globale", "gfs_seamless": "GFS (NOAA)",
+               "gem_seamless": "GEM (Canada)", "ukmo_seamless": "UK Met Office"}
+GRID_MODEL = MODEL
+DEC_VARS = ["precipitation", "weather_code", "cape", "temperature_2m", "wind_speed_10m", "wind_gusts_10m"]
+VERIF_STATIONS = {"LIRF": (41.800, 12.239), "LIRA": (41.799, 12.595), "LIRU": (41.952, 12.499)}
+MM = {}        # modelli usati, pesi e verifica: riempito da main() e letto da render()
+
+
+def _om(params):
+    r = requests.get("https://api.open-meteo.com/v1/forecast", params=params, timeout=40)
+    if r.status_code != 200:
+        raise RuntimeError(f"Open-Meteo {r.status_code}: {r.text[:200]}")
+    return r.json()
+
+
+def discover_models():
+    """Prova uno per uno i modelli candidati (1 punto): tiene quelli che rispondono; 'full' = hanno tutte le variabili della griglia."""
+    out = []
+    for m in MODEL_CANDIDATES:
+        try:
+            hh = _om({"latitude": CENTER[0], "longitude": CENTER[1], "hourly": ",".join(GRID_VARS), "models": m, "forecast_hours": 2,
+                      "timezone": "UTC", "wind_speed_unit": "kn"})["hourly"]
+            if not any(v is not None for v in hh.get("precipitation", [])):
+                continue
+            has = lambda k: any(v is not None for v in hh.get(k, []))
+            out.append({"id": m, "full": all(has(k) for k in ("precipitation", "weather_code", "cape", "temperature_2m", "wind_speed_700hPa", "wind_direction_700hPa"))})
+        except Exception as e:  # noqa: BLE001
+            print("modello non disponibile:", m, str(e)[:80])
+    return out
+
+
+def fetch_multi(points, ids):
+    """Variabili decisive di tutti i modelli per i 17 punti (una sola richiesta)."""
+    if len(ids) < 2:
+        return None
+    d = _om({"latitude": ",".join(str(p["lat"]) for p in points), "longitude": ",".join(str(p["lon"]) for p in points),
+             "hourly": ",".join(DEC_VARS), "models": ",".join(ids), "forecast_hours": HORIZON_H + 3, "wind_speed_unit": "kn", "timezone": "UTC"})
+    locs = d if isinstance(d, list) else [d]
+    times = locs[0]["hourly"]["time"]
+    per = []
+    for loc in locs:
+        h = loc["hourly"]
+        per.append({m: {v: (h.get(f"{v}_{m}") or [None] * len(times)) for v in DEC_VARS} for m in ids})
+    return {"t": times, "models": ids, "p": per}
+
+
+_PRECIP_TOK = re.compile(r"[-+]?(VC)?(MI|BC|PR|DR|BL|SH|TS|FZ)?(DZ|RA|SN|SG|PL|GR|GS|UP)+$")
+
+
+def fetch_obs_past(ids):
+    """METAR delle ultime ore e uscite 'passate' dei modelli negli stessi punti (LIRF, LIRA, LIRU)."""
+    obs = None
+    for hrs in (48, 24):
+        try:
+            r = requests.get("https://aviationweather.gov/api/data/metar", timeout=30,
+                             params={"ids": ",".join(VERIF_STATIONS), "format": "json", "hours": hrs})
+            obs = r.json()
+            if obs:
+                break
+        except Exception as e:  # noqa: BLE001
+            print("verifica: METAR non disponibili:", str(e)[:80])
+    st = list(VERIF_STATIONS.items())
+    d = _om({"latitude": ",".join(str(v[0]) for _, v in st), "longitude": ",".join(str(v[1]) for _, v in st),
+             "hourly": "precipitation,wind_speed_10m,temperature_2m", "models": ",".join(ids), "past_days": 2, "forecast_days": 1,
+             "wind_speed_unit": "kn", "timezone": "UTC"})
+    locs = d if isinstance(d, list) else [d]
+    past = {}
+    for (name, _), loc in zip(st, locs):
+        h = loc["hourly"]
+        past[name] = {"time": h["time"]}
+        for m in ids:
+            past[name][m] = {v: (h.get(f"{v}_{m}") if len(ids) > 1 else h.get(v)) or [None] * len(h["time"])
+                             for v in ("precipitation", "wind_speed_10m", "temperature_2m")}
+    return obs or [], past
+
+
+def score_models(obs, past, ids):
+    """Confronta ogni modello con i METAR: pioggia si'/no (CSI), errore medio sul vento e sulla temperatura."""
+    per = {}
+    for o in obs:
+        stn, ts = o.get("icaoId"), o.get("obsTime")
+        if stn not in past or ts is None:
+            continue
+        lab = dt.datetime.fromtimestamp(math.ceil(ts / 3600) * 3600, dt.timezone.utc).strftime("%Y-%m-%dT%H:00")
+        d = per.setdefault((stn, lab), {"p": False, "ws": [], "t": []})
+        wx = o.get("wxString")
+        d["p"] = d["p"] or (bool(re.search(r"(RA|DZ|SH|TS|SN|GR|GS|SG|PL|UP)", wx)) if wx else any(_PRECIP_TOK.match(t) for t in (o.get("rawOb") or "").split()[3:]))
+        if o.get("wspd") is not None:
+            d["ws"].append(o["wspd"])
+        if o.get("temp") is not None:
+            d["t"].append(o["temp"])
+    tix = {stn: {t: i for i, t in enumerate(p["time"])} for stn, p in past.items()}
+    n_ev = sum(1 for d in per.values() if d["p"])
+    scores = {}
+    for m in ids:
+        hit = miss = fa = cn = 0
+        wae, tae = [], []
+        for (stn, lab), d in per.items():
+            i = tix[stn].get(lab)
+            pm = past[stn].get(m)
+            if i is None or not pm:
+                continue
+            P = pm["precipitation"][i]
+            if P is not None:
+                ev = P >= 0.1
+                if d["p"]:
+                    hit, miss = hit + ev, miss + (not ev)
+                else:
+                    fa, cn = fa + ev, cn + (not ev)
+            w = pm["wind_speed_10m"][i]
+            if w is not None and d["ws"]:
+                wae.append(abs(w - sum(d["ws"]) / len(d["ws"])))
+            t = pm["temperature_2m"][i]
+            if t is not None and d["t"]:
+                tae.append(abs(t - sum(d["t"]) / len(d["t"])))
+        csi = hit / (hit + miss + fa) if n_ev >= 2 and (hit + miss + fa) else None
+        wm = sum(wae) / len(wae) if wae else None
+        tm_ = sum(tae) / len(tae) if tae else None
+        comp = [(0.5, csi), (0.25, None if wm is None else max(0.0, 1 - wm / 8)), (0.25, None if tm_ is None else max(0.0, 1 - tm_ / 3))]
+        comp = [(w, v) for w, v in comp if v is not None]
+        scores[m] = {"s": (sum(w * v for w, v in comp) / sum(w for w, _ in comp)) if comp else None, "csi": csi, "wmae": wm, "tmae": tm_,
+                     "hit": hit, "miss": miss, "fa": fa}
+    return {"scores": scores, "n": len(per), "events": n_ev}
+
+
+def verify_models(ids):
+    obs, past = fetch_obs_past(ids)
+    return score_models(obs, past, ids)
+
+
+def model_weights(ids, skill):
+    """Peso di ogni modello: un po' di fiducia di partenza (prior) piu' la verifica recente sui METAR (se ci sono abbastanza dati)."""
+    w = {}
+    for m in ids:
+        pr = MODEL_PRIOR.get(m, 0.5)
+        sc = ((skill or {}).get("scores", {}).get(m) or {}).get("s")
+        w[m] = pr if sc is None or (skill or {}).get("n", 0) < 12 else 0.35 * pr + 0.65 * sc
+    w = {m: v ** 1.5 for m, v in w.items()}          # chi ha indovinato di piu' pesa piu' che proporzionalmente
+    z = sum(w.values()) or 1.0
+    return {m: v / z for m, v in w.items()}
+
+
+def consensus_code(votes):
+    """votes = [(peso, codice|None), ...] -> (codice di consenso, modelli a favore, modelli totali)."""
+    tot = sum(w for w, _ in votes)
+    yes = sum(1 for _, c in votes if c)
+    if not tot or sum(w for w, c in votes if c) / tot < 0.5:
+        return None, yes, len(votes)
+    byc = {}
+    for w, c in votes:
+        if c:
+            byc[c] = byc.get(c, 0) + w
+    ts = {c: w for c, w in byc.items() if "TS" in c}
+    if ts and sum(ts.values()) / tot >= 0.35:
+        return max(ts, key=ts.get), yes, len(votes)
+    return max(byc, key=lambda c: (byc[c], RANK[c])), yes, len(votes)
+
+
+def _wmean(vals):
+    vv = [(w, v) for w, v in vals if v is not None]
+    return sum(w * v for w, v in vv) / sum(w for w, _ in vv) if vv else None
+
+
+def _wmedian(vals):
+    vv = sorted((v, w) for w, v in vals if v is not None)
+    if not vv:
+        return None
+    half, acc = sum(w for _, w in vv) / 2, 0
+    for v, w in vv:
+        acc += w
+        if acc >= half:
+            return v
+
+
+def blend_series(series, multi, weights):
+    """Sostituisce, ora per ora, il fenomeno (voto pesato dei modelli) e CAPE/raffiche/vento/pioggia (media o mediana pesata)."""
+    if not multi:
+        return
+    mt = {t: i for i, t in enumerate(multi["t"])}
+    for pi, sr in enumerate(series):
+        h = sr["hourly"]
+        n = len(h["time"])
+        md = multi["p"][pi]
+        cons = [None] * n
+        for key in ("cape", "wind_gusts_10m", "wind_speed_10m", "precipitation"):
+            h[key] = list(h.get(key) or [None] * n)
+        for i, t in enumerate(h["time"]):
+            j = mt.get(t)
+            if j is None:
+                continue
+            rows = []
+            for m in multi["models"]:
+                d = md.get(m)
+                if not d or d["precipitation"][j] is None:
+                    continue
+                hh = {"precipitation": [d["precipitation"][j]], "showers": [None], "weather_code": [d["weather_code"][j]],
+                      "cape": [d["cape"][j]], "temperature_2m": [d["temperature_2m"][j]]}
+                rows.append((weights.get(m, 0.5), phenomenon(hh, 0), d))
+            if len(rows) < 2:
+                continue
+            cons[i] = consensus_code([(w, c) for w, c, _ in rows])
+            wet = [(w, d["precipitation"][j]) for w, _, d in rows if d["precipitation"][j] >= 0.1]
+            for key, var, fn in (("cape", "cape", _wmedian), ("wind_gusts_10m", "wind_gusts_10m", _wmean), ("wind_speed_10m", "wind_speed_10m", _wmean),
+                                 ("precipitation", "precipitation", _wmean)):
+                v = fn([(w, d[var][j]) for w, _, d in rows])
+                if key == "precipitation":                  # con consenso: media dei modelli che prevedono pioggia; senza: niente
+                    v = _wmean(wet) if cons[i][0] else min(v or 0.0, 0.09)
+                if v is not None:
+                    h[key][i] = v
+        h["_cons"] = cons
 
 
 def missing_vars(series):
@@ -839,7 +1065,8 @@ def analyse(points, series):
         p["frz"] = fz[0] if fz else None
         p["conv"] = conv_level(p["cape"], p["cin"], p["li"])
         p["windlvl"] = wind_level(p["gust"])
-        codes = [phenomenon(h, i) for i in range(HORIZON_H)]
+        cons = h.get("_cons")
+        codes = [(cons[i][0] if cons and i < len(cons) and cons[i] is not None else phenomenon(h, i)) for i in range(HORIZON_H)]
         p["hrs"] = []                                   # dettaglio ora per ora (immagine prevista e TAF)
         for i in range(HORIZON_H):
             d, v = _at(h, "wind_direction_700hPa", i), _at(h, "wind_speed_700hPa", i)
@@ -847,7 +1074,7 @@ def analyse(points, series):
                              "wd": _at(h, "wind_direction_10m", i), "ws": _at(h, "wind_speed_10m", i),
                              "wg": _at(h, "wind_gusts_10m", i), "T": _at(h, "temperature_2m", i),
                              "Td": _at(h, "dew_point_2m", i), "cl": _at(h, "cloud_cover_low", i),
-                             "P": _at(h, "pressure_msl", i),
+                             "P": _at(h, "pressure_msl", i), "ag": ([cons[i][1], cons[i][2]] if cons and i < len(cons) and cons[i] is not None else None),
                              "cm": _at(h, "cloud_cover_mid", i), "ch": _at(h, "cloud_cover_high", i)})
         ranked = [(RANK[c], c) for c in codes if c]
         p["ph"], p["ph_i"], p["ph_time"], p["motion"] = None, None, None, None
@@ -1086,6 +1313,13 @@ CSS += """
 .rf:active{transform:scale(.9)}.rf.spin{animation:spin .8s linear infinite}
 .rf.hot{border-color:var(--red);color:var(--red);animation:pulse 1.7s ease-out infinite}
 body.noanim .rf.hot{animation:none!important}
+"""
+
+
+CSS += """
+.mrow{display:grid;grid-template-columns:minmax(130px,1.3fr) 1fr;gap:3px 12px;align-items:center;margin:10px 0}
+.mbar{height:9px;border-radius:5px;background:rgba(127,127,127,.25);overflow:hidden}.mbar i{display:block;height:100%;border-radius:5px;background:#4da3ff}
+.mdet{grid-column:1/-1;margin-top:-1px}
 """
 
 
@@ -1383,6 +1617,9 @@ def sector_card(sec, by, now):
                 line += f' · {T("verso", "towards")} {p["motion"][0]} {p["motion"][1]:.0f} kt'
             n_, op_ = _dur(p["hrs"], p["ph_i"])
             line += f' · {T("durata", "duration")} {"≥" if op_ else "~"}{n_} h'
+            ag_ = p["hrs"][p["ph_i"]].get("ag")
+            if ag_:
+                line += f' · {T("modelli", "models")} {ag_[0]}/{ag_[1]}'
             if p["eta"] is not None:
                 line += f' · {T("su LIRU", "at LIRU")} {arrival_text(p, now)}'
         else:
@@ -1647,6 +1884,39 @@ def tile(label, val, unit, lvl, icon="", sub="", key=""):
             f'<div class="tv"><b>{val}</b> <span class="tu">{unit}</span></div><div class="lvl">{bars}</div><div class="tc">{cap}</div></div>')
 
 
+def models_card():
+    if not MM.get("ids"):
+        return ('<div class="card"><h2>' + T("Modelli", "Models") + '</h2><div class="s">'
+                + T("Al momento è disponibile un solo modello (ICON-EU): il confronto tra modelli non è attivo.",
+                    "Only one model (ICON-EU) is available at the moment: model comparison is not active.") + "</div></div>")
+    ws, sk = MM["weights"], (MM.get("skill") or {})
+    scs = sk.get("scores", {})
+    mx = max(ws.values()) or 1
+    rows = ""
+    for m in sorted(ws, key=lambda x: -ws[x]):
+        st = scs.get(m) or {}
+        bits = []
+        if st.get("csi") is not None:
+            bits.append(T(f"pioggia {st['csi'] * 100:.0f}%", f"rain {st['csi'] * 100:.0f}%"))
+        if st.get("wmae") is not None:
+            bits.append(T(f"vento ±{st['wmae']:.1f} kt", f"wind ±{st['wmae']:.1f} kt"))
+        if st.get("tmae") is not None:
+            bits.append(f"T ±{st['tmae']:.1f}°")
+        rows += (f'<div class="mrow"><div><b>{MODEL_NAMES.get(m, m)}</b></div><div class="mbar"><i style="width:{ws[m] / mx * 100:.0f}%"></i></div>'
+                 f'<div class="s mdet">{" · ".join(bits)}</div></div>')
+    n_, ev = sk.get("n", 0), sk.get("events", 0)
+    ver = (T(f"Verifica sulle ultime 48 ore: {n_} ore confrontate con i METAR di LIRF, LIRA e LIRU ({ev} con precipitazione).",
+             f"Check over the last 48 hours: {n_} hours compared with the LIRF, LIRA and LIRU METARs ({ev} with precipitation).")
+           if n_ >= 12 else T("Non ci sono ancora abbastanza METAR per la verifica: i pesi partono da una fiducia di base.",
+                              "There are not yet enough METARs for the check: the weights start from a base level of trust."))
+    return ('<div class="card" data-info="models"><h2>' + T("Modelli usati e affidabilità recente", "Models used and recent reliability") + "</h2>"
+            + '<div class="s">' + T("I fenomeni nei punti sono il voto pesato dei modelli: più un modello ha indovinato di recente, più pesa. ",
+                                    "Phenomena at the points are the weighted vote of the models: the better a model did recently, the more it counts. ")
+            + T(f"Forma e dimensione delle figure sulla mappa vengono dal modello migliore con tutte le variabili: {MODEL_NAMES.get(MM.get('grid'), MM.get('grid'))}.",
+                f"Shape and size of the figures on the map come from the best model that has all the variables: {MODEL_NAMES.get(MM.get('grid'), MM.get('grid'))}.")
+            + f"</div>{rows}<div class='s tip'>{ver}</div></div>")
+
+
 def banner_html(points, now):
     """Fascia di sintesi: il fenomeno peggiore previsto, dove e quando, e se puo' arrivare su LIRU."""
     sec = sector_data(points)
@@ -1662,6 +1932,10 @@ def banner_html(points, now):
         cls = pheno_cls(code)
         hh = next(iter(sec.values()))["t"][hi][11:13]
         it, en = f"<b>{code}</b> previsto nei settori {secs} · entro le {hh}Z", f"<b>{code}</b> forecast in sectors {secs} · by {hh}Z"
+        ags = [p["hrs"][hi]["ag"] for p in points if len(p["hrs"]) > hi and p["hrs"][hi]["ph"] == code and p["hrs"][hi].get("ag")]
+        if ags:
+            y_, t_ = max(ags, key=lambda a: a[0] / a[1])
+            it, en = it + f" · {y_}/{t_} modelli", en + f" · {y_}/{t_} models"
         etas = [p for p in points[1:] if p["ph"] and p["eta"] is not None and RANK[p["ph"]] >= 6]
         if etas:
             p = min(etas, key=lambda q: q["eta"])
@@ -1684,7 +1958,7 @@ def banner_html(points, now):
     return f'<div class="banner b{cls}" data-info="banner"><span class="bi">{icon}</span><div>{T(it, en)}{extra}</div></div>'
 
 
-def station_card(icao, metar, m_off, tafs):
+def station_card(icao, metar, m_off, tafs, note=""):
     tag = lambda off: (f'<span class="b c0">{T("UFFICIALE", "OFFICIAL")}</span>' if off
                        else f'<span class="b c1">{T("FITTIZIO · dal modello", "FICTITIOUS · model-generated")}</span>')
     mh = (f'<div class="chips">{decode_metar(metar)}</div><pre class="taf">{html.escape(metar)}</pre>'
@@ -1692,7 +1966,7 @@ def station_card(icao, metar, m_off, tafs):
     th = "".join(f'<div class="lab">{lb} {tag(off)}</div>' + (f'<pre class="taf">{html.escape(fmt_taf(t))}</pre>' if t else f'<div class="s">{T("non ricevuto", "not received")}</div>')
                  for lb, t, off in tafs)
     return (f'<div class="card st"><div class="hd"><b class="sn">{icao}</b></div>'
-            f'<div class="lab">METAR {tag(m_off)}</div>{mh}{th}</div>')
+            f'<div class="lab">METAR {tag(m_off)}</div>{mh}{th}{note}</div>')
 
 
 def sector_data(points):
@@ -1749,6 +2023,7 @@ location.replace(location.pathname+"?r="+Date.now())}
 window.__reload=reloadNow;
 var rfb=document.getElementById("rf");if(rfb)rfb.onclick=function(){rfb.classList.add("spin");reloadNow()};
 setInterval(function(){var q=document.getElementById("sheet");if(q&&!q.hidden)return;reloadNow()},300000);
+var al=document.getElementById("actl");if(al){var hn=location.hostname.split(".")[0],pn=location.pathname.split("/").filter(Boolean)[0];if(location.hostname.indexOf("github.io")>0&&pn)al.href="https://github.com/"+hn+"/"+pn+"/actions"}
 if(window.__age)window.__age();
 document.querySelectorAll(".lang button").forEach(function(x){x.classList.toggle("on",x.dataset.l===window.LANG)});
 document.querySelectorAll(".lang button").forEach(function(b){b.onclick=function(){window.LANG=b.dataset.l;document.body.classList.toggle("en",window.LANG==="en");document.documentElement.lang=window.LANG;
@@ -1806,6 +2081,9 @@ def render(points, metars, now, missing=(), sat=None, grid=None, apdata=None, da
     liru_ph = (T(f'<b>{center["ph"]}</b> entro le {center["ph_time"]}', f'<b>{center["ph"]}</b> by {center["ph_time"]}')
                if center["ph"] else T("nessun fenomeno", "no phenomena"))
     h0 = center["hrs"][0] if center["hrs"] else None
+    cag = center["hrs"][center["ph_i"]].get("ag") if center["ph"] and center["hrs"] else None
+    if cag:
+        liru_ph += T(f" · {cag[0]}/{cag[1]} modelli", f" · {cag[0]}/{cag[1]} models")
     ft = None if center["frz"] is None else round(center["frz"] * 3.281, -2)
     cl = cloud_layers(h0, center["ph"], center["cape"]) if h0 else [("SKC", 0)]
     pc = lambda v: "n/d" if v is None else f"{v:.0f}%"
@@ -1844,7 +2122,11 @@ def render(points, metars, now, missing=(), sat=None, grid=None, apdata=None, da
     taf_today = _taf("LIRU", pz(h_today), pz(h_today), now, True) if h_today else (_taf("LIRU", center, center, now) if h0 else "")
     taf_tom = _taf("LIRU", pz(h_tom), pz(h_tom), now, True) if h_tom else ""
     tom = now + dt.timedelta(days=1)
-    stations = (station_card("LIRU", liru_m, "LIRU" in mm, [(T("TAF oggi", "TAF today"), taf_today, False), (T(f"TAF domani {tom:%d/%m}", f"TAF tomorrow {tom:%d/%m}"), taf_tom, False)])
+    off_taf = ap.get("LIRU", {}).get("taf", "")
+    liru_tafs = ([("TAF", off_taf, True)] if off_taf else []) + [(T("TAF oggi", "TAF today"), taf_today, False), (T(f"TAF domani {tom:%d/%m}", f"TAF tomorrow {tom:%d/%m}"), taf_tom, False)]
+    liru_note = "" if off_taf else ('<div class="s tip">' + T("LIRU pubblica il TAF solo in alcune fasce orarie e non sempre: se quello ufficiale manca, al momento non ce n'è uno valido.",
+                                                              "LIRU issues a TAF only at some times and not always: if the official one is missing, there is no valid one at the moment.") + "</div>")
+    stations = (station_card("LIRU", liru_m, "LIRU" in mm, liru_tafs, liru_note)
                 + station_card("LIRA", mm.get("LIRA", ""), True, [("TAF", ap.get("LIRA", {}).get("taf", ""), True)])
                 + station_card("LIRF", mm.get("LIRF", ""), True, [("TAF", ap.get("LIRF", {}).get("taf", ""), True)]))
     legend = T("Severità crescente: -RA, -DZ, RA, DZ, +RA, -SHRA, SHRA, +SHRA, -TSRA, TSRA, +TSRA, TSGR (neve: -SN, SN, +SN, SHSN). "
@@ -1855,6 +2137,9 @@ def render(points, metars, now, missing=(), sat=None, grid=None, apdata=None, da
                "Cloud types, icing and turbulence are estimated by the model. A “fictitious” METAR or TAF is generated by the model: it is not official.")
     credits = T("Radar: RainViewer. Nuvole: dati Meteosat EUMETSAT modificati (GeoColour: EUMETSAT e NASA). Modello: DWD ICON-EU tramite Open-Meteo. METAR e TAF: aviationweather.gov. Sfondo: Natural Earth. Spazi aerei (se attivi): OpenAIP, uso non commerciale.",
                 "Radar: RainViewer. Clouds: modified Meteosat EUMETSAT data (GeoColour: EUMETSAT and NASA). Model: DWD ICON-EU via Open-Meteo. METAR and TAF: aviationweather.gov. Background: Natural Earth. Airspaces (if enabled): OpenAIP, non-commercial use.")
+    status = (T(f"Pagina generata alle {now:%H:%M}Z del {now:%d/%m}. Se i dati restano vecchi, controlla che l'ultimo calcolo (aggiorna-cruscotto) sia riuscito e recente: ",
+                f"Page generated at {now:%H:%M}Z on {now:%d/%m}. If the data stays old, check that the latest run (aggiorna-cruscotto) succeeded and is recent: ")
+              + '<a id="actl" href="https://github.com" target="_blank" rel="noopener">GitHub Actions</a>')
     foot = footer_html()
     panel_js = PANEL_JS.replace("__INFO__", json.dumps(info_dict(), ensure_ascii=False))
     tabs = [("map", "🗺️", "Mappa", "Map"), ("liru", "📊", "LIRU", "LIRU"), ("wx", "📄", "METAR/TAF", "METAR/TAF"), ("info", "ℹ️", "Info", "Info")]
@@ -1864,7 +2149,7 @@ def render(points, metars, now, missing=(), sat=None, grid=None, apdata=None, da
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Cruscotto LIRU</title><style>{CSS}</style></head><body>
 {LANG_JS}
-<header class="appbar"><div class="ttl"><span class="sweep"></span><div><h1>Cruscotto LIRU</h1><div class="mut sub">50 NM · {MODEL} · {now:%H:%M}Z · v1.8</div></div></div>
+<header class="appbar"><div class="ttl"><span class="sweep"></span><div><h1>Cruscotto LIRU</h1><div class="mut sub">50 NM · {MODEL} · {now:%H:%M}Z · v1.9</div></div></div>
 <div class="rt">{age_js}<button id="rf" class="rf" aria-label="Aggiorna / Refresh" title="Aggiorna / Refresh">⟳</button><div class="lang"><button data-l="it">IT</button><button data-l="en">EN</button></div></div></header>
 {banner_html(points, now)}
 <main>
@@ -1872,9 +2157,10 @@ def render(points, metars, now, missing=(), sat=None, grid=None, apdata=None, da
 <div class="mut hint">{T("Tocca un settore sulla mappa per METAR/TAF fittizi e immagine prevista.", "Tap a sector on the map for fictitious METAR/TAF and the forecast image.")}</div>{cards}{foot}</section>
 <section id="t-liru" class="tab"><div class="card"><h2>{T("LIRU · prossime ore", "LIRU · next hours")}</h2><div class="tiles">{tiles}</div>
 <div class="s">{liru_ph} · {T("Regime", "Regime")}: {regime(points)}<br>{top}</div>{missing_note(missing)}
-<div class="s tip">{T("Tocca una tessera per capire cosa significa.", "Tap a tile to see what it means.")}</div></div>{foot}</section>
+<div class="s tip">{T("Tocca una tessera per capire cosa significa.", "Tap a tile to see what it means.")}</div></div>{models_card()}{foot}</section>
 <section id="t-wx" class="tab"><h2>{T("METAR e TAF", "METAR and TAF")}</h2>{stations}{foot}</section>
 <section id="t-info" class="tab">{tutorial_html()}<div class="card"><h2>{T("Come leggere", "How to read")}</h2><div class="s">{legend}</div></div>
+<div class="card"><h2>{T("Stato dei dati", "Data status")}</h2><div class="s">{status}</div></div>
 <div class="card"><h2>{T("Crediti", "Credits")}</h2><div class="s">{credits}</div></div>{foot}</section>
 </main>
 <nav class="tabbar">{nav}</nav>
@@ -1886,10 +2172,28 @@ def render(points, metars, now, missing=(), sat=None, grid=None, apdata=None, da
 def main():
     now = dt.datetime.now(dt.timezone.utc)
     points = build_points()
-    series = cached("model", 25, lambda: fetch_all(points), now)
+    series = cached("model", 40, lambda: fetch_all(points), now)
     if len(series) != len(points):
         raise RuntimeError(f"Attesi {len(points)} punti, ricevuti {len(series)}")
     trim_past(series, now)
+    try:
+        found = cached("models", 7 * 1440, discover_models, now)
+        ids = [m["id"] for m in found]
+        multi = cached("multi", 60, lambda: fetch_multi(points, ids), now)
+        try:
+            skill = cached("skill", 180, lambda: verify_models(ids), now)
+        except Exception as e:  # noqa: BLE001
+            print("verifica dei modelli non disponibile:", e)
+            skill = None
+        weights = model_weights(ids, skill)
+        full = [m["id"] for m in found if m["full"]]
+        best = max(full, key=lambda m: weights.get(m, 0)) if full else MODEL
+        globals()["GRID_MODEL"] = best
+        blend_series(series, multi, weights)
+        MM.update({"ids": ids, "weights": weights, "skill": skill, "grid": best, "used": bool(multi)})
+        print("modelli:", {m: round(w, 2) for m, w in weights.items()}, "| griglia:", best)
+    except Exception as e:  # noqa: BLE001
+        print("piu' modelli non disponibili, uso solo", MODEL, ":", e)
     analyse(points, series)
     missing = missing_vars(series)
     metars = fetch_metar()
