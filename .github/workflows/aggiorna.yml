@@ -1,4 +1,3 @@
-
 name: aggiorna-cruscotto
 
 on:
@@ -6,28 +5,60 @@ on:
     - cron: "*/5 * * * *"
   workflow_dispatch:
 
+# La pagina viene pubblicata direttamente da questo workflow (Settings -> Pages -> Source: GitHub Actions).
+# Cosi' non vale il limite di 10 pubblicazioni all'ora delle pagine pubblicate da un ramo.
 permissions:
   contents: write
+  pages: write
+  id-token: write
 
 concurrency:
   group: aggiorna
   cancel-in-progress: false
 
 jobs:
-  run:
+  aggiorna:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
       - run: pip install requests
       - run: python nowcast.py
         env:
           OPENAIP_API_KEY: ${{ secrets.OPENAIP_API_KEY }}
-      - name: Salva risultati
+      - name: Salva lo stato (cache e storico, non la pagina)
         run: |
+          set -e
           git config user.name "cruscotto-bot"
           git config user.email "bot@users.noreply.github.com"
-          git add docs data
-          git diff --cached --quiet || (git commit -m "aggiornamento $(date -u +%H:%MZ)" && git pull --rebase && git push)
+          git add -A data docs ':(exclude)docs/index.html'
+          if git diff --cached --quiet; then
+            echo "Nessuna modifica da salvare"
+            exit 0
+          fi
+          git commit -m "stato $(date -u +%H:%MZ)"
+          BRANCH="${GITHUB_REF_NAME:-main}"
+          for i in 1 2 3 4 5; do
+            git pull --rebase --autostash origin "$BRANCH"
+            if git push origin "HEAD:$BRANCH"; then
+              echo "Push riuscito al tentativo $i"
+              exit 0
+            fi
+            echo "Push rifiutato al tentativo $i, riprovo..."
+            sleep $((i * 2))
+          done
+          echo "Push fallito dopo 5 tentativi"
+          exit 1
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: docs
+      - id: deployment
+        uses: actions/deploy-pages@v5
