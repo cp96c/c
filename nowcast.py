@@ -2241,3 +2241,135 @@ GEO = {"coast":[[[13.849,43.092],[13.865,43.007],[13.945,42.798],[14.001,42.698]
 
 if __name__ == "__main__":
     main()
+
+SWL_URL = os.environ.get("SWL_URL", "").strip()
+
+
+def fetch_swl(now):
+    """Recupera contenuto testuale/HTML/immagine SWL se configurato SWL_URL, con cache in docs/swl.json."""
+    cache_path = DOCS / "swl.json"
+    old = None
+    if cache_path.exists():
+        try:
+            old = json.loads(cache_path.read_text(encoding="utf-8"))
+        except Exception:
+            old = None
+
+    if not SWL_URL:
+        return old or {
+            "ts": now.isoformat(timespec="seconds"),
+            "title": "SWL · Low-Level Significant Weather",
+            "body": "",
+            "image_url": "",
+            "source_url": "",
+        }
+
+    try:
+        r = requests.get(SWL_URL, timeout=25)
+        r.raise_for_status()
+        ctype = (r.headers.get("Content-Type") or "").lower()
+        data = {
+            "ts": now.isoformat(timespec="seconds"),
+            "source_url": SWL_URL,
+            "image_url": SWL_URL if "image/" in ctype else "",
+            "body": "" if "image/" in ctype else r.text[:25000],
+        }
+        DOCS.mkdir(exist_ok=True)
+        cache_path.write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+        return data
+    except Exception as e:  # noqa: BLE001
+        print("swl: aggiornamento non riuscito:", e)
+        if old:
+            return old
+        return {
+            "ts": now.isoformat(timespec="seconds"),
+            "source_url": SWL_URL,
+            "image_url": "",
+            "body": f"Errore recupero SWL: {e}",
+        }
+
+
+def render_swl(swl, now):
+    swl = swl or {}
+    ts_str = swl.get("ts") or now.isoformat(timespec="seconds")
+    try:
+        swl_dt = dt.datetime.fromisoformat(ts_str)
+        if swl_dt.tzinfo is None:
+            swl_dt = swl_dt.replace(tzinfo=dt.timezone.utc)
+    except Exception:
+        swl_dt = now
+
+    age_js = (
+        '<div id="age" class="mut"></div><script>(function(){var t=EPOCH*1000;function u(){'
+        'var m=Math.max(0,Math.round((Date.now()-t)/60000)),e=document.getElementById("age"),en=window.LANG==="en";'
+        'if(m>15){e.className="stale";e.textContent=en?"Data "+m+" min old":"Dati vecchi di "+m+" min";}'
+        'else{e.className="mut";e.textContent=en?"Data "+m+" min ago":"Dati di "+m+" min fa";}}'
+        'u();setInterval(u,20000);window.__age=u;})();</script>'
+    ).replace("EPOCH", str(int(swl_dt.timestamp())))
+
+    img_url = (swl.get("image_url") or "").strip()
+    body_txt = (swl.get("body") or "").strip()
+    src_url = (swl.get("source_url") or "").strip()
+
+    if img_url:
+        content_html = (
+            f'<img src="{html.escape(img_url)}" alt="SWL" '
+            f'style="width:100%;height:auto;border-radius:12px;border:1px solid var(--bd)">'
+        )
+    elif body_txt:
+        content_html = f'<pre class="taf">{html.escape(body_txt)}</pre>'
+    else:
+        content_html = (
+            '<div class="s">'
+            + T(
+                "Nessun bollettino SWL configurato o disponibile al momento. Imposta la variabile <b>SWL_URL</b> nel workflow per collegare la fonte.",
+                "No SWL bulletin configured or available right now. Set the <b>SWL_URL</b> variable in the workflow to connect a source.",
+            )
+            + "</div>"
+        )
+
+    src_html = (
+        f'<div class="s tip">{T("Fonte", "Source")}: '
+        f'<a href="{html.escape(src_url)}" target="_blank" rel="noopener">{html.escape(src_url)}</a></div>'
+        if src_url
+        else ""
+    )
+
+    lang_switch_js = """<script>(function(){
+document.querySelectorAll(".lang button").forEach(function(b){
+  b.classList.toggle("on", b.dataset.l === window.LANG);
+  b.onclick = function(){
+    window.LANG = b.dataset.l;
+    document.body.classList.toggle("en", window.LANG === "en");
+    document.documentElement.lang = window.LANG;
+    try{localStorage.setItem("lang", window.LANG)}catch(e){}
+    document.querySelectorAll(".lang button").forEach(function(x){x.classList.toggle("on", x === b)});
+    if(window.__age)window.__age();
+  };
+});
+})();</script>"""
+
+    return f"""<!doctype html><html lang="it"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>{T("SWL · Cruscotto LIRU", "SWL · LIRU Dashboard")}</title><style>{CSS}</style></head><body>
+{LANG_JS}
+<header class="appbar">
+  <div class="ttl"><span class="sweep"></span><div>
+    <h1>SWL</h1>
+    <div class="mut sub">{T("Bollettini basso livello · Aggiornato", "Low-level weather · Updated")} {swl_dt:%H:%M}Z</div>
+  </div></div>
+  <div class="rt">
+    <a class="hb" href="./index.html" style="text-decoration:none">← {T("Radar", "Radar")}</a>
+    {age_js}
+    <div class="lang"><button data-l="it">IT</button><button data-l="en">EN</button></div>
+  </div>
+</header>
+<main>
+  <div class="card">
+    <h2>{T("SWL aggiornate", "Latest SWL")}</h2>
+    {content_html}
+    {src_html}
+  </div>
+  {footer_html()}
+</main>
+{lang_switch_js}</body></html>"""
