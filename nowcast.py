@@ -2101,7 +2101,7 @@ def render(points, metars, now, missing=(), sat=None, grid=None, apdata=None, da
         tile(T("Raffiche", "Gusts"), fmt(center["gust"]), "kt", center["windlvl"], "🌬️", "", "gust"),
         tile(T("Zero termico", "Freezing level"), fmt(ft), "ft", None if ft is None else 3 if ft <= 3000 else 2 if ft <= 6000 else 1 if ft <= 9000 else 0, "❄️", "", "frz"),
         tile(T("Nubi (stima)", "Clouds (est.)"), " · ".join(t for t, _ in cl), "", max(({"CB": 3, "TCU": 2, "CU": 1, "NS": 1}.get(t, 0) for t, _ in cl), default=0), "☁️", csub, "clouds"),
-        tile(T("Ghiaccio (stima)", "Icing (est.)"), "Carburetor Icing (est.)"), RISK[il] if il is not None else "n/d", "", il, "🧊", risk_sub(il, ir_, carb_html), "ice"),
+        tile(T("Ghiaccio (stima)", "Icing (est.)"), RISK[il] if il is not None else "n/d", "", il, "🧊", risk_sub(il, ir_, carb_html), "ice"),
         tile(T("Ghiaccio Carburatore (stima)", "Carburetor Icing (est.)"), RISK[cb_l] if cb_l is not None else "n/d", "", cb_l, "🧊", risk_sub(il, ir_, carb_html), "carb"),
         tile(T("Turbolenza (stima)", "Turbulence (est.)"), RISK[tl_], "", tl_, "🌀", risk_sub(tl_, tr_), "turb")])
     order = sorted(SECTORS, key=lambda sc: (-max(RANK.get(_worst(by[(sc, 25)], by[(sc, 50)], i), 0) for i in range(len(by[(sc, 25)]["hrs"]))), list(SECTORS).index(sc)))
