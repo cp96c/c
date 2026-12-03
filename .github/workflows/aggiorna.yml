@@ -12,18 +12,17 @@ permissions:
   contents: write
   pages: write
   id-token: write
+  actions: read
 
 concurrency:
   group: aggiorna
   cancel-in-progress: false
 
 jobs:
+  # 1) calcola i dati, salva lo stato e carica la pagina
   aggiorna:
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-python@v6
@@ -36,7 +35,6 @@ jobs:
 
       # Salva cache e storico nell'archivio. La pagina NON va salvata: viene messa da parte
       # mentre git lavora e rimessa dopo, per la pubblicazione.
-      # Se il salvataggio fallisce la pagina viene pubblicata lo stesso.
       - name: Salva lo stato
         continue-on-error: true
         run: |
@@ -61,5 +59,24 @@ jobs:
       - uses: actions/upload-pages-artifact@v5
         with:
           path: docs
+
+  # 2) pubblica: parte solo quando il lavoro 1 e' finito e l'archivio e' visibile.
+  #    Se GitHub non lo vede ancora, aspetta e riprova una volta.
+  pubblica:
+    needs: aggiorna
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment_retry.outputs.page_url || steps.deployment.outputs.page_url }}
+    steps:
+      - run: sleep 10
       - id: deployment
+        continue-on-error: true
+        uses: actions/deploy-pages@v5
+      - name: Attendi e riprova
+        if: steps.deployment.outcome == 'failure'
+        run: sleep 45
+      - id: deployment_retry
+        if: steps.deployment.outcome == 'failure'
         uses: actions/deploy-pages@v5
