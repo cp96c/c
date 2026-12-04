@@ -1,4 +1,3 @@
-@@ -1,2376 +1 @@
 #!/usr/bin/env python3
 """
 Cruscotto convettivo attorno a LIRU - prototipo v0.1
