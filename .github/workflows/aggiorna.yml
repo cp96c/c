@@ -56,6 +56,20 @@ jobs:
         run: |
           [ -f docs/index.html ] || cp "$RUNNER_TEMP/index.html" docs/index.html
 
+      # Controllo: la pagina deve esserci davvero prima di essere pubblicata.
+      - name: Controlla la pagina prima di pubblicarla
+        run: |
+          ls -la docs
+          if [ ! -s docs/index.html ]; then
+            echo "ERRORE: docs/index.html manca o e' vuoto" | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
+          {
+            echo "### Pagina pronta"
+            echo "- index.html: $(wc -c < docs/index.html) byte"
+            echo "- file in docs: $(ls docs | wc -l)"
+          } >> "$GITHUB_STEP_SUMMARY"
+
       - uses: actions/upload-pages-artifact@v5
         with:
           path: docs
@@ -80,3 +94,15 @@ jobs:
       - id: deployment_retry
         if: steps.deployment.outcome == 'failure'
         uses: actions/deploy-pages@v5
+
+      # Diagnosi: chiedo io il sito, dal server di GitHub, e scrivo cosa risponde.
+      - name: Verifica che il sito risponda
+        if: always()
+        run: |
+          URL="${{ steps.deployment_retry.outputs.page_url || steps.deployment.outputs.page_url }}"
+          echo "### Indirizzo del sito: $URL" >> "$GITHUB_STEP_SUMMARY"
+          sleep 25
+          for P in "" "?r=$RANDOM" "index.html"; do
+            CODE=$(curl -s -o /dev/null -w "%{http_code}" "${URL}${P}" || echo ERR)
+            echo "- ${URL}${P} -> HTTP $CODE" | tee -a "$GITHUB_STEP_SUMMARY"
+          done
