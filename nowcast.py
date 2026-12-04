@@ -1,1 +1,2377 @@
-placeholder
+@@ -1,2376 +1 @@
+#!/usr/bin/env python3
+"""
+Cruscotto convettivo attorno a LIRU - prototipo v0.1
+
+Ogni esecuzione:
+  1. calcola 17 punti (centro + 8 settori x 2 anelli a 25 e 50 NM)
+  2. scarica da Open-Meteo CAPE, CIN, LI, zero termico, vento, raffiche, pioggia
+  3. scarica i METAR dei campi vicini
+  4. assegna livelli (regole semplici, NON probabilita' calibrate)
+  5. scrive docs/index.html (la pagina per il telefono) e aggiunge una riga
+     a data/history.jsonl (archivio per la futura calibrazione)
+
+SUPPORTO INFORMATIVO: non sostituisce briefing, METAR/TAF/SIGMET, ATC
+e osservazione diretta delle nubi.
+"""
+import datetime as dt
+import html
+import json
+import math
+import os
+import re
+import pathlib
+
+import requests
+
+# ---------------------------------------------------------------- configurazione
+CENTER = (41.9519, 12.4994)          # LIRU
+RINGS_NM = [25, 50]
+SECTORS = {"N": 0, "NE": 45, "E": 90, "SE": 135, "S": 180, "SW": 225, "W": 270, "NW": 315}
+MODEL = "icon_eu"                    # prova anche "icon_seamless" o "ecmwf_ifs025"
+HORIZON_H = 4                        # ore considerate (ora corrente + 3)
+HOURLY = [
+    "cape", "convective_inhibition", "lifted_index", "freezing_level_height",
+    "wind_speed_10m", "wind_gusts_10m", "precipitation",
+]
+# Variabili opzionali: se una non e' disponibile la pagina funziona lo stesso
+EXTRA = ["showers", "weather_code", "temperature_2m", "wind_speed_700hPa", "wind_direction_700hPa",
+         "wind_direction_10m", "dew_point_2m", "cloud_cover_low", "pressure_msl"]
+TS_CAPE_MIN = 500      # J/kg: sotto questo valore non si segnala temporale
+HAIL_CAPE_MIN = 1500   # J/kg: sopra, con pioggia forte, si segnala grandine possibile
+# Scala di severita' crescente (numero = posizione). Ordine scelto da te, neve scelta da me.
+RANK = {"-RA": 1, "-DZ": 2, "RA": 3, "-SN": 3, "DZ": 4, "+RA": 5, "SN": 5, "+SN": 6,
+        "-SHRA": 6, "SHRA": 7, "SHSN": 7, "+SHRA": 8, "-TSRA": 9, "TSRA": 10, "+TSRA": 11, "TSGR": 12}
+METAR_STATIONS = "LIRU,LIRF,LIRA,LIRE"
+NM_KM = 1.852
+LABELS = ["Basso", "Moderato", "Alto", "Molto alto"]
+LABELS_EN = ["Low", "Moderate", "High", "Very high"]
+
+
+def T(it, en):
+    """Testo bilingue: la pagina mostra la versione della lingua scelta."""
+    return f'<span class="it">{it}</span><span class="en">{en}</span>'
+
+
+def lab(level):
+    return T(LABELS[level], LABELS_EN[level])
+
+ROOT = pathlib.Path(__file__).parent
+DOCS = ROOT / "docs"
+DATA = ROOT / "data"
+
+
+# ---------------------------------------------------------------- geometria
+def destination(lat, lon, bearing_deg, dist_nm):
+    r = 6371.0
+    d = dist_nm * NM_KM / r
+    b = math.radians(bearing_deg)
+    la1, lo1 = math.radians(lat), math.radians(lon)
+    la2 = math.asin(math.sin(la1) * math.cos(d) + math.cos(la1) * math.sin(d) * math.cos(b))
+    lo2 = lo1 + math.atan2(math.sin(b) * math.sin(d) * math.cos(la1),
+                           math.cos(d) - math.sin(la1) * math.sin(la2))
+    return round(math.degrees(la2), 4), round(math.degrees(lo2), 4)
+
+
+def build_points():
+    pts = [{"name": "LIRU", "sector": "C", "ring": 0, "lat": CENTER[0], "lon": CENTER[1]}]
+    for ring in RINGS_NM:
+        for sec, brg in SECTORS.items():
+            lat, lon = destination(CENTER[0], CENTER[1], brg, ring)
+            pts.append({"name": f"{sec} {ring}", "sector": sec, "ring": ring, "lat": lat, "lon": lon})
+    return pts
+
+
+# ---------------------------------------------------------------- dati
+def fetch_model(points, hourly):
+    params = {
+        "latitude": ",".join(str(p["lat"]) for p in points),
+        "longitude": ",".join(str(p["lon"]) for p in points),
+        "hourly": ",".join(hourly),
+        "models": MODEL,
+        "wind_speed_unit": "kn",
+        "timezone": "UTC",
+        "forecast_hours": HORIZON_H + 3,
+    }
+    r = requests.get("https://api.open-meteo.com/v1/forecast", params=params, timeout=40)
+    if r.status_code != 200:
+        raise RuntimeError(f"Open-Meteo errore {r.status_code}: {r.text[:300]}")
+    data = r.json()
+    return data if isinstance(data, list) else [data]
+
+
+def _merge(series, extra):
+    for base, ex in zip(series, extra):
+        for k, v in ex.get("hourly", {}).items():
+            if k != "time":
+                base["hourly"][k] = v
+
+
+def fetch_all(points):
+    series = fetch_model(points, HOURLY)          # obbligatorio
+    try:
+        _merge(series, fetch_model(points, EXTRA))
+    except RuntimeError:                          # una variabile non accettata: capisco quale (1 solo punto)
+        ok = []
+        for v in EXTRA:
+            try:
+                fetch_model(points[:1], [v])
+                ok.append(v)
+            except RuntimeError:
+                pass
+        if ok:
+            _merge(series, fetch_model(points, ok))
+    try:                                              # nubi medie e alte: solo per LIRU (1 punto)
+        _merge(series[:1], fetch_model(points[:1], ["cloud_cover_mid", "cloud_cover_high"]))
+    except RuntimeError:
+        pass
+    return series
+
+
+def trim_past(series, now):
+    """Open-Meteo parte dall'ora corrente: la prima voce puo' riferirsi a un'ora gia' finita. La scarto."""
+    ref = now.strftime("%Y-%m-%dT%H:%M")
+    for s in series:
+        h = s.get("hourly", {})
+        times = h.get("time", [])
+        k = sum(1 for _ in __import__("itertools").takewhile(lambda t: t <= ref, times))
+        if k:
+            for key in list(h):
+                if isinstance(h[key], list):
+                    h[key] = h[key][k:]
+
+
+GRID_N, GRID_REFRESH_MIN = 17, 180
+GRID_VARS = ["precipitation", "showers", "weather_code", "cape", "temperature_2m", "wind_speed_700hPa", "wind_direction_700hPa"]
+PALETTE = []
+
+
+def grid_points():
+    cs = math.cos(math.radians(CENTER[0]))
+    return [(round(CENTER[0] + (-50 + 100 * j / (GRID_N - 1)) / 60, 4),
+             round(CENTER[1] + (-50 + 100 * i / (GRID_N - 1)) / (60 * cs), 4))
+            for j in range(GRID_N) for i in range(GRID_N)]       # da sud a nord, da ovest a est
+
+
+def fetch_grid(now):
+    path, old = DOCS / "grid.json", None
+    try:
+        if path.exists():
+            old = json.loads(path.read_text())
+            if old.get("n") == GRID_N and "v" in old and old.get("model", MODEL) == GRID_MODEL and (now - dt.datetime.fromisoformat(old["ts"])).total_seconds() < GRID_REFRESH_MIN * 60:
+                return old
+            if old.get("n") != GRID_N or "v" not in old:
+                old = None
+        pts, times, cols = grid_points(), None, {v: [] for v in GRID_VARS}
+        for k in range(0, len(pts), 45):
+            ch = pts[k:k + 45]
+            r = requests.get("https://api.open-meteo.com/v1/forecast", timeout=40, params={
+                "latitude": ",".join(str(a) for a, _ in ch), "longitude": ",".join(str(b) for _, b in ch),
+                "hourly": ",".join(GRID_VARS), "models": GRID_MODEL, "wind_speed_unit": "kn", "timezone": "UTC",
+                "forecast_hours": HORIZON_H + 3})
+            if r.status_code != 200:
+                raise RuntimeError(f"Open-Meteo {r.status_code}: {r.text[:200]}")
+            d = r.json()
+            for loc in (d if isinstance(d, list) else [d]):
+                times = times or loc["hourly"]["time"]
+                for v in GRID_VARS:
+                    cols[v].append(loc["hourly"].get(v) or [None] * len(times))
+        nd = {"precipitation": 2, "showers": 2, "temperature_2m": 1}
+        rd = lambda x, v: None if x is None else round(x, nd.get(v, 0))
+        g = {"n": GRID_N, "ts": now.isoformat(timespec="seconds"), "model": GRID_MODEL, "t": times,
+             "v": {v: [[rd(cols[v][c][h], v) for c in range(len(pts))] for h in range(len(times))] for v in GRID_VARS}}
+        DOCS.mkdir(exist_ok=True)
+        path.write_text(json.dumps(g, separators=(",", ":")))
+        return g
+    except Exception as e:  # noqa: BLE001
+        print("griglia: non riuscita:", e)
+        return old
+
+
+def _hull(pts):
+    pts = sorted(set(pts))
+    if len(pts) < 3:
+        return pts
+    cross = lambda o, a, b: (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0])
+    lo, up = [], []
+    for p in pts:
+        while len(lo) >= 2 and cross(lo[-2], lo[-1], p) <= 0:
+            lo.pop()
+        lo.append(p)
+    for p in reversed(pts):
+        while len(up) >= 2 and cross(up[-2], up[-1], p) <= 0:
+            up.pop()
+        up.append(p)
+    return lo[:-1] + up[:-1]
+
+
+def _extent(xs, ys, step):
+    n = len(xs)
+    if n == 1:
+        return step, step
+    mx, my = sum(xs) / n, sum(ys) / n
+    th = 0.5 * math.atan2(2 * sum((x - mx) * (y - my) for x, y in zip(xs, ys)) / n,
+                          sum((x - mx) ** 2 for x in xs) / n - sum((y - my) ** 2 for y in ys) / n)
+    c, s_ = math.cos(th), math.sin(th)
+    a = [(x - mx) * c + (y - my) * s_ for x, y in zip(xs, ys)]
+    b = [-(x - mx) * s_ + (y - my) * c for x, y in zip(xs, ys)]
+    return tuple(sorted((max(a) - min(a) + step, max(b) - min(b) + step), reverse=True))
+
+
+def grid_analysis(g, now):
+    """Dalla griglia: codice del fenomeno in ogni cella, figure (ammassi di celle) con dimensione, moto e durata stimati."""
+    if not g or "v" not in g:
+        return None
+    ref = now.strftime("%Y-%m-%dT%H:%M")
+    ti = [i for i, t in enumerate(g["t"]) if t > ref][:HORIZON_H]
+    if not ti:
+        return None
+    N, V, T = g["n"], g["v"], len(ti)
+    pts = grid_points()
+    cs = math.cos(math.radians(CENTER[0]))
+    xy = [((lo - CENTER[1]) * cs * 60, (la - CENTER[0]) * 60) for la, lo in pts]
+    step = 100.0 / (N - 1)
+    codes = []
+    for t in ti:
+        row = []
+        for c in range(N * N):
+            if math.hypot(*xy[c]) > 53:
+                row.append(None)
+                continue
+            h = {k: [V[k][t][c]] for k in ("precipitation", "showers", "weather_code", "cape", "temperature_2m")}
+            row.append(phenomenon(h, 0))
+        codes.append(row)
+    dur = [[0] * (N * N) for _ in range(T)]
+    for t in range(T - 1, -1, -1):
+        for c in range(N * N):
+            dur[t][c] = ((dur[t + 1][c] if t + 1 < T else 0) + 1) if codes[t][c] else 0
+    to_ll = lambda x, y: [round(CENTER[0] + y / 60, 4), round(CENTER[1] + x / (60 * cs), 4)]
+    clusters = []
+    for t in range(T):
+        seen, hour = set(), []
+        for c0 in range(N * N):
+            if not codes[t][c0] or c0 in seen:
+                continue
+            k0 = pheno_cls(codes[t][c0])
+            comp, stack = [], [c0]
+            seen.add(c0)
+            while stack:
+                q = stack.pop()
+                comp.append(q)
+                j, i = divmod(q, N)
+                for dj in (-1, 0, 1):
+                    for di in (-1, 0, 1):
+                        jj, ii = j + dj, i + di
+                        qq = jj * N + ii
+                        if 0 <= jj < N and 0 <= ii < N and qq not in seen and codes[t][qq] and pheno_cls(codes[t][qq]) == k0:
+                            seen.add(qq)
+                            stack.append(qq)
+            xs, ys = [xy[q][0] for q in comp], [xy[q][1] for q in comp]
+            code = max((codes[t][q] for q in comp), key=lambda c: RANK[c])
+            L_, W_ = _extent(xs, ys, step)
+            u = v = nw = 0.0
+            for q in comp:
+                d_, k_ = V["wind_direction_700hPa"][ti[t]][q], V["wind_speed_700hPa"][ti[t]][q]
+                if d_ is not None and k_ is not None:
+                    u += k_ * math.sin(math.radians(d_ + 180))
+                    v += k_ * math.cos(math.radians(d_ + 180))
+                    nw += 1
+            m_ = v_ = None
+            if nw:
+                v_ = round(math.hypot(u, v) / nw)
+                m_ = round(math.degrees(math.atan2(u, v)) % 360)
+            r_ = step / 2 * 1.15
+            corners = [(xy[q][0] + r_ * math.cos(math.radians(a)), xy[q][1] + r_ * math.sin(math.radians(a))) for q in comp for a in range(0, 360, 45)]
+            hour.append({"x": code, "k": k0, "p": [to_ll(*p) for p in _hull(corners)], "c": to_ll(sum(xs) / len(xs), sum(ys) / len(ys)),
+                         "L": round(L_), "W": round(W_), "m": m_, "v": v_, "n": len(comp),
+                         "d": max(1, round(sum(dur[t][q] for q in comp) / len(comp))), "o": int(any(t + dur[t][q] >= T for q in comp)),
+                         "lb": int(RANK[code] >= 3 or len(comp) >= 3)})
+        clusters.append(hour)
+    sec = {}
+    for name, b in SECTORS.items():
+        sec[name] = []
+        for t in range(T):
+            best = None
+            for c in range(N * N):
+                x, y = xy[c]
+                d = math.hypot(x, y)
+                if codes[t][c] and 1 < d <= 50:
+                    diff = ((math.degrees(math.atan2(x, y)) % 360 - b + 180) % 360) - 180
+                    if abs(diff) <= 22.5 and (best is None or RANK[codes[t][c]] > RANK[best]):
+                        best = codes[t][c]
+            sec[name].append(best)
+    return {"t": [g["t"][i] for i in ti], "cl": clusters, "sec": sec}
+
+
+def apply_grid(points, ga):
+    """Il fenomeno peggiore del settore tiene conto anche della griglia all'interno dei cerchi."""
+    if not ga:
+        return
+    by = {(p["sector"], p["ring"]): p for p in points[1:]}
+    for sec in SECTORS:
+        for h in by[(sec, RINGS_NM[0])]["hrs"]:
+            if h["t"] in ga["t"]:
+                h["gw"] = ga["sec"][sec][ga["t"].index(h["t"])]
+
+
+def grid_for_page(g, now):
+    if not g:
+        return None
+    ref = now.strftime("%Y-%m-%dT%H:%M")
+    idx = [i for i, t in enumerate(g["t"]) if t > ref][:HORIZON_H]
+    if not idx:
+        return None
+    la, lo = 50 / 60, 50 / (60 * math.cos(math.radians(CENTER[0])))
+    return {"n": g["n"], "t": [g["t"][i] for i in idx], "p": [g["p"][i] for i in idx], "c": [g["c"][i] for i in idx],
+            "b": [[CENTER[0] - la, CENTER[1] - lo], [CENTER[0] + la, CENTER[1] + lo]]}
+
+
+def cached(name, max_min, fn, now):
+    """Rilegge docs/<name>.json se piu' recente di max_min minuti, altrimenti lo rigenera (e in caso di errore usa la copia vecchia)."""
+    path, old = DOCS / f"{name}.json", None
+    try:
+        if path.exists():
+            old = json.loads(path.read_text())
+            if (now - dt.datetime.fromisoformat(old["ts"])).total_seconds() < max_min * 60:
+                return old["data"]
+        data = fn()
+        DOCS.mkdir(exist_ok=True)
+        path.write_text(json.dumps({"ts": now.isoformat(timespec="seconds"), "data": data}, separators=(",", ":")))
+        return data
+    except Exception as e:  # noqa: BLE001
+        print(f"{name}: aggiornamento non riuscito ({e})")
+        if old:
+            return old["data"]
+        raise
+
+
+def _rdp(pts, eps):
+    if len(pts) < 3:
+        return pts
+    (x1, y1), (x2, y2) = pts[0], pts[-1]
+    dx, dy = x2 - x1, y2 - y1
+    L = math.hypot(dx, dy) or 1e-12
+    dm, ix = 0, 0
+    for i in range(1, len(pts) - 1):
+        d = abs(dy * pts[i][0] - dx * pts[i][1] + x2 * y1 - y2 * x1) / L
+        if d > dm:
+            dm, ix = d, i
+    return _rdp(pts[:ix + 1], eps)[:-1] + _rdp(pts[ix:], eps) if dm > eps else [pts[0], pts[-1]]
+
+
+def fetch_airspace():
+    """Spazi aerei da OpenAIP (serve OPENAIP_API_KEY). Solo contorni, indicativi."""
+    key = os.environ.get("OPENAIP_API_KEY")
+    if not key:
+        return None
+    la, lo = 55 / 60, 55 / (60 * math.cos(math.radians(CENTER[0])))
+    bb = (CENTER[1] - lo, CENTER[0] - la, CENTER[1] + lo, CENTER[0] + la)
+    items, page = [], 1
+    while page <= 4:
+        r = requests.get("https://api.core.openaip.net/api/airspaces", timeout=60, headers={"x-openaip-api-key": key},
+                         params={"bbox": ",".join(f"{v:.3f}" for v in bb), "limit": 500, "page": page})
+        r.raise_for_status()
+        d = r.json()
+        items += d.get("items", [])
+        if page >= d.get("totalPages", 1):
+            break
+        page += 1
+    out = []
+    for a in items:
+        if a.get("type") in (10, 11, 12, 15, 16):            # FIR/UIR/ADIZ/aerovie: troppo grandi, tolte
+            continue
+        g = a.get("geometry") or {}
+        polys = [g["coordinates"]] if g.get("type") == "Polygon" else g.get("coordinates", []) if g.get("type") == "MultiPolygon" else []
+        rings = []
+        for p in polys:
+            ring = [(x[0], x[1]) for x in p[0]]
+            if any(bb[0] <= x <= bb[2] and bb[1] <= y <= bb[3] for x, y in ring):
+                rings.append([[round(x, 3), round(y, 3)] for x, y in _rdp(ring, 0.002)])
+        if rings:
+            out.append({"n": a.get("name", "?"), "t": a.get("type"), "r": rings})
+    print("spazi aerei:", len(out))
+    return out
+
+
+AIRPORT_MENU = {"LIRZ": (43.096, 12.513), "LIBP": (42.432, 14.181), "LIPY": (43.616, 13.362), "LIRA": (41.799, 12.595),
+                "LIRF": (41.800, 12.239), "LIQL": (43.825, 10.578), "LIPE": (44.535, 11.289), "LIAP": (42.370, 13.309)}
+AP_OPTS = "".join(f'<option value="{k}">{k}</option>' for k in AIRPORT_MENU)
+ITALY_BB = (6.0, 35.3, 19.0, 47.3)
+NE_URL = "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/"
+
+
+def _clip_poly(pts, bb):
+    """Sutherland-Hodgman: ritaglia un poligono sul rettangolo bb=(x0,y0,x1,y1)."""
+    for axis, val, ge in ((0, bb[0], True), (0, bb[2], False), (1, bb[1], True), (1, bb[3], False)):
+        out = []
+        for a, b in zip(pts, pts[1:] + pts[:1]):
+            ina, inb = (a[axis] >= val) == ge or a[axis] == val, (b[axis] >= val) == ge or b[axis] == val
+            if ina != inb:
+                t = (val - a[axis]) / (b[axis] - a[axis])
+                out.append((val, a[1] + t * (b[1] - a[1])) if axis == 0 else (a[0] + t * (b[0] - a[0]), val))
+            if inb:
+                out.append(b)
+        pts = out
+        if not pts:
+            break
+    return pts
+
+
+def _rdp_ring(ring, eps):
+    h = len(ring) // 2
+    return _rdp(ring[:h + 1], eps)[:-1] + _rdp(ring[h:] + ring[:1], eps)[:-1]
+
+
+def fetch_italy():
+    """Costa, confini, terre emerse e laghi (Natural Earth) per l'Italia intera. Si scarica una volta sola."""
+    import sys
+    sys.setrecursionlimit(30000)
+    inb = lambda x, y: ITALY_BB[0] <= x <= ITALY_BB[2] and ITALY_BB[1] <= y <= ITALY_BB[3]
+    out = {}
+    for key, fn in (("coast", "ne_10m_coastline"), ("borders", "ne_10m_admin_0_boundary_lines_land")):
+        r = requests.get(NE_URL + fn + ".geojson", timeout=180)
+        r.raise_for_status()
+        lines = []
+        for f in r.json()["features"]:
+            g = f["geometry"]
+            for line in (g["coordinates"] if g["type"] == "MultiLineString" else [g["coordinates"]]):
+                cur = []
+                for pt in line:
+                    if inb(pt[0], pt[1]):
+                        cur.append((pt[0], pt[1]))
+                    else:
+                        if len(cur) > 1:
+                            lines.append(cur)
+                        cur = []
+                if len(cur) > 1:
+                    lines.append(cur)
+        out[key] = [[[round(x, 3), round(y, 3)] for x, y in _rdp(l, 0.004)] for l in lines]
+    for key, fn in (("land", "ne_10m_land"), ("lakes", "ne_10m_lakes")):
+        r = requests.get(NE_URL + fn + ".geojson", timeout=300)
+        r.raise_for_status()
+        rings = []
+        for f in r.json()["features"]:
+            g = f["geometry"]
+            for poly in (g["coordinates"] if g["type"] == "MultiPolygon" else [g["coordinates"]]):
+                ring = [(p[0], p[1]) for p in poly[0]]
+                if ring and ring[0] == ring[-1]:
+                    ring = ring[:-1]
+                if len(ring) < 3 or (key == "lakes" and not any(inb(x, y) for x, y in ring)):
+                    continue
+                c = _clip_poly(ring, ITALY_BB)
+                if len(c) >= 3:
+                    c = _rdp_ring(c, 0.006)
+                    if len(c) >= 3:
+                        rings.append([[round(x, 3), round(y, 3)] for x, y in c])
+        out[key] = rings
+    return out
+
+
+def fetch_airports():
+    """METAR e TAF ufficiali dei campi del menu (aviationweather.gov)."""
+    out = {k: {"lat": v[0], "lon": v[1], "metar": "", "taf": ""} for k, v in {**AIRPORT_MENU, "LIRU": CENTER}.items()}
+    ids = ",".join(list(AIRPORT_MENU) + ["LIRU"])
+    for kind, key, raw, stamp in (("metar", "metar", "rawOb", "obsTime"), ("taf", "taf", "rawTAF", "issueTime")):
+        try:
+            r = requests.get(f"https://aviationweather.gov/api/data/{kind}", params={"ids": ids, "format": "json", "hours": 4}, timeout=20)
+            best = {}
+            for m in r.json():
+                c = m.get("icaoId")
+                if c in out and m.get(raw) and str(m.get(stamp, "")) >= str(best.get(c, ("", ""))[0]):
+                    best[c] = (m.get(stamp, ""), m[raw])
+            for c, (_, txt) in best.items():
+                out[c][key] = txt
+        except Exception as e:  # noqa: BLE001
+            print(f"aeroporti {kind}: {e}")
+    return out
+
+
+LEVEL_VARS = ["temperature_925hPa", "temperature_850hPa", "temperature_700hPa", "relative_humidity_925hPa", "relative_humidity_850hPa",
+              "relative_humidity_700hPa", "wind_speed_925hPa", "wind_speed_850hPa", "wind_speed_700hPa"]
+ALT_FT = {925: 2500, 850: 5000, 700: 10000}
+RISK = ["NIL", "LGT", "MOD", "SEV"]
+RISK_IT = ["Assente", "Leggero", "Moderato", "Forte"]
+RISK_EN = ["None", "Light", "Moderate", "Severe"]
+CARB = [("", ""), ("possibile", "possible"), ("probabile", "likely"), ("serio", "serious")]
+
+
+def fetch_levels():
+    """Temperatura, umidita' e vento a 925/850/700 hPa su LIRU (1 punto), per ghiaccio e turbolenza."""
+    r = requests.get("https://api.open-meteo.com/v1/forecast", timeout=40, params={
+        "latitude": CENTER[0], "longitude": CENTER[1], "hourly": ",".join(LEVEL_VARS), "models": MODEL,
+        "wind_speed_unit": "kn", "timezone": "UTC", "forecast_hours": 8})
+    if r.status_code != 200:
+        raise RuntimeError(f"Open-Meteo {r.status_code}: {r.text[:200]}")
+    return r.json()["hourly"]
+
+
+def flight_risks(center, lev, now):
+    """Stima (euristica) di ghiaccio, ghiaccio al carburatore e turbolenza a LIRU nelle prossime ore. Indicativa."""
+    idx = {t: i for i, t in enumerate(lev["time"])} if lev and lev.get("time") else {}
+    ice, turb, carb, have_up = [None, None], [0, None], [0, None], False
+    for h in center["hrs"][:HORIZON_H]:
+        j = idx.get(h["t"])
+
+        def g(k):
+            arr = lev.get(k) if lev else None
+            return arr[j] if arr is not None and j is not None and j < len(arr) else None
+        code, T2, Td2 = h["ph"], h["T"], h["Td"]
+        for p in (925, 850, 700):                                    # ghiaccio sulla cellula: nube con T tra 0 e -20
+            Tp, RH = g(f"temperature_{p}hPa"), g(f"relative_humidity_{p}hPa")
+            if Tp is None or RH is None:
+                continue
+            have_up = True
+            if not (-20 <= Tp <= 0.5) or RH < 85:
+                continue
+            lv = 1
+            if RH >= 92 and -12 <= Tp <= -1:
+                lv = 2
+            if RH >= 95 and -10 <= Tp <= -1 and code and any(x in code for x in ("RA", "DZ", "SH")):
+                lv = 3
+            if ice[0] is None or lv > ice[0]:
+                ice = [lv, T(f"{Tp:.0f} °C a {p} hPa (~{ALT_FT[p]} ft), UR {RH:.0f}%", f"{Tp:.0f} °C at {p} hPa (~{ALT_FT[p]} ft), RH {RH:.0f}%")]
+        if T2 is not None and T2 <= 1 and code in ("DZ", "-DZ"):     # pioggerella che gela
+            if ice[0] is None or 3 > ice[0]:
+                ice = [3, T("Pioggerella con T al suolo ≤ 1 °C: ghiaccio da precipitazione che gela", "Drizzle with surface T ≤ 1 °C: freezing precipitation icing")]
+        if T2 is not None and Td2 is not None and -5 <= T2 <= 28:     # carburatore
+            rh2 = max(0, 100 - 5 * max(T2 - Td2, 0))
+            lv = 3 if ((code or rh2 >= 95) and 0 <= T2 <= 25) else 2 if (rh2 >= 80 and 0 <= T2 <= 25) else 1 if rh2 >= 60 else 0
+            if lv > carb[0]:
+                carb = [lv, None]
+        ws, wg = h["ws"], h["wg"]                                    # turbolenza
+        c = [(0, None)]
+        if wg is not None:
+            c.append((0 if wg < 20 else 1 if wg < 30 else 2 if wg < 40 else 3, T(f"Raffiche al suolo {wg:.0f} kt", f"Surface gusts {wg:.0f} kt")))
+        for p in (925, 850):
+            w = g(f"wind_speed_{p}hPa")
+            if w is not None and ws is not None:
+                d = w - ws
+                c.append((0 if d < 20 else 1 if d < 30 else 2 if d < 40 else 3, T(f"Gradiente di vento suolo-{p} hPa: +{d:.0f} kt", f"Wind gradient surface-{p} hPa: +{d:.0f} kt")))
+        w7 = g("wind_speed_700hPa")
+        if w7 is not None:
+            c.append((0 if w7 < 35 else 1 if w7 < 45 else 2 if w7 < 60 else 3,
+                      T(f"Vento a 700 hPa {w7:.0f} kt: possibili onde orografiche sull'Appennino", f"700 hPa wind {w7:.0f} kt: possible mountain waves over the Apennines")))
+        cape = center["cape"] or 0
+        if code and "TS" in code:
+            c.append((3, T("Temporale: turbolenza forte in e vicino ai CB", "Thunderstorm: severe turbulence in and near CB")))
+        elif (code and "SH" in code) or cape >= 1000:
+            c.append((2, T("Convezione: turbolenza moderata vicino a cumuli e rovesci", "Convection: moderate turbulence near cumulus and showers")))
+        elif cape >= 500:
+            c.append((1, T("Convezione debole: sobbalzi termici", "Weak convection: thermal bumps")))
+        lv, why = max(c, key=lambda x: x[0])
+        if lv > turb[0] or turb[1] is None:
+            turb = [lv, why]
+    if ice[0] is None:
+        ice = [0, T("Nessuno strato nuvoloso con T sotto 0 °C", "No cloud layer below 0 °C")] if have_up else [None, T("dati in quota non disponibili", "upper-air data not available")]
+    if turb[1] is None:
+        turb[1] = T("Nessun fattore significativo", "No significant factors")
+    return {"ice": ice, "turb": turb, "carb": carb}
+
+
+def _scale(rows):
+    return "".join(f"<div class='sc2'><i style='background:{c}'></i><span>{T(a, b)}</span></div>" for c, a, b in rows)
+
+
+G_, Y_, O_, R_, N_ = "#43a047", "#e6c200", "#f08a24", "#ef5350", "#7a8794"
+
+
+def info_dict():
+    P = lambda a, b: f"<p>{T(a, b)}</p>"
+    return {
+        "cape": [T("CAPE · energia convettiva", "CAPE · convective energy"),
+                 P("Misura l'energia disponibile per i moti ascendenti. Più è alta, più possono crescere cumuli, rovesci e temporali.",
+                   "Measures the energy available for rising air. The higher it is, the more cumulus, showers and thunderstorms can grow.")
+                 + _scale([(G_, "< 300 J/kg · basso", "< 300 J/kg · low"), (Y_, "300–1000 · moderato", "300–1000 · moderate"),
+                           (O_, "1000–2000 · alto", "1000–2000 · high"), (R_, "> 2000 · molto alto", "> 2000 · very high")])
+                 + P("È il valore massimo previsto a LIRU nelle prossime ore (modello ICON-EU). Con CAPE basso i temporali sono comunque possibili lungo i fronti.",
+                     "It is the highest value forecast at LIRU in the next hours (ICON-EU model). With low CAPE, thunderstorms are still possible along fronts.")],
+        "wind": [T("Vento medio", "Mean wind"),
+                 P("Velocità del vento a 10 m dal suolo, in nodi (kt): valore massimo previsto a LIRU nelle prossime ore.",
+                   "Wind speed 10 m above ground, in knots (kt): highest value forecast at LIRU in the next hours.")
+                 + _scale([(G_, "< 15 kt · debole", "< 15 kt · light"), (Y_, "15–25 · moderato", "15–25 · moderate"),
+                           (O_, "25–35 · forte", "25–35 · strong"), (R_, "> 35 · molto forte", "> 35 · very strong")])],
+        "gust": [T("Raffiche", "Gusts"),
+                 P("Raffiche a 10 m dal suolo, in nodi, massimo nelle prossime ore. Le raffiche forti creano turbolenza meccanica vicino al suolo, soprattutto in decollo e atterraggio.",
+                   "Gusts at 10 m above ground, in knots, highest in the next hours. Strong gusts create mechanical turbulence near the ground, especially on take-off and landing.")
+                 + _scale([(G_, "< 20 kt · basso", "< 20 kt · low"), (Y_, "20–30 · moderato", "20–30 · moderate"),
+                           (O_, "30–40 · alto", "30–40 · high"), (R_, "> 40 · molto alto", "> 40 · very high")])],
+        "frz": [T("Zero termico", "Freezing level"),
+                P("Quota, in piedi, a cui la temperatura è 0 °C. Sopra questa quota la temperatura è negativa e nelle nubi può formarsi ghiaccio. Più è bassa, più ghiaccio e neve sono vicini al suolo.",
+                  "Altitude, in feet, where the temperature is 0 °C. Above it the temperature is below zero and ice can form in cloud. The lower it is, the closer ice and snow are to the ground.")
+                + _scale([(R_, "≤ 3000 ft · ghiaccio e neve a bassa quota", "≤ 3000 ft · ice and snow at low level"), (O_, "3000–6000 ft", "3000–6000 ft"),
+                          (Y_, "6000–9000 ft", "6000–9000 ft"), (G_, "> 9000 ft", "> 9000 ft")])],
+        "clouds": [T("Nubi (stima)", "Clouds (estimate)"),
+                   P("Il modello fornisce la copertura di nubi basse, medie e alte; da queste e dal CAPE si stima il tipo. Sotto compare la copertura di ogni strato.",
+                     "The model gives low, mid and high cloud cover; the type is estimated from these and from CAPE. The cover of each layer is shown below.")
+                   + _scale([(G_, "ST, SC · strati e stratocumuli (bassi) · AC, AS · altocumuli e altostrati (medi) · CI, CS · cirri e cirrostrati (alti)",
+                              "ST, SC · stratus and stratocumulus (low) · AC, AS · altocumulus and altostratus (mid) · CI, CS · cirrus and cirrostratus (high)"),
+                             (Y_, "CU · cumuli · NS · nembostrati (pioggia continua)", "CU · cumulus · NS · nimbostratus (continuous rain)"),
+                             (O_, "TCU · cumuli in forte sviluppo", "TCU · towering cumulus"), (R_, "CB · cumulonembi (temporali)", "CB · cumulonimbus (thunderstorms)"),
+                             (N_, "SKC · cielo sereno", "SKC · clear sky")])
+                   + P("È una stima del modello, non un'osservazione: confrontala con il cielo reale.", "This is a model estimate, not an observation: compare it with the real sky.")],
+        "ice": [T("Ghiaccio (stima)", "Icing (estimate)"),
+                P("Stima del rischio di ghiaccio sul velivolo nelle prossime ore, da temperatura e umidità a 925, 850 e 700 hPa (circa 2500, 5000 e 10000 ft) e dalle precipitazioni a temperature vicine a zero. Il ghiaccio si forma in nube o pioggia con acqua sottoraffreddata, tra 0 e −20 °C.",
+                  "Estimated risk of airframe icing in the next hours, from temperature and humidity at 925, 850 and 700 hPa (about 2500, 5000 and 10000 ft) and from precipitation near freezing. Ice forms in cloud or rain with supercooled water, between 0 and −20 °C.")
+                + _scale([(G_, "NIL · assente", "NIL · none"), (Y_, "LGT · leggero: accumulo lento", "LGT · light: slow accretion"),
+                          (O_, "MOD · moderato: accumulo rapido, uscire dalla zona", "MOD · moderate: rapid accretion, leave the area"),
+                          (R_, "SEV · forte: accumulo rapidissimo, uscire subito", "SEV · severe: very rapid accretion, leave immediately"), (N_, "n/d · dati in quota non disponibili", "n/a · upper-air data not available")])
+                + P("Sotto compare anche il rischio di ghiaccio al carburatore (possibile, probabile, serio): può formarsi anche con cielo sereno se la temperatura è tra −5 e +25 °C e l'umidità è alta.",
+                    "The carburettor icing risk (possible, likely, serious) is also shown: it can form even in clear sky when the temperature is between −5 and +25 °C and humidity is high.")
+                + P("Stima da modello a bassa risoluzione: non sostituisce AIRMET, SIGMET e GAMET ufficiali.", "Low-resolution model estimate: it does not replace official AIRMET, SIGMET and GAMET.")],
+        "turb": [T("Turbolenza (stima)", "Turbulence (estimate)"),
+                 P("Stima del livello di turbolenza nelle prossime ore, dal massimo fra: raffiche al suolo, gradiente di vento tra suolo e 925/850 hPa, vento forte a 700 hPa (onde orografiche sull'Appennino) e convezione (CAPE, rovesci, temporali).",
+                   "Estimated turbulence level in the next hours, as the maximum of: surface gusts, wind gradient between the surface and 925/850 hPa, strong 700 hPa wind (mountain waves over the Apennines) and convection (CAPE, showers, thunderstorms).")
+                 + _scale([(G_, "NIL · assente o trascurabile", "NIL · none or negligible"), (Y_, "LGT · leggera: lievi sobbalzi", "LGT · light: slight bumps"),
+                           (O_, "MOD · moderata: scosse evidenti, difficile mantenere quota e assetto", "MOD · moderate: noticeable jolts, hard to hold altitude and attitude"),
+                           (R_, "SEV · forte: il velivolo può essere sbalzato fuori controllo", "SEV · severe: the aircraft may be thrown out of control")])
+                 + P("Il modello non vede la turbolenza in aria chiara né le piccole scale: usalo solo come indicazione e confrontalo con le fonti ufficiali.",
+                     "The model does not see clear-air turbulence or small scales: use it only as a hint and compare with official sources.")],
+        "banner": [T("Fascia di sintesi", "Summary banner"),
+                   P("Riassume il fenomeno peggiore previsto nei settori nelle prossime ore, con settore, ora e, se la traiettoria passa su LIRU, l'ora stimata di arrivo.",
+                     "Summarises the worst phenomenon forecast in the sectors in the next hours, with sector, time and, if the track passes over LIRU, the estimated arrival time.")
+                   + _scale([(G_, "Verde · nulla di significativo", "Green · nothing significant"), (Y_, "Giallo · pioggia o neve", "Yellow · rain or snow"),
+                             (O_, "Arancio · rovesci o vento forte", "Orange · showers or strong wind"), (R_, "Rosso · temporale o vento molto forte", "Red · thunderstorm or very strong wind")])],
+        "conv": [T("Conv · ambiente convettivo", "Conv · convective environment"),
+                 P("Quanto l'ambiente è favorevole alla convezione nel punto, calcolato dal CAPE e dall'indice di sollevamento e ridotto se c'è un forte cappello (CIN). Se è previsto un temporale non scende mai sotto Moderato.",
+                   "How favourable the environment is to convection at the point, computed from CAPE and the lifted index and reduced if there is a strong cap (CIN). If a thunderstorm is forecast it never drops below Moderate.")],
+        "models": [T("Come uso più modelli", "How I use several models"),
+                   P("Ogni modello meteo sbaglia in modo diverso. Qui ne vengono confrontati diversi (ad esempio ICON-2I italiano a 2 km, ICON-EU, ECMWF, Météo-France, GFS).",
+                     "Every weather model makes different mistakes. Several are compared here (for example the Italian 2 km ICON-2I, ICON-EU, ECMWF, Météo-France, GFS).")
+                   + P("Per ogni punto e ogni ora i modelli «votano» se ci sarà un fenomeno e quale: se la maggioranza pesata lo prevede, viene mostrato (es. «4/7 modelli»). Il voto di ciascun modello pesa in base a quanto ha indovinato nelle ultime 48 ore rispetto ai METAR reali di LIRF, LIRA e LIRU, oltre a una fiducia di partenza.",
+                       "For each point and hour the models “vote” on whether there will be a phenomenon and which: if the weighted majority forecasts it, it is shown (e.g. “4/7 models”). Each model's vote is weighted by how well it did in the last 48 hours compared with the real METARs of LIRF, LIRA and LIRU, plus a base level of trust.")
+                   + P("Limite: 48 ore e tre stazioni sono pochi dati; il voto non garantisce di avere ragione, ma riduce gli errori di un singolo modello.",
+                       "Limit: 48 hours and three stations are little data; the vote does not guarantee being right, but it reduces the errors of a single model.")],
+        "code": [T("Codici dei fenomeni", "Phenomenon codes"),
+                 P("Come nei METAR: il segno − indica intensità debole, nessun segno moderata, + forte.", "As in METARs: − means light intensity, no sign moderate, + heavy.")
+                 + _scale([(Y_, "RA · pioggia · DZ · pioggerella", "RA · rain · DZ · drizzle"), (O_, "SHRA · rovescio di pioggia", "SHRA · rain shower"),
+                           (R_, "TSRA · temporale con pioggia · TSGR · temporale con grandine", "TSRA · thunderstorm with rain · TSGR · thunderstorm with hail"),
+                           (N_, "SN · neve · SHSN · rovescio di neve", "SN · snow · SHSN · snow shower")])],
+    }
+
+
+def tutorial_html():
+    sec = lambda ti, te, bi, be: f"<details><summary>{T(ti, te)}</summary><div class='tb'>{T(bi, be)}</div></details>"
+    return ("<div class='card tut'><h2>" + T("Tutorial", "Tutorial") + "</h2>"
+            + sec("A cosa serve", "What it is for",
+                  "Cruscotto LIRU riunisce in una pagina radar, nuvole, previsioni del modello e METAR/TAF per l'area di 50 NM attorno a LIRU, per aiutarti a valutare l'evoluzione del tempo prima e durante il volo (a terra o a bassa quota, con il telefono). Non è uno strumento di navigazione.",
+                  "Cruscotto LIRU gathers radar, clouds, model forecasts and METAR/TAF for the 50 NM area around LIRU on one page, to help you judge how the weather evolves before and during the flight (on the ground or at low level, with your phone). It is not a navigation tool.")
+            + sec("La fascia colorata in alto", "The coloured banner at the top",
+                  "È il riassunto: verde = nulla di significativo, giallo = pioggia o neve, arancio = rovesci o vento forte, rosso = temporale o vento molto forte. Dice dove e per quando. Toccala per i dettagli.",
+                  "It is the summary: green = nothing significant, yellow = rain or snow, orange = showers or strong wind, red = thunderstorm or very strong wind. It tells you where and by when. Tap it for details.")
+            + sec("La mappa", "The map",
+                  "Il radar mostra le ultime immagini (circa ogni 10 minuti). Con ▶/⏸ e il cursore le scorri. Dopo l'ultima immagine radar iniziano i fotogrammi PREVISIONE (in arancio), ricavati dal modello: ogni figura colorata è un'area con un fenomeno, con codice (ad esempio TSRA), velocità in nodi, durata e dimensione stimate; la freccia indica dove va. Gli 8 settori (N, NE, E…) si colorano in base al fenomeno peggiore: toccane uno per vedere METAR e TAF fittizi e l'immagine ora per ora. In «Opzioni della mappa» puoi attivare nuvole da satellite e spazi aerei e cambiare la velocità.",
+                  "The radar shows the latest images (about every 10 minutes). Use ▶/⏸ and the slider to move through them. After the last radar image the FORECAST frames (in orange) start, derived from the model: each coloured shape is an area with a phenomenon, with its code (for example TSRA), speed in knots, estimated duration and size; the arrow shows where it is heading. The 8 sectors (N, NE, E…) are coloured by the worst phenomenon: tap one to see fictitious METAR and TAF and the hour-by-hour image. In “Map options” you can switch on satellite clouds and airspaces and change the speed.")
+            + sec("Vista: altri aeroporti e Italia", "View: other airports and Italy",
+                  "Dal menu «Vista» centri la mappa su altri aeroporti, con cerchi di 25 e 50 NM, settori e fenomeni calcolati sul momento, oppure su tutta l'Italia.",
+                  "From the “View” menu you can centre the map on other airports, with 25 and 50 NM circles, sectors and phenomena computed on the spot, or on the whole of Italy.")
+            + sec("La scheda LIRU", "The LIRU tab",
+                  "Le tessere riassumono i valori a LIRU nelle prossime ore: CAPE, vento, raffiche, zero termico, nubi, ghiaccio e turbolenza. Il colore e le 4 tacche indicano il livello. Tocca una tessera per capire che cosa significa.",
+                  "The tiles summarise the values at LIRU for the next hours: CAPE, wind, gusts, freezing level, clouds, icing and turbulence. The colour and the 4 bars show the level. Tap a tile to learn what it means.")
+            + sec("METAR e TAF", "METAR and TAF",
+                  "Quelli UFFICIALI vengono da aviationweather.gov. Se manca il METAR di LIRU, o per il TAF di oggi e di domani, il sistema ne genera uno FITTIZIO dal modello: serve a capire la tendenza, non è valido per la navigazione. Nei TAF, BECMG indica un cambio graduale e TEMPO una variazione temporanea.",
+                  "OFFICIAL ones come from aviationweather.gov. If the LIRU METAR is missing, or for today's and tomorrow's TAF, the system generates a FICTITIOUS one from the model: it shows the trend and is not valid for navigation. In TAFs, BECMG means a gradual change and TEMPO a temporary variation.")
+            + sec("Come scelgo i modelli", "How the models are chosen",
+                  "Più modelli meteo vengono confrontati ogni ora. Per ogni punto votano se ci sarà pioggia, rovesci o temporale: la maggioranza pesata decide (accanto al fenomeno vedi, ad esempio, «4/7 modelli»). Il peso di ciascun modello dipende da quanto ha indovinato nelle ultime 48 ore rispetto ai METAR reali. Nella scheda LIRU trovi la classifica dei modelli.",
+                  "Several weather models are compared every hour. For each point they vote on whether there will be rain, showers or a thunderstorm: the weighted majority decides (next to the phenomenon you see, for example, “4/7 models”). The weight of each model depends on how well it did in the last 48 hours compared with the real METARs. The LIRU tab shows the model ranking.")
+            + sec("Aggiornare i dati", "Refreshing the data",
+                  "La pagina si ricarica da sola ogni 5 minuti. Il tasto ⟳ in alto la ricarica subito, con i dati più recenti già pubblicati e nuove immagini radar. Dopo la pubblicazione di nuovi dati può servire fino a un paio di minuti: se l'indicatore mostra ancora «Dati vecchi», riprova più tardi. Il tasto diventa rosso e pulsa quando i dati hanno più di 15 minuti.",
+                  "The page reloads by itself every 5 minutes. The ⟳ button at the top reloads it now, with the latest data already published and new radar images. After new data is published it can take up to a couple of minutes: if the indicator still shows “Data old”, try again later. The button turns red and pulses when the data is more than 15 minutes old.")
+            + "</div>")
+
+
+def footer_html():
+    disc = T("Strumento a solo scopo informativo e di supporto. Le informazioni sono generate automaticamente da modelli e fonti pubbliche e possono essere errate, incomplete o in ritardo: non sostituiscono briefing, METAR/TAF/SIGMET/AIRMET ufficiali, ATC né il giudizio del pilota. Gli autori e i collaboratori non si assumono alcuna responsabilità per l'uso delle informazioni né per danni o decisioni che ne derivino. Il pilota è l'unico responsabile della sicurezza del volo.",
+             "For information and support purposes only. The information is generated automatically from models and public sources and may be wrong, incomplete or late: it does not replace official briefings, METAR/TAF/SIGMET/AIRMET, ATC or the pilot's judgement. The authors and contributors accept no responsibility for the use of this information or for any damage or decisions arising from it. The pilot is solely responsible for flight safety.")
+    cr = T("Creato da Claudio Pernazza con il supporto di Claude (Anthropic)", "Created by Claudio Pernazza with the support of Claude (Anthropic)")
+    lim = T("I dati si aggiornano ogni pochi minuti ma possono ritardare: controlla l'indicatore «Dati di N min fa». Il modello può sbagliare posizione e orario dei fenomeni. Confronta sempre con le fonti ufficiali e con ciò che vedi fuori. La decisione resta del pilota.",
+            "Data refresh every few minutes but can be late: check the “Data N min ago” indicator. The model can get the position and timing of phenomena wrong. Always compare with official sources and with what you see outside. The decision rests with the pilot.")
+    return (f'<div class="foot"><div class="limits"><b>⚠ {T("Limiti e buon uso", "Limits and good practice")}</b><br>{lim}</div>'
+            f'<div class="disc">{disc}</div><div class="cr">{cr}</div></div>')
+
+
+MODEL_CANDIDATES = ["italia_meteo_arpae_icon_2i", "icon_eu", "ecmwf_ifs025", "meteofrance_seamless", "icon_global", "gfs_seamless", "gem_seamless", "ukmo_seamless"]
+MODEL_PRIOR = {"italia_meteo_arpae_icon_2i": 1.0, "icon_eu": 0.9, "ecmwf_ifs025": 0.9, "meteofrance_seamless": 0.75, "icon_global": 0.65,
+               "gfs_seamless": 0.6, "gem_seamless": 0.5, "ukmo_seamless": 0.65}
+MODEL_NAMES = {"italia_meteo_arpae_icon_2i": "ICON-2I (Italia, 2 km)", "icon_eu": "ICON-EU (7 km)", "ecmwf_ifs025": "ECMWF IFS",
+               "meteofrance_seamless": "Météo-France (ARPEGE)", "icon_global": "ICON globale", "gfs_seamless": "GFS (NOAA)",
+               "gem_seamless": "GEM (Canada)", "ukmo_seamless": "UK Met Office"}
+GRID_MODEL = MODEL
+DEC_VARS = ["precipitation", "weather_code", "cape", "temperature_2m", "wind_speed_10m", "wind_gusts_10m"]
+VERIF_STATIONS = {"LIRF": (41.800, 12.239), "LIRA": (41.799, 12.595), "LIRU": (41.952, 12.499)}
+MM = {}        # modelli usati, pesi e verifica: riempito da main() e letto da render()
+
+
+def _om(params):
+    r = requests.get("https://api.open-meteo.com/v1/forecast", params=params, timeout=40)
+    if r.status_code != 200:
+        raise RuntimeError(f"Open-Meteo {r.status_code}: {r.text[:200]}")
+    return r.json()
+
+
+def discover_models():
+    """Prova uno per uno i modelli candidati (1 punto): tiene quelli che rispondono; 'full' = hanno tutte le variabili della griglia."""
+    out = []
+    for m in MODEL_CANDIDATES:
+        try:
+            hh = _om({"latitude": CENTER[0], "longitude": CENTER[1], "hourly": ",".join(GRID_VARS), "models": m, "forecast_hours": 2,
+                      "timezone": "UTC", "wind_speed_unit": "kn"})["hourly"]
+            if not any(v is not None for v in hh.get("precipitation", [])):
+                continue
+            has = lambda k: any(v is not None for v in hh.get(k, []))
+            out.append({"id": m, "full": all(has(k) for k in ("precipitation", "weather_code", "cape", "temperature_2m", "wind_speed_700hPa", "wind_direction_700hPa"))})
+        except Exception as e:  # noqa: BLE001
+            print("modello non disponibile:", m, str(e)[:80])
+    return out
+
+
+def fetch_multi(points, ids):
+    """Variabili decisive di tutti i modelli per i 17 punti (una sola richiesta)."""
+    if len(ids) < 2:
+        return None
+    d = _om({"latitude": ",".join(str(p["lat"]) for p in points), "longitude": ",".join(str(p["lon"]) for p in points),
+             "hourly": ",".join(DEC_VARS), "models": ",".join(ids), "forecast_hours": HORIZON_H + 3, "wind_speed_unit": "kn", "timezone": "UTC"})
+    locs = d if isinstance(d, list) else [d]
+    times = locs[0]["hourly"]["time"]
+    per = []
+    for loc in locs:
+        h = loc["hourly"]
+        per.append({m: {v: (h.get(f"{v}_{m}") or [None] * len(times)) for v in DEC_VARS} for m in ids})
+    return {"t": times, "models": ids, "p": per}
+
+
+_PRECIP_TOK = re.compile(r"[-+]?(VC)?(MI|BC|PR|DR|BL|SH|TS|FZ)?(DZ|RA|SN|SG|PL|GR|GS|UP)+$")
+
+
+def fetch_obs_past(ids):
+    """METAR delle ultime ore e uscite 'passate' dei modelli negli stessi punti (LIRF, LIRA, LIRU)."""
+    obs = None
+    for hrs in (48, 24):
+        try:
+            r = requests.get("https://aviationweather.gov/api/data/metar", timeout=30,
+                             params={"ids": ",".join(VERIF_STATIONS), "format": "json", "hours": hrs})
+            obs = r.json()
+            if obs:
+                break
+        except Exception as e:  # noqa: BLE001
+            print("verifica: METAR non disponibili:", str(e)[:80])
+    st = list(VERIF_STATIONS.items())
+    d = _om({"latitude": ",".join(str(v[0]) for _, v in st), "longitude": ",".join(str(v[1]) for _, v in st),
+             "hourly": "precipitation,wind_speed_10m,temperature_2m", "models": ",".join(ids), "past_days": 2, "forecast_days": 1,
+             "wind_speed_unit": "kn", "timezone": "UTC"})
+    locs = d if isinstance(d, list) else [d]
+    past = {}
+    for (name, _), loc in zip(st, locs):
+        h = loc["hourly"]
+        past[name] = {"time": h["time"]}
+        for m in ids:
+            past[name][m] = {v: (h.get(f"{v}_{m}") if len(ids) > 1 else h.get(v)) or [None] * len(h["time"])
+                             for v in ("precipitation", "wind_speed_10m", "temperature_2m")}
+    return obs or [], past
+
+
+def score_models(obs, past, ids):
+    """Confronta ogni modello con i METAR: pioggia si'/no (CSI), errore medio sul vento e sulla temperatura."""
+    per = {}
+    for o in obs:
+        stn, ts = o.get("icaoId"), o.get("obsTime")
+        if stn not in past or ts is None:
+            continue
+        lab = dt.datetime.fromtimestamp(math.ceil(ts / 3600) * 3600, dt.timezone.utc).strftime("%Y-%m-%dT%H:00")
+        d = per.setdefault((stn, lab), {"p": False, "ws": [], "t": []})
+        wx = o.get("wxString")
+        d["p"] = d["p"] or (bool(re.search(r"(RA|DZ|SH|TS|SN|GR|GS|SG|PL|UP)", wx)) if wx else any(_PRECIP_TOK.match(t) for t in (o.get("rawOb") or "").split()[3:]))
+        if o.get("wspd") is not None:
+            d["ws"].append(o["wspd"])
+        if o.get("temp") is not None:
+            d["t"].append(o["temp"])
+    tix = {stn: {t: i for i, t in enumerate(p["time"])} for stn, p in past.items()}
+    n_ev = sum(1 for d in per.values() if d["p"])
+    scores = {}
+    for m in ids:
+        hit = miss = fa = cn = 0
+        wae, tae = [], []
+        for (stn, lab), d in per.items():
+            i = tix[stn].get(lab)
+            pm = past[stn].get(m)
+            if i is None or not pm:
+                continue
+            P = pm["precipitation"][i]
+            if P is not None:
+                ev = P >= 0.1
+                if d["p"]:
+                    hit, miss = hit + ev, miss + (not ev)
+                else:
+                    fa, cn = fa + ev, cn + (not ev)
+            w = pm["wind_speed_10m"][i]
+            if w is not None and d["ws"]:
+                wae.append(abs(w - sum(d["ws"]) / len(d["ws"])))
+            t = pm["temperature_2m"][i]
+            if t is not None and d["t"]:
+                tae.append(abs(t - sum(d["t"]) / len(d["t"])))
+        csi = hit / (hit + miss + fa) if n_ev >= 2 and (hit + miss + fa) else None
+        wm = sum(wae) / len(wae) if wae else None
+        tm_ = sum(tae) / len(tae) if tae else None
+        comp = [(0.5, csi), (0.25, None if wm is None else max(0.0, 1 - wm / 8)), (0.25, None if tm_ is None else max(0.0, 1 - tm_ / 3))]
+        comp = [(w, v) for w, v in comp if v is not None]
+        scores[m] = {"s": (sum(w * v for w, v in comp) / sum(w for w, _ in comp)) if comp else None, "csi": csi, "wmae": wm, "tmae": tm_,
+                     "hit": hit, "miss": miss, "fa": fa}
+    return {"scores": scores, "n": len(per), "events": n_ev}
+
+
+def verify_models(ids):
+    obs, past = fetch_obs_past(ids)
+    return score_models(obs, past, ids)
+
+
+def model_weights(ids, skill):
+    """Peso di ogni modello: un po' di fiducia di partenza (prior) piu' la verifica recente sui METAR (se ci sono abbastanza dati)."""
+    w = {}
+    for m in ids:
+        pr = MODEL_PRIOR.get(m, 0.5)
+        sc = ((skill or {}).get("scores", {}).get(m) or {}).get("s")
+        w[m] = pr if sc is None or (skill or {}).get("n", 0) < 12 else 0.35 * pr + 0.65 * sc
+    w = {m: v ** 1.5 for m, v in w.items()}          # chi ha indovinato di piu' pesa piu' che proporzionalmente
+    z = sum(w.values()) or 1.0
+    return {m: v / z for m, v in w.items()}
+
+
+def consensus_code(votes):
+    """votes = [(peso, codice|None), ...] -> (codice di consenso, modelli a favore, modelli totali)."""
+    tot = sum(w for w, _ in votes)
+    yes = sum(1 for _, c in votes if c)
+    if not tot or sum(w for w, c in votes if c) / tot < 0.5:
+        return None, yes, len(votes)
+    byc = {}
+    for w, c in votes:
+        if c:
+            byc[c] = byc.get(c, 0) + w
+    ts = {c: w for c, w in byc.items() if "TS" in c}
+    if ts and sum(ts.values()) / tot >= 0.35:
+        return max(ts, key=ts.get), yes, len(votes)
+    return max(byc, key=lambda c: (byc[c], RANK[c])), yes, len(votes)
+
+
+def _wmean(vals):
+    vv = [(w, v) for w, v in vals if v is not None]
+    return sum(w * v for w, v in vv) / sum(w for w, _ in vv) if vv else None
+
+
+def _wmedian(vals):
+    vv = sorted((v, w) for w, v in vals if v is not None)
+    if not vv:
+        return None
+    half, acc = sum(w for _, w in vv) / 2, 0
+    for v, w in vv:
+        acc += w
+        if acc >= half:
+            return v
+
+
+def blend_series(series, multi, weights):
+    """Sostituisce, ora per ora, il fenomeno (voto pesato dei modelli) e CAPE/raffiche/vento/pioggia (media o mediana pesata)."""
+    if not multi:
+        return
+    mt = {t: i for i, t in enumerate(multi["t"])}
+    for pi, sr in enumerate(series):
+        h = sr["hourly"]
+        n = len(h["time"])
+        md = multi["p"][pi]
+        cons = [None] * n
+        for key in ("cape", "wind_gusts_10m", "wind_speed_10m", "precipitation"):
+            h[key] = list(h.get(key) or [None] * n)
+        for i, t in enumerate(h["time"]):
+            j = mt.get(t)
+            if j is None:
+                continue
+            rows = []
+            for m in multi["models"]:
+                d = md.get(m)
+                if not d or d["precipitation"][j] is None:
+                    continue
+                hh = {"precipitation": [d["precipitation"][j]], "showers": [None], "weather_code": [d["weather_code"][j]],
+                      "cape": [d["cape"][j]], "temperature_2m": [d["temperature_2m"][j]]}
+                rows.append((weights.get(m, 0.5), phenomenon(hh, 0), d))
+            if len(rows) < 2:
+                continue
+            cons[i] = consensus_code([(w, c) for w, c, _ in rows])
+            wet = [(w, d["precipitation"][j]) for w, _, d in rows if d["precipitation"][j] >= 0.1]
+            for key, var, fn in (("cape", "cape", _wmedian), ("wind_gusts_10m", "wind_gusts_10m", _wmean), ("wind_speed_10m", "wind_speed_10m", _wmean),
+                                 ("precipitation", "precipitation", _wmean)):
+                v = fn([(w, d[var][j]) for w, _, d in rows])
+                if key == "precipitation":                  # con consenso: media dei modelli che prevedono pioggia; senza: niente
+                    v = _wmean(wet) if cons[i][0] else min(v or 0.0, 0.09)
+                if v is not None:
+                    h[key][i] = v
+        h["_cons"] = cons
+
+
+def missing_vars(series):
+    return [v for v in EXTRA if not any(_vals(s.get("hourly", {}).get(v)) for s in series)]
+
+
+WMS = "https://view.eumetsat.int/geoserver/wms"
+SAT_LAYERS = {"geocolour": "mtg_fd:rgb_geocolour", "ir": "mtg_fd:ir105_hrfi"}
+
+
+def _last_times(text, n=7):
+    parse = lambda x: dt.datetime.strptime(x.strip().replace("Z", "")[:19], "%Y-%m-%dT%H:%M:%S")
+    fmt_ = lambda t: t.strftime("%Y-%m-%dT%H:%M:%S.000Z")
+    last = text.split(",")[-1].strip()
+    if "/" in last:                                   # inizio/fine/periodo, es. .../PT10M
+        _, end, step = last.split("/")
+        mins = int(step[2:-1]) if step.startswith("PT") and step.endswith("M") else 10
+        return [fmt_(parse(end) - dt.timedelta(minutes=mins * i)) for i in reversed(range(n))]
+    return [fmt_(parse(x)) for x in text.split(",")][-n:]
+
+
+def sat_times():
+    out = {k: [] for k in SAT_LAYERS}
+    try:
+        import xml.etree.ElementTree as ET
+        r = requests.get(WMS, params={"service": "WMS", "request": "GetCapabilities", "version": "1.3.0"}, timeout=60)
+        r.raise_for_status()
+        for el in ET.fromstring(r.content).iter():
+            if el.tag.split("}")[-1] != "Layer":
+                continue
+            kids = {c.tag.split("}")[-1]: c for c in el if c.tag.split("}")[-1] in ("Name", "Dimension")}
+            name = kids["Name"].text if "Name" in kids else None
+            for key, lay in SAT_LAYERS.items():
+                d = kids.get("Dimension")
+                if name == lay and d is not None and d.text and d.get("name", "").lower() == "time":
+                    out[key] = _last_times(d.text)
+    except Exception as e:  # noqa: BLE001
+        print("satellite: GetCapabilities non riuscito:", e)
+    return out
+
+
+def fetch_metar():
+    try:
+        r = requests.get("https://aviationweather.gov/api/data/metar",
+                         params={"ids": METAR_STATIONS, "format": "json", "hours": 2}, timeout=20)
+        r.raise_for_status()
+        latest = {}
+        for m in r.json():
+            icao = m.get("icaoId")
+            if icao and (icao not in latest or m.get("obsTime", 0) > latest[icao].get("obsTime", 0)):
+                latest[icao] = m
+        return [(k, v.get("rawOb", "")) for k, v in sorted(latest.items())] or [("-", "nessun METAR ricevuto")]
+    except Exception as e:  # noqa: BLE001
+        return [("errore", str(e))]
+
+
+# ---------------------------------------------------------------- regole (provvisorie)
+def _vals(arr):
+    return [v for v in (arr or [])[:HORIZON_H] if v is not None]
+
+
+def _max(arr):
+    v = _vals(arr)
+    return max(v) if v else None
+
+
+def _min(arr):
+    v = _vals(arr)
+    return min(v) if v else None
+
+
+def conv_level(cape, cin, li):
+    """0..3 oppure None. Ambiente favorevole alla convezione, non previsione di celle."""
+    if cape is None:
+        return None
+    score = 3 if cape >= 2000 else 2 if cape >= 1000 else 1 if cape >= 300 else 0
+    if li is not None and li <= -4 and score < 3:
+        score += 1
+    if cin is not None and cin >= 150 and score > 0:   # cappello forte: abbassa
+        score -= 1
+    return score
+
+
+def wind_level(gust_kt):
+    if gust_kt is None:
+        return None
+    return 0 if gust_kt < 20 else 1 if gust_kt < 30 else 2 if gust_kt < 40 else 3
+
+
+def to_nm(lat, lon):
+    """Posizione in NM rispetto a LIRU: (x verso est, y verso nord)."""
+    return ((lon - CENTER[1]) * math.cos(math.radians(CENTER[0])) * 60.0, (lat - CENTER[0]) * 60.0)
+
+
+def eta_liru(p, max_miss_nm=10.0, max_min=120.0):
+    """Minuti per raggiungere LIRU spostandosi in linea retta con il moto stimato; None se non ci passa."""
+    if p["ring"] == 0 or not p["mkt"] or p["mkt"] < 5:
+        return None
+    m = math.radians(p["mdeg"])
+    ux, uy = math.sin(m), math.cos(m)
+    x, y = to_nm(p["lat"], p["lon"])
+    along = -(x * ux + y * uy)                 # distanza lungo la traiettoria fino al punto piu' vicino a LIRU
+    miss = abs(x * uy - y * ux)                # distanza minima da LIRU
+    if along <= 0 or miss > max_miss_nm:
+        return None
+    mins = along / p["mkt"] * 60.0
+    return mins if mins <= max_min else None
+
+
+def compass(deg):
+    return ["N", "NE", "E", "SE", "S", "SW", "W", "NW"][int((deg + 22.5) // 45) % 8]
+
+
+def _at(h, key, i):
+    arr = h.get(key) or []
+    return arr[i] if i < len(arr) else None
+
+
+def _inten(x):
+    return "-" if x < 2.5 else "" if x < 7.5 else "+"
+
+
+def phenomenon(h, i):
+    """Codice stile METAR dedotto dal modello per l'ora i. None = nessun fenomeno."""
+    P, S = _at(h, "precipitation", i), _at(h, "showers", i)
+    wc, cape, t2 = _at(h, "weather_code", i), _at(h, "cape", i), _at(h, "temperature_2m", i)
+    wc = int(wc) if wc is not None else None
+    if P is None and wc is None:
+        return None
+    P = P or 0.0
+    ts_wc = wc in (95, 96, 99)
+    shower = ts_wc or wc in (80, 81, 82, 85, 86) or (S is not None and P > 0 and S / P >= 0.5)
+    if not shower and S is None and cape is not None and cape >= TS_CAPE_MIN and P >= 0.3:
+        shower = True                              # senza dati sulla pioggia convettiva: stima dal CAPE
+    if t2 is not None and t2 <= 1.0 and P >= 0.1 and not ts_wc:
+        return "SHSN" if shower else ("-SN" if P < 1 else "SN" if P < 3 else "+SN")
+    if ts_wc or (shower and cape is not None and cape >= TS_CAPE_MIN and P >= 0.3):
+        if wc in (96, 99) or ((cape or 0) >= HAIL_CAPE_MIN and P >= 5):
+            return "TSGR"
+        return _inten(P) + "TSRA"
+    if shower and P >= 0.1:
+        return _inten(P) + "SHRA"
+    if wc in (51, 53, 55, 56, 57):
+        return "-DZ" if wc == 51 else "DZ"
+    if P >= 0.1:
+        return _inten(P) + "RA"
+    return None
+
+
+def analyse(points, series):
+    for p, s in zip(points, series):
+        h = s.get("hourly", {})
+        cin_abs = [abs(x) for x in _vals(h.get("convective_inhibition"))]
+        p["cape"] = _max(h.get("cape"))
+        p["cin"] = min(cin_abs) if cin_abs else None      # cappello piu' debole nelle ore considerate
+        p["li"] = _min(h.get("lifted_index"))
+        p["gust"] = _max(h.get("wind_gusts_10m"))
+        p["wind"] = _max(h.get("wind_speed_10m"))
+        p["precip"] = _max(h.get("precipitation"))
+        fz = _vals(h.get("freezing_level_height"))
+        p["frz"] = fz[0] if fz else None
+        p["conv"] = conv_level(p["cape"], p["cin"], p["li"])
+        p["windlvl"] = wind_level(p["gust"])
+        cons = h.get("_cons")
+        codes = [(cons[i][0] if cons and i < len(cons) and cons[i] is not None else phenomenon(h, i)) for i in range(HORIZON_H)]
+        p["hrs"] = []                                   # dettaglio ora per ora (immagine prevista e TAF)
+        for i in range(HORIZON_H):
+            d, v = _at(h, "wind_direction_700hPa", i), _at(h, "wind_speed_700hPa", i)
+            p["hrs"].append({"t": _at(h, "time", i), "ph": codes[i], "m": (d + 180) % 360 if d is not None else None, "k": v,
+                             "wd": _at(h, "wind_direction_10m", i), "ws": _at(h, "wind_speed_10m", i),
+                             "wg": _at(h, "wind_gusts_10m", i), "T": _at(h, "temperature_2m", i),
+                             "Td": _at(h, "dew_point_2m", i), "cl": _at(h, "cloud_cover_low", i),
+                             "P": _at(h, "pressure_msl", i), "ag": ([cons[i][1], cons[i][2]] if cons and i < len(cons) and cons[i] is not None else None),
+                             "cm": _at(h, "cloud_cover_mid", i), "ch": _at(h, "cloud_cover_high", i)})
+        ranked = [(RANK[c], c) for c in codes if c]
+        p["ph"], p["ph_i"], p["ph_time"], p["motion"] = None, None, None, None
+        p["mdeg"], p["mkt"], p["eta"], p["ph_ts"] = None, None, None, None
+        if ranked:
+            p["ph"] = max(ranked)[1]
+            p["ph_i"] = codes.index(p["ph"])
+            t = _at(h, "time", p["ph_i"])
+            p["ph_time"] = (t[11:13] + "Z") if t else "?"
+            p["ph_ts"] = t
+            d, v = _at(h, "wind_direction_700hPa", p["ph_i"]), _at(h, "wind_speed_700hPa", p["ph_i"])
+            if d is not None and v is not None:
+                p["motion"] = (compass((d + 180) % 360), v)   # verso dove va, stimato dal vento a 700 hPa
+                p["mdeg"], p["mkt"] = (d + 180) % 360, v
+                p["eta"] = eta_liru(p)
+        floor = {"-TSRA": 1, "TSRA": 1, "+TSRA": 2, "TSGR": 3}.get(p["ph"])   # Conv non sotto il fenomeno
+        if floor is not None and (p["conv"] is None or p["conv"] < floor):
+            p["conv"] = floor
+    return points
+
+
+def regime(points):
+    capes = [p["cape"] for p in points if p["cape"] is not None]
+    if not capes:
+        return T("n/d (dati di instabilità non disponibili)", "n/a (instability data unavailable)")
+    if max(capes) >= 500:
+        return T("convettivo (instabilità di massa d'aria)", "convective (air-mass instability)")
+    return T("poco convettivo: contano soprattutto vento e forzanti dinamiche (fronti, rilievi)",
+             "weakly convective: wind and dynamic forcing (fronts, terrain) matter most")
+
+
+# ---------------------------------------------------------------- pagina
+CSS = """
+:root{--bg:#f6f7f9;--fg:#15181c;--mut:#5b6470;--card:#fff;--bd:#d9dde3;
+--c0:#cfe9d4;--c1:#fff1b3;--c2:#ffd0a0;--c3:#f5a3a3;--cn:#e3e5e8;
+--mapbg:#f3f1ea;--lake:#bcd7ee;--wedge:rgba(70,110,200,.12);
+--m0:#4caf50;--m1:#e6c200;--m2:#f08a24;--m3:#d32f2f;--mn:#aab1b9}
+@media (prefers-color-scheme:dark){:root{--bg:#101215;--fg:#e8eaed;--mut:#9aa3ad;--card:#1a1d21;--bd:#2c3137;
+--c0:#24432b;--c1:#4d4519;--c2:#5a3a17;--c3:#5e2424;--cn:#2a2d31;
+--mapbg:#1b1d20;--lake:#1f3a52;--wedge:rgba(120,160,255,.14);
+--m0:#4caf50;--m1:#e6c200;--m2:#f08a24;--m3:#ef5350;--mn:#6b737c}}
+*{box-sizing:border-box}
+body{margin:0;padding:12px;background:var(--bg);color:var(--fg);font:15px/1.4 system-ui,sans-serif;max-width:640px;margin:auto}
+h1{font-size:18px;margin:4px 0}h2{font-size:15px;margin:16px 0 6px}
+.mut{color:var(--mut);font-size:13px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:10px;margin:8px 0}
+table{width:100%;border-collapse:collapse;table-layout:fixed}
+th{font-size:13px;text-align:left;padding:4px}td{padding:3px;vertical-align:top}
+.sec{font-weight:600;width:44px}
+.b{border-radius:6px;padding:2px 6px;margin-bottom:2px;font-size:13px}
+.c0{background:var(--c0)}.c1{background:var(--c1)}.c2{background:var(--c2)}.c3{background:var(--c3)}.cn{background:var(--cn)}
+.s{font-size:12px;color:var(--mut)}
+pre{white-space:pre-wrap;word-break:break-word;font-size:12px;margin:2px 0}
+.warn{border-left:4px solid #c0392b}
+#map{width:100%;aspect-ratio:1;max-height:82vh;border-radius:8px}
+.sl{font-weight:700;font-size:11px;text-align:center;line-height:1.15;color:var(--fg);text-shadow:1px 0 var(--mapbg),-1px 0 var(--mapbg),0 1px var(--mapbg),0 -1px var(--mapbg),1px 1px var(--mapbg),-1px -1px var(--mapbg),1px -1px var(--mapbg),-1px 1px var(--mapbg);pointer-events:none}
+.compass{display:grid;grid-template-columns:minmax(64px,1fr) minmax(0,3.2fr) minmax(64px,1fr);gap:4px}
+.compass #map{height:auto;aspect-ratio:1;min-height:190px}
+.cb{border-radius:8px;padding:4px 5px;font-size:11px;line-height:1.3;min-height:70px;overflow:hidden}
+.cb b{font-size:13px}.cb .cd{font-weight:700;font-size:12px}
+.leaflet-container .leaflet-tooltip{background:none!important;border:0!important;box-shadow:none!important;color:var(--fg)!important;font-size:10px;font-weight:700;padding:0!important;text-shadow:1px 0 var(--mapbg),-1px 0 var(--mapbg),0 1px var(--mapbg),0 -1px var(--mapbg),1px 1px var(--mapbg),-1px -1px var(--mapbg),1px -1px var(--mapbg),-1px 1px var(--mapbg)!important}
+.leaflet-container .leaflet-tooltip:before{display:none!important}
+.leaflet-rad-pane img,.leaflet-sat-pane img{image-rendering:auto!important}
+.pl{font-weight:700;font-size:11px;text-align:center;color:var(--fg);text-shadow:1px 0 var(--mapbg),-1px 0 var(--mapbg),0 1px var(--mapbg),0 -1px var(--mapbg),1px 1px var(--mapbg),-1px -1px var(--mapbg),1px -1px var(--mapbg),-1px 1px var(--mapbg)}
+.ar{font-size:16px;line-height:16px;text-align:center;color:var(--fg);text-shadow:1px 0 var(--mapbg),-1px 0 var(--mapbg),0 1px var(--mapbg),0 -1px var(--mapbg),1px 1px var(--mapbg),-1px -1px var(--mapbg),1px -1px var(--mapbg),-1px 1px var(--mapbg)}
+.far .loc{display:none}
+.cb{cursor:pointer}.taf{background:var(--bg);border:1px solid var(--bd);border-radius:6px;padding:6px;font-size:12px;white-space:pre-wrap}
+.hb{font-size:13px;padding:3px 9px;border:1px solid var(--bd);border-radius:6px;background:var(--card);color:var(--fg)}.hb.on{background:var(--c1);font-weight:700}
+.chip{display:inline-block;width:14px;height:14px;border-radius:50%;font-size:9px;text-align:center;line-height:14px;margin:2px 2px 0 0;color:#000}
+.k0{background:var(--m0)}.k1{background:var(--m1)}.k2{background:var(--m2)}.k3{background:var(--m3)}.kn{background:var(--mn)}
+summary{cursor:pointer;font-weight:600;margin:12px 0 6px}.ctl{display:flex;gap:8px;align-items:center;margin-top:6px}
+.ctl input[type=range]{flex:1}.ctl button{font-size:18px;padding:2px 10px}.ctl select{font-size:14px}
+.stale{color:#c0392b;font-weight:700;font-size:14px}
+.hd{display:flex;gap:8px;align-items:center;margin-bottom:6px}.sn{font-size:18px}
+.sc{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-start}
+.sc svg{flex:1 1 200px;max-width:270px;height:auto;border:1px solid var(--bd);border-radius:8px;background:var(--mapbg)}
+.info{flex:1 1 190px}.ring{margin:0 0 9px}.ring .b{display:inline-block;margin-right:4px}
+svg .coast{fill:none;stroke:var(--fg);stroke-width:1.3;opacity:.75}svg .lake{fill:var(--lake)}
+svg .wedge{fill:var(--wedge);stroke:var(--mut);stroke-width:1}
+svg .arc{fill:none;stroke:var(--mut);stroke-width:.8;stroke-dasharray:3 3}
+svg .t{font-size:9px;fill:var(--fg);paint-order:stroke;stroke:var(--mapbg);stroke-width:2.5px}
+svg .tb{font-size:10px;font-weight:700}svg .ap{fill:var(--mut)}svg .liru{fill:var(--fg)}
+svg .pt{stroke:var(--fg);stroke-width:1.5}
+svg .m0{fill:var(--m0)}svg .m1{fill:var(--m1)}svg .m2{fill:var(--m2)}svg .m3{fill:var(--m3)}svg .mn{fill:var(--mn)}
+svg .arw{stroke:var(--fg);stroke-width:2.2;stroke-linecap:round}svg .ah{fill:var(--fg)}
+"""
+
+
+CSS += """
+body{font-size:16px;max-width:780px}h1{font-size:23px;margin:2px 0}h2{font-size:17px;margin:18px 0 6px}
+.top{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;margin:4px 0 8px}
+#age{font-size:12px;padding:3px 10px;border-radius:999px;background:var(--cn);white-space:nowrap}
+#age.stale{background:var(--c3);color:var(--fg);font-weight:700}
+.card{border-radius:14px;padding:12px;box-shadow:0 1px 3px rgba(0,0,0,.18)}.mapcard{padding:8px}
+#map{border-radius:10px;box-shadow:inset 0 0 0 1px var(--bd)}
+.bar{display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap}.bar input[type=range]{flex:1;min-width:110px}
+.btn{font-size:18px;padding:3px 14px;border-radius:999px;border:1px solid var(--bd);background:var(--card);color:var(--fg)}
+.opt{display:flex;align-items:center;gap:4px;font-size:14px}
+select{font-size:14px;padding:4px 8px;border-radius:8px;border:1px solid var(--bd);background:var(--card);color:var(--fg)}
+#tl{min-width:150px;text-align:right}#tl.fc{color:#f08a24}
+.lgd{display:inline-block;padding:1px 8px;border-radius:999px;color:#111;font-size:12px}
+.tiles{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 8px}
+.tile{flex:1 1 105px;border-radius:12px;padding:8px 10px;line-height:1.1}
+.tile .tl{display:block;font-size:11px;letter-spacing:.5px;text-transform:uppercase;opacity:.7;margin-bottom:4px}
+.tile b{font-size:22px}.tile .tu{font-size:12px;opacity:.7}
+.chips{display:flex;flex-wrap:wrap;gap:5px;margin:4px 0 6px}.chips .b{display:inline-block;margin:0;font-size:13px}
+.lab{font-size:12px;letter-spacing:.5px;text-transform:uppercase;color:var(--mut);margin-top:10px}
+.hint{margin:10px 0 4px}
+.sl>div,.cl>div,.rl>div,.ar>div,.liru>div{position:absolute}
+.sl>div,.cl>div{transform:translate(-50%,-50%);white-space:nowrap}
+.pill{display:flex;gap:4px;align-items:center;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:700;color:#fff;box-shadow:0 1px 3px rgba(0,0,0,.45);background:rgba(110,120,130,.6)}
+.pill.k0{background:rgba(67,160,71,.92)}.pill.k1{background:rgba(230,194,0,.95);color:#111}.pill.k2{background:rgba(240,138,36,.95);color:#111}.pill.k3{background:rgba(211,47,47,.95)}
+.clb{display:flex;flex-direction:column;align-items:center;font-size:10px;line-height:1.15;padding:2px 6px;border-radius:8px;background:rgba(255,255,255,.9);color:#111;box-shadow:0 1px 3px rgba(0,0,0,.4)}
+.clb b{font-size:11px}
+.sl,.cl,.sl *,.cl *{text-shadow:none!important}
+.pill{background:rgba(14,18,24,.92)!important;color:#fff!important;border:2px solid #7a8794;text-shadow:none!important}
+.pill.k0{border-color:#43a047}.pill.k1{border-color:#e6c200}.pill.k2{border-color:#f08a24}.pill.k3{border-color:#ef5350}
+.clb{background:rgba(14,18,24,.93)!important;color:#fff!important;border:0;border-left:4px solid #7a8794;text-shadow:none!important}
+.clb.k0{border-left-color:#43a047}.clb.k1{border-left-color:#e6c200}.clb.k2{border-left-color:#f08a24}.clb.k3{border-left-color:#ef5350}
+@media (prefers-color-scheme:dark){.clb{background:rgba(18,22,28,.88);color:#fff}}
+.rl>div{transform:translate(-50%,-115%);font-size:10px;color:var(--fg);opacity:.85;text-shadow:0 0 2px var(--mapbg)}
+.ar>div{font-size:15px;line-height:15px;color:var(--fg)}
+.lm{width:12px;height:12px;margin:-6px 0 0 -6px;border:2px solid var(--fg);border-radius:50%;background:var(--mapbg)}
+.lm:after{content:"";position:absolute;left:3px;top:3px;width:6px;height:6px;border-radius:50%;background:var(--fg)}
+.ll{left:9px;top:-8px;font-weight:700;font-size:11px;color:var(--fg);text-shadow:1px 0 var(--mapbg),-1px 0 var(--mapbg),0 1px var(--mapbg),0 -1px var(--mapbg)}
+"""
+
+
+CSS += """
+@keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@keyframes pop{from{opacity:0;transform:scale(.7)}to{opacity:1;transform:none}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes ping{0%{transform:scale(1);opacity:.75}100%{transform:scale(3.4);opacity:0}}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(239,83,80,.65)}60%{box-shadow:0 0 0 9px rgba(239,83,80,0)}}
+@keyframes glow{0%,100%{box-shadow:0 0 0 0 rgba(239,83,80,.0)}50%{box-shadow:0 0 14px 2px rgba(239,83,80,.55)}}
+@keyframes cellpulse{0%,100%{fill-opacity:.22}50%{fill-opacity:.48}}
+@keyframes march{to{stroke-dashoffset:-20}}
+@keyframes flow{to{stroke-dashoffset:-11}}
+@keyframes fwd{0%,100%{transform:translateY(3px);opacity:.55}50%{transform:translateY(-4px);opacity:1}}
+@keyframes soft{50%{opacity:.5}}
+.card,.hint,h2{animation:rise .5s ease both}
+.tile{animation:rise .55s ease both}.tile:nth-child(2){animation-delay:.07s}.tile:nth-child(3){animation-delay:.14s}.tile:nth-child(4){animation-delay:.21s}.tile:nth-child(5){animation-delay:.28s}
+.chips .b{animation:pop .4s ease both}.chips .b:nth-child(2){animation-delay:.05s}.chips .b:nth-child(3){animation-delay:.1s}.chips .b:nth-child(4){animation-delay:.15s}.chips .b:nth-child(5){animation-delay:.2s}.chips .b:nth-child(n+6){animation-delay:.25s}
+.tile{transition:transform .15s}.tile:active{transform:scale(.97)}
+.tile.c3{animation:rise .55s ease both,glow 2.2s ease-in-out .6s infinite}
+.btn,.opt,select{transition:transform .15s,background .2s}.btn:active{transform:scale(.9)}
+.sweep{display:inline-block;width:22px;height:22px;border-radius:50%;margin-right:8px;vertical-align:-3px;position:relative;border:1.5px solid #43a047;
+background:radial-gradient(circle,rgba(67,160,71,.9) 0 2px,transparent 3px),repeating-radial-gradient(circle,transparent 0 4px,rgba(67,160,71,.3) 4.5px 5px)}
+.sweep:after{content:"";position:absolute;inset:0;border-radius:50%;background:conic-gradient(from 0deg,rgba(67,160,71,0) 0 290deg,rgba(67,160,71,.85) 360deg);animation:spin 2.8s linear infinite}
+.leaflet-rad-pane .leaflet-layer,.leaflet-sat-pane .leaflet-layer{transition:opacity .45s ease}
+.pill.k3{animation:pulse 1.7s ease-out infinite}
+path.cellp{stroke-dasharray:7 5;animation:march 1.4s linear infinite}
+path.cellp.k3{animation:march 1.4s linear infinite,cellpulse 1.8s ease-in-out infinite}
+path.flow{stroke-dasharray:5 6;animation:flow .9s linear infinite}
+.ap{display:block;animation:fwd 1.3s ease-in-out infinite}
+.ping{position:absolute;width:12px;height:12px;margin:-6px 0 0 -6px;border:2px solid var(--fg);border-radius:50%;animation:ping 2.6s ease-out infinite;pointer-events:none}
+#tl.fc{animation:soft 1.8s ease-in-out infinite}#age.stale{animation:soft 1s ease-in-out infinite}
+body.noanim .card,body.noanim .hint,body.noanim h2,body.noanim .tile,body.noanim .chips .b,body.noanim .sweep:after,body.noanim .pill,body.noanim path.cellp,
+body.noanim path.flow,body.noanim .ap,body.noanim .ping,body.noanim #tl,body.noanim #age{animation:none!important}
+body.noanim .leaflet-rad-pane .leaflet-layer,body.noanim .leaflet-sat-pane .leaflet-layer{transition:none!important}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+"""
+
+
+CSS += """
+:root{--bar:rgba(246,247,249,.88)}
+@media (prefers-color-scheme:dark){:root{--bar:rgba(16,18,21,.88)}}
+body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;max-width:860px;margin:0 auto;padding:0 0 92px}
+.appbar{position:sticky;top:0;z-index:25;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 14px;
+background:var(--bar);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border-bottom:1px solid var(--bd)}
+.ttl{display:flex;align-items:center;gap:10px}.ttl h1{font-size:18px;margin:0;letter-spacing:-.2px}.ttl .sweep{margin:0;width:28px;height:28px;flex:none}.sub{font-size:12px}
+#age{font-size:12px;padding:4px 10px;border-radius:999px;background:var(--cn);white-space:nowrap}
+.banner{--acc:#43a047;margin:10px 14px 4px;padding:12px 14px;border-radius:16px;display:flex;gap:12px;align-items:center;font-size:15px;line-height:1.35;
+border-left:6px solid var(--acc);background:var(--c0)}
+.banner.b1{--acc:#e6c200;background:var(--c1)}.banner.b2{--acc:#f08a24;background:var(--c2)}.banner.b3{--acc:#ef5350;background:var(--c3);animation:glow 2.4s ease-in-out infinite}
+.bi{font-size:28px;line-height:1}.bw{font-size:13px;opacity:.85;margin-top:3px}
+main{padding:6px 14px 0}.tab{display:none}.tab.on{display:block;animation:rise .35s ease both}
+h2{font-size:16px;margin:14px 2px 8px}.card h2{margin:0 0 10px}
+.card{border-radius:18px;padding:14px;margin:10px 0;box-shadow:0 2px 8px rgba(0,0,0,.12)}.card.warn{border-left:5px solid #c0392b}
+.mapcard{padding:10px}
+.viewbar{display:flex;align-items:center;gap:10px;margin-bottom:8px}.viewbar label{font-size:12px;text-transform:uppercase;letter-spacing:.5px;color:var(--mut)}
+.viewbar select{flex:1;font-size:15px;padding:8px 10px}
+#map{border-radius:14px;max-height:68vh}
+.bar{margin-top:10px}.btn{width:46px;height:46px;padding:0;border-radius:50%;font-size:18px;display:flex;align-items:center;justify-content:center;flex:none}
+input[type=range]{height:30px;accent-color:#4da3ff}#tl{min-width:140px;font-size:14px}
+.optd{margin-top:10px}.optd summary{cursor:pointer;font-size:14px;color:var(--mut);padding:4px 0}
+.optd .bar{margin-top:6px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:0 0 10px}
+.tile{--acc:#7a8794;padding:12px 12px 10px;border-radius:16px;flex:none}
+.tt{display:flex;align-items:center;gap:6px;font-size:11px;text-transform:uppercase;letter-spacing:.6px;opacity:.85}.ti{font-size:16px}
+.tv{margin-top:6px}.tv b{font-size:30px;line-height:1.05;letter-spacing:-.5px}.tu{font-size:13px;opacity:.75}
+.lvl{display:flex;gap:4px;margin-top:10px}.lvl i{flex:1;height:6px;border-radius:3px;background:rgba(127,127,127,.28)}.lvl i.on{background:var(--acc)}
+.tc{font-size:12px;opacity:.85;margin-top:6px;min-height:15px}
+.tile.c0{--acc:#43a047}.tile.c1{--acc:#e6c200}.tile.c2{--acc:#f08a24}.tile.c3{--acc:#ef5350}
+.tabbar{position:fixed;left:0;right:0;bottom:0;z-index:40;display:flex;justify-content:center;gap:4px;padding:6px 8px calc(6px + env(safe-area-inset-bottom));
+background:var(--bar);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border-top:1px solid var(--bd)}
+.tabbar button{flex:1;max-width:210px;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 4px;border:0;border-radius:14px;background:none;color:var(--mut);font-size:11px;font-weight:600;font-family:inherit}
+.tabbar button .ic{font-size:22px;line-height:1.1;filter:grayscale(.6)}.tabbar button.on{background:var(--cn);color:var(--fg)}.tabbar button.on .ic{filter:none}
+.tabbar button:active{transform:scale(.94)}
+.st{margin:10px 0}.st .hd .sn{font-size:20px}
+.sp{scroll-margin-top:70px}
+@media (min-width:700px){.tabbar{max-width:560px;left:50%;right:auto;transform:translateX(-50%);border-radius:20px 20px 0 0;border:1px solid var(--bd)}}
+"""
+
+
+CSS += """
+span.en{display:none}body.en span.it{display:none}body.en span.en{display:inline}
+.rt{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.lang{display:flex;border:1px solid var(--bd);border-radius:999px;overflow:hidden}
+.lang button{border:0;background:none;color:var(--mut);font-weight:700;font-size:12px;padding:5px 10px;font-family:inherit}.lang button.on{background:var(--cn);color:var(--fg)}
+.tile{position:relative}.tile[data-info]:after{content:"ⓘ";position:absolute;right:10px;top:8px;font-size:14px;opacity:.5}
+[data-info]{cursor:pointer}.banner[data-info]{position:relative}
+.rs{font-size:11px;opacity:.9}.tip{margin-top:8px}
+.sheet{position:fixed;inset:0;z-index:100;display:flex;align-items:flex-end;justify-content:center}.sheet[hidden]{display:none}
+.sheet-bg{position:absolute;inset:0;background:rgba(0,0,0,.55);animation:fade .2s ease}
+.sheet-card{position:relative;width:100%;max-width:640px;max-height:84vh;overflow:auto;background:var(--card);color:var(--fg);border-radius:22px 22px 0 0;
+padding:18px 18px calc(24px + env(safe-area-inset-bottom));animation:slideup .28s ease;box-shadow:0 -6px 30px rgba(0,0,0,.35)}
+.sheet-x{position:absolute;right:12px;top:12px;border:0;background:var(--cn);color:var(--fg);width:34px;height:34px;border-radius:50%;font-size:15px}
+.sheet h3{margin:0 44px 10px 0;font-size:19px}.sheet p{margin:10px 0;line-height:1.5;font-size:15px}
+.sc2{display:flex;align-items:flex-start;gap:9px;margin:7px 0;font-size:14px;line-height:1.35}.sc2 i{width:14px;height:14px;border-radius:4px;flex:none;margin-top:2px}
+body.noscroll{overflow:hidden}
+@keyframes fade{from{opacity:0}to{opacity:1}}@keyframes slideup{from{transform:translateY(60px);opacity:0}to{transform:none;opacity:1}}
+.foot{margin:18px 0 10px;padding:12px 4px 0;border-top:1px solid var(--bd);font-size:12px;color:var(--mut);line-height:1.5}
+.foot .cr{margin-top:10px;text-align:center;font-weight:600;color:var(--fg);opacity:.85}
+.tut details{border-top:1px solid var(--bd);padding:2px 0}.tut summary{cursor:pointer;font-weight:600;font-size:15px;padding:12px 2px}
+.tut .tb{font-size:14px;line-height:1.55;padding:0 2px 12px;color:var(--fg);opacity:.92}
+.tut h2{margin-bottom:4px}
+"""
+
+
+CSS += """
+:root{--red:#b71c1c}@media (prefers-color-scheme:dark){:root{--red:#ff7b78}}
+.limits{margin:0 0 12px;padding:12px 14px;border-radius:14px;border:2px solid var(--red);background:rgba(211,47,47,.10);color:var(--red);font-size:14px;line-height:1.5;font-weight:600}
+.limits b{font-size:15px}
+.rf{width:34px;height:34px;border-radius:50%;border:1px solid var(--bd);background:var(--card);color:var(--fg);font-size:19px;line-height:1;padding:0;display:flex;align-items:center;justify-content:center;flex:none;transition:transform .15s}
+.rf:active{transform:scale(.9)}.rf.spin{animation:spin .8s linear infinite}
+.rf.hot{border-color:var(--red);color:var(--red);animation:pulse 1.7s ease-out infinite}
+body.noanim .rf.hot{animation:none!important}
+"""
+
+
+CSS += """
+.mrow{display:grid;grid-template-columns:minmax(130px,1.3fr) 1fr;gap:3px 12px;align-items:center;margin:10px 0}
+.mbar{height:9px;border-radius:5px;background:rgba(127,127,127,.25);overflow:hidden}.mbar i{display:block;height:100%;border-radius:5px;background:#4da3ff}
+.mdet{grid-column:1/-1;margin-top:-1px}
+"""
+
+
+def fmt(v, nd=0, unit=""):
+    return "-" if v is None else f"{v:.{nd}f}{unit}"
+
+
+def badge(prefix, lvl, info=""):
+    inf = f' data-info="{info}"' if info else ""
+    if lvl is None:
+        return f'<div class="b cn"{inf}>{prefix}: n/d</div>'
+    return f'<div class="b c{lvl}"{inf}>{prefix}: {lab(lvl)}</div>'
+
+
+def cell(p):
+    return (f'<td>{badge("Conv", p["conv"])}{badge("Vento", p["windlvl"])}'
+            f'<div class="s">CAPE {fmt(p["cape"])} · raff {fmt(p["gust"])} kt · pioggia {fmt(p["precip"], 1)}</div></td>')
+
+
+AIRPORTS = {"LIRF": (41.800, 12.239), "LIRA": (41.799, 12.595), "LIRE": (41.654, 12.445),
+            "LIRG": (41.994, 12.727), "LIRV": (42.430, 12.064), "LIRL": (41.542, 12.909)}
+MAP_ALWAYS = False     # True = disegna la mappa anche per i settori senza fenomeni
+
+
+def pheno_cls(code):
+    if not code:
+        return None
+    rk = RANK[code]
+    return 3 if rk >= 9 else 2 if rk >= 6 else 1 if rk >= 3 else 0
+
+
+def _polar(r, brg):
+    a = math.radians(brg)
+    return (r * math.sin(a), r * math.cos(a))
+
+
+def sector_map(sec, by):
+    """Mappa schematica 64x64 NM del settore: costa, lago, anelli 25/50 NM, punti, frecce di moto."""
+    brg, span = SECTORS[sec], 64.0
+    k = 200.0 / span
+    cx, cy = _polar(30, brg)
+    x0, y1 = cx - span / 2, cy + span / 2
+
+    def tp(x, y):
+        return ((x - x0) * k, (y1 - y) * k)
+
+    def pt(x, y):
+        u, v = tp(x, y)
+        return f"{u:.1f},{v:.1f}"
+
+    def geo(q):
+        return pt(*to_nm(q[1], q[0]))
+
+    e = [f'<clipPath id="cl{sec}"><rect width="200" height="200"/></clipPath><g clip-path="url(#cl{sec})">']
+    for ring in GEO["lakes"]:
+        e.append(f'<polygon class="lake" points="{" ".join(geo(q) for q in ring)}"/>')
+    for line in GEO["coast"]:
+        e.append(f'<polyline class="coast" points="{" ".join(geo(q) for q in line)}"/>')
+    arc = [brg - 22.5 + 4.5 * i for i in range(11)]
+    e.append(f'<polygon class="wedge" points="{pt(0, 0)} {" ".join(pt(*_polar(50, a)) for a in arc)}"/>')
+    for r in RINGS_NM:
+        e.append(f'<polyline class="arc" points="{" ".join(pt(*_polar(r, a)) for a in arc)}"/>')
+        lx, ly = tp(*_polar(r, brg + 17))
+        e.append(f'<text class="t" x="{lx:.0f}" y="{ly:.0f}">{r}</text>')
+    for icao, (la, lo) in AIRPORTS.items():
+        ax, ay = tp(*to_nm(la, lo))
+        if 6 < ax < 190 and 6 < ay < 194:
+            e.append(f'<rect class="ap" x="{ax - 2:.0f}" y="{ay - 2:.0f}" width="4" height="4"/>'
+                     f'<text class="t" x="{ax + 4:.0f}" y="{ay + 3:.0f}">{icao}</text>')
+    ox, oy = tp(0, 0)
+    e.append(f'<circle class="liru" cx="{ox:.0f}" cy="{oy:.0f}" r="4"/>'
+             f'<text class="t tb" x="{ox + 6:.0f}" y="{oy - 5:.0f}">LIRU</text>')
+    for i in range(HORIZON_H):
+        e.append(f'<g class="fr" data-h="{i}"' + ("" if i == 0 else ' style="display:none"') + ">")
+        for r in RINGS_NM:
+            p = by[(sec, r)]
+            hh = p["hrs"][i] if len(p["hrs"]) > i else {"ph": None, "m": None, "k": None}
+            x, y = to_nm(p["lat"], p["lon"])
+            u, v = tp(x, y)
+            code, cls = hh["ph"], pheno_cls(hh["ph"])
+            e.append(f'<circle class="pt m{"n" if cls is None else cls}" cx="{u:.1f}" cy="{v:.1f}" r="6"/>')
+            if code:
+                e.append(f'<text class="t tb" text-anchor="middle" x="{u:.0f}" y="{v - 10:.0f}">{code}</text>')
+            if code and hh["m"] is not None and hh["k"]:
+                m = math.radians(hh["m"])
+                length = min(hh["k"] / 2.0, 26.0)
+                eu, ev = tp(x + length * math.sin(m), y + length * math.cos(m))
+                while length > 6 and not (8 < eu < 192 and 8 < ev < 192):
+                    length *= 0.9
+                    eu, ev = tp(x + length * math.sin(m), y + length * math.cos(m))
+                dx, dy = eu - u, ev - v
+                n = math.hypot(dx, dy) or 1.0
+                dx, dy = dx / n, dy / n
+                bx, by_ = eu - 8 * dx, ev - 8 * dy
+                e.append(f'<line class="arw" x1="{u:.1f}" y1="{v:.1f}" x2="{bx:.1f}" y2="{by_:.1f}"/>'
+                         f'<polygon class="ah" points="{eu:.1f},{ev:.1f} {bx - 4 * dy:.1f},{by_ + 4 * dx:.1f} '
+                         f'{bx + 4 * dy:.1f},{by_ - 4 * dx:.1f}"/>')
+        e.append("</g>")
+    e.append('</g><text class="t tb" x="6" y="13">N↑</text>')
+    return f'<svg viewBox="0 0 200 200" role="img" aria-label="Mappa settore {sec}">{"".join(e)}</svg>'
+
+
+def arrival_clock(p, now):
+    """'~HH:MMZ' stimato di arrivo su LIRU; None se e' imminente; '' se non applicabile."""
+    if not p.get("ph_ts") or p["eta"] is None:
+        return ""
+    t0 = dt.datetime.strptime(p["ph_ts"], "%Y-%m-%dT%H:%M").replace(tzinfo=dt.timezone.utc)
+    arr = t0 - dt.timedelta(minutes=30) + dt.timedelta(minutes=p["eta"])   # centro dell'ora piu' tempo di percorrenza
+    if arr <= now:
+        return None
+    arr = arr.replace(second=0, microsecond=0)
+    arr += dt.timedelta(minutes=(-arr.minute) % 5)          # arrotondo ai 5 minuti
+    return f"~{arr:%H:%M}Z"
+
+
+def arrival_text(p, now):
+    c = arrival_clock(p, now)
+    return "" if c == "" else (T("imminente", "imminent") if c is None else f"{c} ±30'")
+
+
+VIS = {"-RA": 8000, "-DZ": 6000, "RA": 6000, "DZ": 4000, "+RA": 3000, "-SHRA": 7000, "SHRA": 5000, "+SHRA": 3000,
+       "-TSRA": 5000, "TSRA": 3000, "+TSRA": 1500, "TSGR": 1500, "-SN": 4000, "SN": 2000, "+SN": 800, "SHSN": 2000}
+
+
+def _cloud(h, code):
+    cl = h["cl"]
+    if cl is None and not code:
+        return ""
+    cl = cl or 0
+    amt = "FEW" if cl < 37 else "SCT" if cl < 62 else "BKN" if cl < 87 else "OVC"
+    if code and amt in ("FEW", "SCT"):
+        amt = "BKN"
+    if cl < 12 and not code:
+        return "NSC"
+    base = 25 if h["T"] is None or h["Td"] is None else int(min(max(round((h["T"] - h["Td"]) * 4), 6), 120))
+    return f"{amt}{base:03d}" + ("CB" if code and "TS" in code else "")
+
+
+def _elems(h, code):
+    ws, wg, wd = h["ws"], h["wg"], h["wd"]
+    w = "VRB" if wd is None else f"{(int(round(wd / 10.0)) * 10) % 360 or 360:03d}"
+    w += "//" if ws is None else f"{int(round(ws)):02d}"
+    if ws is not None and wg is not None and wg - ws >= 10:
+        w += f"G{int(round(wg)):02d}"
+    return (w + "KT", f"{VIS.get(code, 9999):04d}", code or "", _cloud(h, code))
+
+
+def _worst(near, far, i):
+    c = [q["hrs"][i]["ph"] for q in (near, far) if len(q["hrs"]) > i and q["hrs"][i]["ph"]]
+    if len(near["hrs"]) > i and near["hrs"][i].get("gw"):
+        c.append(near["hrs"][i]["gw"])
+    return max(c, key=lambda x: RANK[x]) if c else None
+
+
+def _dur(hrs, i):
+    n = 0
+    while i + n < len(hrs) and hrs[i + n]["ph"]:
+        n += 1
+    return n, i + n >= len(hrs)
+
+
+def metar_text(label, h, code, now):
+    """METAR FITTIZIO dal modello (ora corrente)."""
+    tt = lambda v: "//" if v is None else ("M" if round(v) < 0 else "") + f"{abs(round(v)):02d}"
+    q = "" if h["P"] is None else f" Q{int(round(h['P']))}"
+    return f"METAR {label} {now:%d%H%M}Z AUTO " + " ".join(x for x in _elems(h, code) if x) + f" {tt(h['T'])}/{tt(h['Td'])}{q}"
+
+
+def sector_metar(sec, by, now):
+    near, far = by[(sec, RINGS_NM[0])], by[(sec, RINGS_NM[1])]
+    return metar_text(f"LIRU-{sec}", near["hrs"][0], _worst(near, far, 0), now) if near["hrs"] else ""
+
+
+def taf_text(sec, by, now):
+    return _taf(f"LIRU-{sec}", by[(sec, RINGS_NM[0])], by[(sec, RINGS_NM[1])], now)
+
+
+def _vis_bucket(v):
+    n = int(v) if str(v).isdigit() else 9999
+    return 0 if n >= 9999 else 1 if n >= 5000 else 2 if n >= 3000 else 3 if n >= 1500 else 4
+
+
+def _rec(h, code, e):
+    m = re.match(r"(FEW|SCT|BKN|OVC|NSC)(\d{3})?", e[3] or "")
+    amt = m.group(1) if m else ""
+    base = int(m.group(2)) if m and m.group(2) else 0
+    ceil = amt in ("BKN", "OVC")
+    return {"code": code, "ws": h["ws"], "wd": h["wd"], "vis": e[1],
+            "cb": (ceil, (0 if base < 5 else 1 if base < 10 else 2 if base < 20 else 3 if base < 30 else 4) if ceil else 0, "CB" in (e[3] or ""))}
+
+
+def _el_flags(a, b):
+    """[vento, visibilita', fenomeno, nubi]: True se quel gruppo cambia in modo significativo (soglie da TAF)."""
+    wind = abs((a["ws"] or 0) - (b["ws"] or 0)) >= 10
+    if not wind and a["wd"] is not None and b["wd"] is not None and min(a["ws"] or 0, b["ws"] or 0) >= 8:
+        d = abs(a["wd"] - b["wd"]) % 360
+        wind = min(d, 360 - d) >= 40
+    return [wind, _vis_bucket(a["vis"]) != _vis_bucket(b["vis"]), (a["code"] or None) != (b["code"] or None), a["cb"] != b["cb"]]
+
+
+def _same_el(a, b):
+    return not any(_el_flags(a, b))
+
+
+def _taf(label, near, far, now, coarse=False):
+    """TAF FITTIZIO: gruppo base + TEMPO (fenomeni brevi) e BECMG (cambi che restano)."""
+    hrs = near["hrs"]
+    if not hrs or not hrs[0]["t"]:
+        return "Dati insufficienti per il TAF."
+    T = lambda h: dt.datetime.strptime(h["t"], "%Y-%m-%dT%H:%M")
+    z = lambda i: T(hrs[i]) - dt.timedelta(hours=1)               # inizio dell'ora i
+    E = lambda d: f"{(d - dt.timedelta(days=1)):%d}24" if d.hour == 0 else f"{d:%d%H}"
+    same = (lambda p, q: _same_el(p[3], q[3])) if coarse else (lambda p, q: p[2] == q[2])
+    segs = []
+    for i, h in enumerate(hrs):
+        code = _worst(near, far, i)
+        e = _elems(h, code)
+        seg = [i, i, e, _rec(h, code, e)]
+        if segs and same(segs[-1], seg):
+            segs[-1][1] = i
+        else:
+            segs.append(seg)
+    lines = [f"TAF {label} {now:%d%H%M}Z {z(0):%d%H}/{E(T(hrs[-1]))} " + " ".join(x for x in segs[0][2] if x)]
+    if coarse:                                       # variazioni di 1 ora senza fenomeni: assorbite dal gruppo dopo
+        merged, carry = [], None
+        for k, seg in enumerate(segs):
+            if carry is not None:
+                seg[0], carry = carry, None
+            if 0 < k < len(segs) - 1 and seg[0] == seg[1] and not seg[2][2]:
+                carry = seg[0]
+                continue
+            merged.append(seg)
+        segs = merged
+    prev = segs[0]
+    for k, seg in enumerate(segs[1:], 1):
+        a, b, e = seg[0], seg[1], seg[2]
+        if same(prev, seg):
+            continue
+        flags = _el_flags(seg[3], prev[3]) if coarse else [x != p for x, p in zip(e, prev[2])]
+        last = k == len(segs) - 1
+        sig = bool(e[2]) and RANK[e[2]] >= 6
+        if b - a + 1 <= 2 and (not last or sig):
+            diff = [x for x, f in zip(e, flags) if f and x]
+            if diff:
+                lines.append(f"TEMPO {z(a):%d%H}/{E(T(hrs[b]))} " + " ".join(diff))
+        else:
+            parts = [x or ("NSW" if j == 2 else "") for j, (x, f) in enumerate(zip(e, flags)) if f]
+            lines.append(f"BECMG {z(a):%d%H}/{E(z(a) + dt.timedelta(hours=1))} " + " ".join(x for x in parts if x))
+            prev = seg
+    return "\n".join(lines)
+
+
+DAY_VARS = ["precipitation", "showers", "weather_code", "cape", "temperature_2m", "dew_point_2m", "cloud_cover_low", "cloud_cover_mid",
+            "cloud_cover_high", "wind_speed_10m", "wind_direction_10m", "wind_gusts_10m", "pressure_msl"]
+
+
+def fetch_day():
+    """Serie oraria di LIRU per oggi, domani e dopodomani (1 solo punto)."""
+    r = requests.get("https://api.open-meteo.com/v1/forecast", timeout=40, params={
+        "latitude": CENTER[0], "longitude": CENTER[1], "hourly": ",".join(DAY_VARS), "models": MODEL,
+        "wind_speed_unit": "kn", "timezone": "UTC", "forecast_days": 3})
+    if r.status_code != 200:
+        raise RuntimeError(f"Open-Meteo {r.status_code}: {r.text[:200]}")
+    return r.json()["hourly"]
+
+
+def day_hrs(hourly, a, b):
+    """Ore con a < tempo <= b, nel formato usato dal TAF."""
+    n = len(hourly["time"])
+    out = []
+    for i, t in enumerate(hourly["time"]):
+        if a < t <= b:
+            g = lambda k: (hourly.get(k) or [None] * n)[i]
+            out.append({"t": t, "ph": phenomenon(hourly, i), "wd": g("wind_direction_10m"), "ws": g("wind_speed_10m"),
+                        "wg": g("wind_gusts_10m"), "T": g("temperature_2m"), "Td": g("dew_point_2m"), "cl": g("cloud_cover_low"),
+                        "cm": g("cloud_cover_mid"), "ch": g("cloud_cover_high"), "P": g("pressure_msl"), "m": None, "k": None})
+    return out
+
+
+def sector_card(sec, by, now):
+    pts = [by[(sec, r)] for r in RINGS_NM]
+    codes = [_worst(pts[0], pts[1], i) for i in range(len(pts[0]["hrs"]))]
+    wc = max((c for c in codes if c), key=lambda c: RANK[c], default=None)
+    if wc:
+        wt = pts[0]["hrs"][codes.index(wc)]["t"][11:13]
+        head = (f'<div class="hd"><b class="sn">{sec}</b><span class="b c{pheno_cls(wc)}" data-info="code"><b>{wc}</b></span>'
+                f'<span class="s">{T(f"nel settore, entro le {wt}Z", f"in the sector, by {wt}Z")}</span></div>')
+    else:
+        head = f'<div class="hd"><b class="sn">{sec}</b><span class="s">{T("nessun fenomeno nel modello", "no phenomena in the model")}</span></div>'
+    rings = ""
+    for p in pts:
+        if p["ph"]:
+            line = f'<span class="b c{pheno_cls(p["ph"])}" data-info="code"><b>{p["ph"]}</b></span> {T("entro le", "by")} {p["ph_time"]}'
+            if p["motion"]:
+                line += f' · {T("verso", "towards")} {p["motion"][0]} {p["motion"][1]:.0f} kt'
+            n_, op_ = _dur(p["hrs"], p["ph_i"])
+            line += f' · {T("durata", "duration")} {"≥" if op_ else "~"}{n_} h'
+            ag_ = p["hrs"][p["ph_i"]].get("ag")
+            if ag_:
+                line += f' · {T("modelli", "models")} {ag_[0]}/{ag_[1]}'
+            if p["eta"] is not None:
+                line += f' · {T("su LIRU", "at LIRU")} {arrival_text(p, now)}'
+        else:
+            line = f'<span class="s">{T("nessun fenomeno", "no phenomena")}</span>'
+        rings += (f'<div class="ring"><b>{p["ring"]} NM</b> {line}<br>'
+                  f'{badge(T("Conv", "Conv"), p["conv"], "conv")}{badge(T("Vento", "Wind"), p["windlvl"], "gust")}'
+                  f'<div class="s">CAPE {fmt(p["cape"])} · {T("raff", "gust")} {fmt(p["gust"])} kt · {T("pioggia", "rain")} {fmt(p["precip"], 1)} mm/h</div></div>')
+    hours = by[(sec, RINGS_NM[0])]["hrs"]
+    btns = "".join(f'<button class="hb{" on" if i == 0 else ""}" data-h="{i}">{(h["t"] or "?")[11:13]}Z</button>'
+                   for i, h in enumerate(hours))
+    note = T("METAR e TAF FITTIZI generati dal modello: non sono ufficiali, non usarli per la navigazione. Immagine: situazione prevista nell'ora che termina all'orario scelto.",
+             "FICTITIOUS METAR and TAF generated by the model: not official, do not use for navigation. Image: situation forecast for the hour ending at the selected time.")
+    return (f'<div class="card sp" id="sp-{sec}" hidden>{head}<pre class="taf">{html.escape(sector_metar(sec, by, now) + chr(10) + chr(10) + taf_text(sec, by, now))}</pre>'
+            f'<div class="s">{note}</div>'
+            f'<div class="ctl">{btns}</div><div class="sc">{sector_map(sec, by)}<div class="info">{rings}</div></div></div>')
+
+
+MAP_HTML = """<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<div class="card mapcard">
+<div class="viewbar"><label for="ap"><span class="it">Vista</span><span class="en">View</span></label><select id="ap"><option value="" data-it="LIRU · 50 NM" data-en="LIRU · 50 NM">LIRU · 50 NM</option><option value="IT" data-it="Italia intera" data-en="Whole Italy">Italia intera</option>__APOPT__</select></div>
+<div id="map"></div>
+<div class="bar"><button id="pl" class="btn">⏸</button><input type="range" id="sl" min="0" max="0" value="0"><b id="tl">…</b></div>
+<div class="s" id="lg"></div>
+<details class="optd"><summary><span class="it">Opzioni della mappa</span><span class="en">Map options</span></summary><div class="bar opts"><label class="opt"><input type="checkbox" id="cr" checked> Radar</label>
+<label class="opt"><input type="checkbox" id="ca" checked> <span class="it">Spazi aerei</span><span class="en">Airspaces</span></label>
+<label class="opt"><input type="checkbox" id="an" checked> <span class="it">Animazioni</span><span class="en">Animations</span></label>
+<select id="cs"><option value="" data-it="Nuvole · no" data-en="Clouds · none">Nuvole · no</option><option value="ir" data-it="Nuvole · infrarosso" data-en="Clouds · infrared">Nuvole · infrarosso</option><option value="geocolour" data-it="Nuvole · colori" data-en="Clouds · colour">Nuvole · colori</option></select>
+<select id="cv"><option value="1" data-it="Velocità: lenta" data-en="Speed: slow">Velocità: lenta</option><option value="2" data-it="media" data-en="medium">media</option><option value="3" data-it="veloce" data-en="fast">veloce</option></select></div></details>
+<div class="s" id="st"></div><div id="apinfo" style="display:none"></div>
+<div class="s">Radar: <a href="https://www.rainviewer.com/">Weather data by RainViewer</a> · <span class="it">Nuvole: dati EUMETSAT modificati · Sfondo: Natural Earth · Altri crediti e avvertenze nella scheda Info.</span><span class="en">Clouds: modified EUMETSAT data · Background: Natural Earth · More credits and warnings in the Info tab.</span></div></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>(function(){var D=__DATA__,C=D.c,$=function(i){return document.getElementById(i)},
+dark=matchMedia("(prefers-color-scheme:dark)").matches,
+K=dark?{land:"#1b2230",ln:"#9db1c6",ring:"#c3d0dd",lake:"#12324d",sea:"#0b1b2b",ar:"#f5f7fa"}:{land:"#f3f0e7",ln:"#5d6c7c",ring:"#40566b",lake:"#8fbfe4",sea:"#bcd8ee",ar:"#16202b"},
+SC=["#43a047","#e6c200","#f08a24","#d32f2f"],
+ll=function(l){return l.map(function(q){return [q[1],q[0]]})},
+esc=function(t){return String(t).replace(/&/g,"&amp;").replace(/</g,"&lt;")},
+IT=[[35.3,6.5],[47.2,19]],FT=(D.cl&&D.cl.t&&D.cl.t.length)?D.cl.t:D.ft;
+var map=L.map("map",{zoomSnap:.25,attributionControl:false});window.__map=map;
+var TXT=[["PREVISIONE · entro le ","FORECAST · by "],["Radar non disponibile","Radar unavailable"],[" immagini, "," images, "],[" immagini"," images"],["tile non caricati","tiles failed to load"],
+[" · previsione non disponibile"," · forecast unavailable"],[" · Previsione: "," · Forecast: "],[" ore"," h"],["(griglia)","(grid)"],["(solo punti)","(points only)"],[" · errore: "," · error: "],
+["Analisi attorno a ","Analysing around "],["Previsione attorno a ","Forecast around "],[": griglia ",": grid "],[" non disponibile ("," unavailable ("],["analisi in corso…","analysis in progress…"],
+["(METAR e TAF ufficiali)","(official METAR and TAF)"],["nessun METAR ufficiale ricevuto","no official METAR received"],["nessun TAF ufficiale ricevuto","no official TAF received"],["nessuna immagine","no images"]],
+tx=function(s){if(window.LANG!=="en")return s;TXT.forEach(function(p){s=s.split(p[0]).join(p[1])});return s},
+tr2=function(a,b){return window.LANG==="en"?b:a},ST="";
+function setSt(t){ST=t;$("st").textContent=tx(ST)}function addSt(t){ST+=t;$("st").textContent=tx(ST)}
+function setSelects(){document.querySelectorAll("#t-map option[data-it]").forEach(function(o){o.textContent=window.LANG==="en"?o.dataset.en:o.dataset.it})}
+setSelects();
+window.__applyLang=function(){setSelects();legend();$("st").textContent=tx(ST);if(fr.length)show(ix);var v=$("ap").value;if(v&&v!=="IT")fillAp(v)};
+map.fitBounds(L.latLng(C).toBounds(190000));$("map").style.background=K.land;
+["land","base","sat","rad"].forEach(function(n,i){map.createPane(n).style.zIndex=[205,210,250,260][i]});
+var LC=D.geo.coast.map(function(l){return L.polyline(ll(l),{color:K.ln,weight:1.3,opacity:.9,interactive:false}).addTo(map)});
+D.geo.lakes.forEach(function(r){L.polygon(ll(r),{pane:"base",stroke:false,fillColor:K.lake,fillOpacity:1,interactive:false}).addTo(map)});
+fetch("italia2.json").then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(j){var d=j.data;
+L.polygon([[[35.3,6],[47.3,6],[47.3,19],[35.3,19]]].concat(d.land.map(ll)),{pane:"land",stroke:false,fillColor:K.sea,fillOpacity:1,interactive:false}).addTo(map);
+d.lakes.forEach(function(r){L.polygon(ll(r),{pane:"base",stroke:false,fillColor:K.lake,fillOpacity:1,interactive:false}).addTo(map)});
+d.coast.forEach(function(l){L.polyline(ll(l),{color:K.ln,weight:1.2,opacity:.9,interactive:false}).addTo(map)});
+d.borders.forEach(function(l){L.polyline(ll(l),{color:K.ln,weight:1,opacity:.5,dashArray:"4 3",interactive:false}).addTo(map)});
+LC.forEach(function(l){map.removeLayer(l)})}).catch(function(){});
+[25,50].forEach(function(r){L.circle(C,{radius:r*1852,color:K.ring,weight:1,opacity:.55,dashArray:"2 6",fill:false,interactive:false}).addTo(map);
+L.marker([C[0]+r/60,C[1]],{interactive:false,icon:L.divIcon({className:"rl",iconSize:[0,0],html:"<div>"+r+" NM</div>"})}).addTo(map)});
+D.a.forEach(function(a){L.circleMarker([a[1],a[2]],{radius:3.5,color:K.ar,weight:1,fillColor:K.land,fillOpacity:1,interactive:false}).addTo(map)
+.bindTooltip(a[0],{permanent:true,direction:"bottom",offset:[0,4],className:a[3]?"loc":""})});
+L.marker(C,{interactive:false,icon:L.divIcon({className:"liru",iconSize:[0,0],html:'<div class="ping"></div><div class="lm"></div><div class="ll">LIRU</div>'})}).addTo(map);
+var SW={},SL={};
+function openSec(k){var id="sp-"+k;document.querySelectorAll(".sp").forEach(function(p){p.hidden=p.id!=id});
+var e=document.getElementById(id);if(e)e.scrollIntoView({behavior:"smooth",block:"start"});Object.keys(SW).forEach(function(x){SW[x].setStyle({weight:x==k?3:1})})}
+Object.keys(D.sec).forEach(function(k){var s=D.sec[k];SW[k]=L.polygon(s.poly,{color:K.ring,weight:1,opacity:.45,fillColor:"#888",fillOpacity:0}).addTo(map);SW[k].on("click",function(){openSec(k)});
+SL[k]=L.marker(s.lab,{interactive:false,icon:L.divIcon({className:"sl",iconSize:[0,0],html:""})}).addTo(map)});
+function secs(F,h){Object.keys(D.sec).forEach(function(k){var s=D.sec[k],j=F?s.t.indexOf(FT[h]):0;if(j<0)j=Math.min(h,s.t.length-1);
+var c=s.k[j],t=s.c[j];SW[k].setStyle({fillColor:c==null?"#888":SC[c],fillOpacity:c==null?0:.14});
+SL[k].setIcon(L.divIcon({className:"sl",iconSize:[0,0],html:'<div class="pill k'+(c==null?"n":c)+'"><b>'+k+'</b>'+(t?'<span>'+t+'</span>':'')+'</div>'}))})}
+var AL=L.layerGroup().addTo(map);$("ca").parentNode.style.display="none";
+fetch("airspace.json").then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(j){var AC={4:"#d6336c",13:"#d6336c",7:"#3b82f6",26:"#3b82f6",1:"#ef4444",2:"#ef4444",3:"#ef4444"};
+(j.data||[]).forEach(function(a){a.r.forEach(function(r){L.polygon(ll(r),{color:AC[a.t]||"#8b8f96",weight:1.2,dashArray:"5 3",fill:false}).bindTooltip(a.n,{sticky:true}).addTo(AL)})});
+if((j.data||[]).length)$("ca").parentNode.style.display=""}).catch(function(){});
+$("ca").onchange=function(){this.checked?AL.addTo(map):map.removeLayer(AL)};
+map.on("zoomend",function(){map.getContainer().classList.toggle("far",map.getZoom()<7.5)});
+var APR=L.layerGroup().addTo(map);
+var setAnim=function(on){document.body.classList.toggle("noanim",!on)};
+try{if(localStorage.getItem("an")==="0"){$("an").checked=false;setAnim(false)}}catch(e){}
+$("an").onchange=function(){setAnim(this.checked);try{localStorage.setItem("an",this.checked?"1":"0")}catch(e){}};
+var APM=null,APW={},AFG=[],AN=null,NG=13;
+function destp(la,lo,b,r){var a=b*Math.PI/180;return [la+r*Math.cos(a)/60,lo+r*Math.sin(a)/(60*Math.cos(la*Math.PI/180))]}
+function pillIcon(k,c,t){return L.divIcon({className:"sl",iconSize:[0,0],html:'<div class="pill k'+(c==null?"n":c)+'"><b>'+k+'</b>'+(t?'<span>'+t+'</span>':'')+'</div>'})}
+function cls(c){var r=D.rk[c];return r>=9?3:r>=6?2:r>=3?1:0}
+function inten(x){return x<2.5?"-":x<7.5?"":"+"}
+function phen(P,S,wc,cape,t2){if(P==null&&wc==null)return null;P=P||0;var tsw=wc===95||wc===96||wc===99,
+sh=tsw||[80,81,82,85,86].indexOf(wc)>=0||(S!=null&&P>0&&S/P>=.5);
+if(!sh&&S==null&&cape!=null&&cape>=500&&P>=.3)sh=true;
+if(t2!=null&&t2<=1&&P>=.1&&!tsw)return sh?"SHSN":(P<1?"-SN":P<3?"SN":"+SN");
+if(tsw||(sh&&cape!=null&&cape>=500&&P>=.3)){if(wc===96||wc===99||((cape||0)>=1500&&P>=5))return "TSGR";return inten(P)+"TSRA"}
+if(sh&&P>=.1)return inten(P)+"SHRA";if([51,53,55,56,57].indexOf(wc)>=0)return wc===51?"-DZ":"DZ";
+if(P>=.1)return inten(P)+"RA";return null}
+function hull(P){P=P.slice().sort(function(a,b){return a[0]-b[0]||a[1]-b[1]});if(P.length<3)return P;
+var cr=function(o,a,b){return (a[0]-o[0])*(b[1]-o[1])-(a[1]-o[1])*(b[0]-o[0])},lo=[],up=[];
+P.forEach(function(p){while(lo.length>=2&&cr(lo[lo.length-2],lo[lo.length-1],p)<=0)lo.pop();lo.push(p)});
+P.slice().reverse().forEach(function(p){while(up.length>=2&&cr(up[up.length-2],up[up.length-1],p)<=0)up.pop();up.push(p)});
+return lo.slice(0,-1).concat(up.slice(0,-1))}
+function apCluster(a,pts,comp,row,dur,t,ti,HL,step,cs,k0,nT){var xs=comp.map(function(q){return pts[q].x}),ys=comp.map(function(q){return pts[q].y}),n=comp.length,L1=step,W1=step,i;
+if(n>1){var mx=0,my=0;for(i=0;i<n;i++){mx+=xs[i];my+=ys[i]}mx/=n;my/=n;var sxx=0,syy=0,sxy=0;
+for(i=0;i<n;i++){sxx+=(xs[i]-mx)*(xs[i]-mx);syy+=(ys[i]-my)*(ys[i]-my);sxy+=(xs[i]-mx)*(ys[i]-my)}
+var th=.5*Math.atan2(2*sxy/n,sxx/n-syy/n),co=Math.cos(th),si=Math.sin(th),A=[],B=[];
+for(i=0;i<n;i++){A.push((xs[i]-mx)*co+(ys[i]-my)*si);B.push(-(xs[i]-mx)*si+(ys[i]-my)*co)}
+L1=Math.max.apply(null,A)-Math.min.apply(null,A)+step;W1=Math.max.apply(null,B)-Math.min.apply(null,B)+step;if(W1>L1){var tm_=L1;L1=W1;W1=tm_}}
+var u=0,v=0,nw=0;comp.forEach(function(q){var h=HL[q],d=h.wind_direction_700hPa[ti],k=h.wind_speed_700hPa[ti];
+if(d!=null&&k!=null){u+=k*Math.sin((d+180)*Math.PI/180);v+=k*Math.cos((d+180)*Math.PI/180);nw++}});
+var m=null,vv=null;if(nw){vv=Math.round(Math.hypot(u,v)/nw);m=Math.round((Math.atan2(u,v)*180/Math.PI+360)%360)}
+var r=step/2*1.15,cr=[];comp.forEach(function(q){for(var g=0;g<360;g+=45)cr.push([pts[q].x+r*Math.cos(g*Math.PI/180),pts[q].y+r*Math.sin(g*Math.PI/180)])});
+var ll_=function(p){return [a.lat+p[1]/60,a.lon+p[0]/(60*cs)]},best=null,ds=0,op=0,sx=0,sy=0;
+comp.forEach(function(q,j){if(best==null||D.rk[row[q]]>D.rk[best])best=row[q];ds+=dur[t][q];if(t+dur[t][q]>=nT)op=1;sx+=xs[j];sy+=ys[j]});
+return {x:best,k:k0,p:hull(cr).map(ll_),c:ll_([sx/n,sy/n]),L:Math.round(L1),W:Math.round(W1),m:m,v:vv,n:n,d:Math.max(1,Math.round(ds/n)),o:op,lb:(D.rk[best]>=3||n>=3)?1:0}}
+function apCompute(a,pts,HL){var nowS=new Date().toISOString().slice(0,16),T=HL[0].time,ti=[],t,c;
+T.forEach(function(x,i){if(x>nowS&&ti.length<4)ti.push(i)});if(!ti.length)throw new Error("nessuna ora futura");
+var n=pts.length,nT=ti.length,step=100/(NG-1),cs=Math.cos(a.lat*Math.PI/180),codes=[],dur=[],cl=[];
+for(t=0;t<nT;t++){(function(tt){codes.push(pts.map(function(p,c1){if(Math.hypot(p.x,p.y)>53)return null;var h=HL[c1];
+return phen(h.precipitation[ti[tt]],h.showers[ti[tt]],h.weather_code[ti[tt]],h.cape[ti[tt]],h.temperature_2m[ti[tt]])}))})(t);dur.push(pts.map(function(){return 0}))}
+for(t=nT-1;t>=0;t--)for(c=0;c<n;c++)dur[t][c]=codes[t][c]?((t+1<nT?dur[t+1][c]:0)+1):0;
+for(t=0;t<nT;t++){var seen={},hour=[];for(var c0=0;c0<n;c0++){if(!codes[t][c0]||seen[c0])continue;var k0=cls(codes[t][c0]),comp=[],st=[c0];seen[c0]=1;
+while(st.length){var q=st.pop();comp.push(q);var j=Math.floor(q/NG),i=q%NG;for(var dj=-1;dj<=1;dj++)for(var di=-1;di<=1;di++){var jj=j+dj,ii=i+di,qq=jj*NG+ii;
+if(jj>=0&&jj<NG&&ii>=0&&ii<NG&&!seen[qq]&&codes[t][qq]&&cls(codes[t][qq])==k0){seen[qq]=1;st.push(qq)}}}
+hour.push(apCluster(a,pts,comp,codes[t],dur,t,ti[t],HL,step,cs,k0,nT))}cl.push(hour)}
+var sec={};Object.keys(D.sb).forEach(function(k){sec[k]=[];for(var t2=0;t2<nT;t2++){var best=null;
+pts.forEach(function(p,c2){var d=Math.hypot(p.x,p.y);if(codes[t2][c2]&&d>1&&d<=50){var df=(((Math.atan2(p.x,p.y)*180/Math.PI+360)%360)-D.sb[k]+540)%360-180;
+if(Math.abs(df)<=22.5&&(best==null||D.rk[codes[t2][c2]]>D.rk[best]))best=codes[t2][c2]}});sec[k].push(best)}});
+return {t:ti.map(function(i){return T[i]}),cl:cl,sec:sec}}
+function apFetch(a){var cs=Math.cos(a.lat*Math.PI/180),pts=[],ch=[],i,j,vars="precipitation,showers,weather_code,cape,temperature_2m,wind_speed_700hPa,wind_direction_700hPa";
+for(j=0;j<NG;j++)for(i=0;i<NG;i++){var x=-50+100*i/(NG-1),y=-50+100*j/(NG-1);pts.push({x:x,y:y,lat:+(a.lat+y/60).toFixed(4),lon:+(a.lon+x/(60*cs)).toFixed(4)})}
+for(i=0;i<pts.length;i+=45)ch.push(pts.slice(i,i+45));
+return Promise.all(ch.map(function(c){return fetch("https://api.open-meteo.com/v1/forecast?latitude="+c.map(function(p){return p.lat}).join(",")+"&longitude="+c.map(function(p){return p.lon}).join(",")+"&hourly="+vars+"&models=icon_eu&wind_speed_unit=kn&timezone=UTC&forecast_hours=7")
+.then(function(r){if(!r.ok)throw new Error("Open-Meteo HTTP "+r.status);return r.json()})})).then(function(rs){var HL=[];rs.forEach(function(d){(Array.isArray(d)?d:[d]).forEach(function(x){HL.push(x.hourly)})});return apCompute(a,pts,HL)})}
+function clearAp(){APR.clearLayers();Object.keys(APW).forEach(function(k){map.removeLayer(APW[k].w);map.removeLayer(APW[k].l)});APW={};
+AFG.forEach(function(g){map.removeLayer(g)});AFG=[];AN=null;APM=null;Object.keys(SW).forEach(function(k){if(!map.hasLayer(SW[k])){SW[k].addTo(map);SL[k].addTo(map)}})}
+function asecs(F,h){Object.keys(APW).forEach(function(k){var j=(AN&&F)?AN.t.indexOf(FT[h]):0;if(j<0)j=0;var c=AN?AN.sec[k][j]:null,q=c?cls(c):null;
+APW[k].w.setStyle({fillColor:q==null?"#888":SC[q],fillOpacity:q==null?0:.14});APW[k].l.setIcon(pillIcon(k,q,c))})}
+function fillAp(v){var a=D.ap[v]||{};$("apinfo").innerHTML="<b>"+v+"</b> "+tx("(METAR e TAF ufficiali)")+'<pre class="taf">'+esc(a.metar||tx("nessun METAR ufficiale ricevuto"))+String.fromCharCode(10,10)+esc(a.taf||tx("nessun TAF ufficiale ricevuto"))+"</pre>"}
+$("ap").onchange=function(){var v=this.value,b=$("apinfo");b.style.display="none";clearAp();
+if(v==="")map.fitBounds(L.latLng(C).toBounds(190000));else if(v==="IT")map.fitBounds(IT);
+else{var a=D.ap[v]||{};APM=v;Object.keys(SW).forEach(function(k){map.removeLayer(SW[k]);map.removeLayer(SL[k])});
+[25,50].forEach(function(r){L.circle([a.lat,a.lon],{radius:r*1852,color:"#4da3ff",weight:1.6,dashArray:"5 5",fill:false,interactive:false}).addTo(APR);
+L.marker([a.lat+r/60,a.lon],{interactive:false,icon:L.divIcon({className:"rl",iconSize:[0,0],html:"<div>"+r+" NM</div>"})}).addTo(APR)});
+L.circleMarker([a.lat,a.lon],{radius:6,color:"#4da3ff",weight:2,fillColor:"#fff",fillOpacity:1,interactive:false}).addTo(APR);
+L.marker([a.lat,a.lon],{interactive:false,icon:L.divIcon({className:"liru",iconSize:[0,0],html:'<div class="ping" style="border-color:#4da3ff"></div>'})}).addTo(APR);
+Object.keys(D.sb).forEach(function(k){var bb=D.sb[k],poly=[[a.lat,a.lon]];for(var i=0;i<11;i++)poly.push(destp(a.lat,a.lon,bb-22.5+4.5*i,50));
+var w=L.polygon(poly,{color:"#4da3ff",weight:1,opacity:.5,fillColor:"#888",fillOpacity:0}).addTo(map),l=L.marker(destp(a.lat,a.lon,bb,33),{interactive:false,icon:pillIcon(k,null,"")}).addTo(map);APW[k]={w:w,l:l};
+w.bindPopup(function(){if(!AN)return "<b>"+v+" · "+k+"</b><br>"+tx("analisi in corso…");return "<b>"+v+" · "+k+"</b><br>"+AN.t.map(function(t,i){return t.slice(11,13)+"Z "+(AN.sec[k][i]||"–")}).join("<br>")})});
+map.fitBounds(L.latLng([a.lat,a.lon]).toBounds(190000));
+fillAp(v);b.style.display="";
+setSt("Analisi attorno a "+v+"…");
+apFetch(a).then(function(an){if(APM!==v)return;AN=an;AFG=FT.map(function(t){var j=an.t.indexOf(t);return j<0?L.layerGroup([]):mkCl(an.cl[j])});
+setSt("Previsione attorno a "+v+": griglia "+NG+"×"+NG);show(ix)}).catch(function(e){if(APM===v)setSt("Previsione attorno a "+v+" non disponibile ("+(e&&e.message||e)+")")})}
+show(ix)};
+var LAY={geocolour:"mtg_fd:rgb_geocolour",ir:"mtg_fd:ir105_hrfi"},fr=[],rad=[],sat=[],ix=0,tm=null,run=true,nr=0,FG=[];
+function legend(){$("lg").innerHTML=[tr2("pioggia debole","light rain"),tr2("pioggia/neve","rain/snow"),tr2("rovesci","showers"),tr2("temporale","thunderstorm")].map(function(t,i){return '<span class="lgd" style="background:'+SC[i]+'">'+t+'</span>'}).join(" ")}legend();
+function arrow(g,lat,lon,m,v){var d=Math.min(v/2,26)*1852,a=m*Math.PI/180,la=lat+d*Math.cos(a)/111320,lo=lon+d*Math.sin(a)/(111320*Math.cos(lat*Math.PI/180));
+g.push(L.polyline([[lat,lon],[la,lo]],{color:K.ar,weight:2.2,interactive:false,className:"flow"}));
+g.push(L.marker([la,lo],{interactive:false,icon:L.divIcon({className:"ar",iconSize:[0,0],html:'<div style="transform:translate(-50%,-50%) rotate('+m+'deg)"><span class="ap">▲</span></div>'})}))}
+function mkC(h){return mkCl(D.cl.c[h]||[])}
+function mkCl(list){var g=[];list.forEach(function(c){var col=SC[c.k];
+g.push(L.polygon(c.p,{color:col,weight:2,opacity:.95,fillColor:col,fillOpacity:.3,interactive:false,className:"cellp k"+c.k}));
+if(c.m!=null&&c.v)arrow(g,c.c[0],c.c[1],c.m,c.v);
+if(c.lb){var sz=(c.L-c.W<5)?"ø~"+c.L+" NM":"~"+c.L+"×"+c.W+" NM";
+g.push(L.marker(c.c,{interactive:false,icon:L.divIcon({className:"cl",iconSize:[0,0],html:'<div class="clb k'+c.k+'"><b>'+c.x+'</b><span>'+(c.v!=null?c.v+" kt · ":"")+(c.o?"≥":"~")+c.d+" h</span><span>"+sz+"</span></div>"})}))}});
+return L.layerGroup(g)}
+function mkM(h){var g=[];D.p.forEach(function(p){var i=p.t.indexOf(FT[h]);if(i<0)return;var e=p.h[i];if(!e||!e[0])return;
+g.push(L.circleMarker([p.lat,p.lon],{radius:6,color:"#000",weight:1.5,fillColor:SC[e[3]],fillOpacity:1,interactive:false}));
+if(e[1]!=null&&e[2])arrow(g,p.lat,p.lon,e[1],e[2])});return L.layerGroup(g)}
+function addF(){if(!FT||!FT.length){addSt(" · previsione non disponibile");return}
+FT.forEach(function(t,h){fr.push(Date.parse(t+":00Z")/1000);FG.push(D.cl&&D.cl.c[h]?mkC(h):mkM(h))});
+addSt(" · Previsione: "+FT.length+" ore"+(D.cl?" (griglia)":" (solo punti)"))}
+function mkSat(){sat.forEach(function(l){map.removeLayer(l)});sat=[];var k=$("cs").value;if(!k)return;
+(D.s[k]||[]).forEach(function(t){sat.push(L.tileLayer.wms("https://view.eumetsat.int/geoserver/wms",{layers:LAY[k],format:"image/png",version:"1.3.0",time:t,pane:"sat",opacity:0}).addTo(map))});show(ix)}
+function show(i){ix=i;if(!fr.length)return;var T=fr[i],F=i>=nr,h=i-nr;$("sl").value=i;
+$("tl").textContent=tx((F?"PREVISIONE · entro le ":"")+new Date(T*1000).toISOString().substr(11,5)+"Z");$("tl").className=F?"fc":"";
+rad.forEach(function(l,k){l.setOpacity(!F&&k==i&&$("cr").checked?.7:0)});
+FG.forEach(function(g,k){if(F&&k==h&&!APM)g.addTo(map);else map.removeLayer(g)});AFG.forEach(function(g,k){if(F&&k==h)g.addTo(map);else map.removeLayer(g)});
+var k=$("cs").value,ts=D.s[k]||[],b=-1;ts.forEach(function(t,j){if(Date.parse(t)/1000<=T+300)b=j});if(b<0)b=0;
+sat.forEach(function(l,j){l.setOpacity(!F&&j==b?.8:0)});(APM?asecs:secs)(F,h)}
+function step(){if(!run)return;show((ix+1)%fr.length);tm=setTimeout(step,ix==fr.length-1?2500:({1:1500,2:900,3:450})[$("cv").value])}
+function go(){nr=fr.length;addF();$("sl").max=Math.max(fr.length-1,0);ix=Math.max(nr-1,0);mkSat();show(ix);tm=setTimeout(step,900)}
+var te=0;
+fetch("https://api.rainviewer.com/public/weather-maps.json").then(function(r){if(!r.ok)throw new Error("HTTP "+r.status);return r.json()}).then(function(j){
+var p=(j.radar&&j.radar.past)||[];if(!p.length)throw new Error("nessuna immagine");
+p.slice(-7).forEach(function(f){fr.push(f.time);var l=L.tileLayer(j.host+f.path+"/256/{z}/{x}/{y}/2/1_1.png",{pane:"rad",opacity:0,maxNativeZoom:7,maxZoom:12}).addTo(map);
+l.on("tileerror",function(){te++;setSt("Radar: "+nr+" immagini, "+te+" tile non caricati")});rad.push(l)});
+setSt("Radar: "+fr.length+" immagini")})
+.catch(function(e){rad.forEach(function(l){map.removeLayer(l)});rad=[];var q=D.s.ir&&D.s.ir.length?D.s.ir:(D.s.geocolour||[]);
+fr=q.map(function(t){return Date.parse(t)/1000});setSt("Radar non disponibile ("+(e&&e.message||e)+")")})
+.then(function(){try{go()}catch(e){addSt(" · errore: "+e.message)}});
+$("pl").onclick=function(){run=!run;this.textContent=run?"⏸":"▶";clearTimeout(tm);if(run)step()};
+$("sl").oninput=function(){run=false;$("pl").textContent="▶";clearTimeout(tm);show(+this.value)};
+$("cr").onchange=function(){show(ix)};$("cs").onchange=mkSat})();</script>"""
+
+
+def decode_metar(raw):
+    """Chips colorati con i gruppi principali di un METAR."""
+    ch = []
+    add2 = lambda it, en, l: ch.append(f'<span class="b c{l}">{T(html.escape(it), html.escape(en))}</span>')
+    m = re.search(r"\b(VRB|\d{3})(\d{2,3})(?:G(\d{2,3}))?KT\b", raw)
+    if m:
+        ws, gs = int(m.group(2)), int(m.group(3) or 0)
+        d = "var." if m.group(1) == "VRB" else m.group(1) + "°"
+        add2(f"Vento {d} {ws} kt" + (f" raff. {gs}" if gs else ""), f"Wind {d} {ws} kt" + (f" gust {gs}" if gs else ""), wind_level(max(ws, gs)))
+    if "CAVOK" in raw:
+        add2("CAVOK", "CAVOK", 0)
+    else:
+        v = re.search(r"\s(\d{4})(?=\s)", raw)
+        if v:
+            n_ = int(v.group(1))
+            lv = 3 if n_ < 1500 else 2 if n_ < 5000 else 1 if n_ < 8000 else 0
+            add2("Visibilità ≥10 km" if n_ >= 9999 else f"Visibilità {n_} m", "Visibility ≥10 km" if n_ >= 9999 else f"Visibility {n_} m", lv)
+    for w in re.findall(r"(?<=\s)([-+]?(?:VC)?(?:MI|BC|PR|DR|BL|SH|TS|FZ)?(?:DZ|RA|SN|SG|PL|GR|GS|UP|BR|FG|FU|VA|DU|SA|HZ)+)(?=\s)", raw):
+        add2(w, w, 3 if "TS" in w else 2 if any(x in w for x in ("SH", "FG", "FZ", "GR")) else 1)
+    for amt, base, cb in re.findall(r"\b(FEW|SCT|BKN|OVC)(\d{3})(CB|TCU)?", raw):
+        b = int(base)
+        lvl = 3 if cb == "CB" else 2 if cb == "TCU" else ((3 if b < 5 else 2 if b < 10 else 1 if b < 20 else 0) if amt in ("BKN", "OVC") else 0)
+        txt = f"{amt} {b * 100} ft" + (f" {cb}" if cb else "")
+        add2(txt, txt, lvl)
+    t = re.search(r"\s(M?\d{2})/(M?\d{2})(?=\s)", raw)
+    if t:
+        txt = f"T {t.group(1).replace('M', '-')}° · Td {t.group(2).replace('M', '-')}°"
+        add2(txt, txt, "n")
+    q = re.search(r"\bQ(\d{4})\b", raw)
+    if q:
+        add2(f"QNH {q.group(1)}", f"QNH {q.group(1)}", "n")
+    return "".join(ch)
+
+
+def fmt_taf(raw):
+    return re.sub(r"\s+(?=(?:TEMPO|BECMG|FM\d{6}|PROB\d{2})\b)", "\n   ", raw)
+
+
+def cloud_layers(h, code, cape):
+    """Tipologie di nubi stimate per strato (euristica da fenomeno, CAPE e copertura bassa/media/alta). Sempre almeno una."""
+    lo, mi, hi = (h.get("cl") or 0), (h.get("cm") or 0), (h.get("ch") or 0)
+    cape = cape or 0
+    out = []
+    if code and "TS" in code:
+        out.append(("CB", max(lo, 60)))
+    elif code and "SH" in code:
+        out.append(("TCU" if cape >= 800 else "CU", lo))
+    elif code and any(x in code for x in ("RA", "DZ", "SN")):
+        out.append(("NS", max(lo, mi)))
+    elif lo >= 10:
+        out.append(("ST" if (lo >= 80 and cape < 100) else "CU" if cape >= 400 else "SC", lo))
+    if mi >= 10:
+        out.append(("AS" if (mi >= 80 or (code and mi >= 60)) else "AC", mi))
+    if hi >= 10:
+        out.append(("CS" if hi >= 70 else "CI", hi))
+    return out or [("SKC", 0)]
+
+
+def lvl3(v, a, b, c):
+    return None if v is None else 0 if v < a else 1 if v < b else 2 if v < c else 3
+
+
+def tile(label, val, unit, lvl, icon="", sub="", key=""):
+    bars = "".join(f'<i class="{"on" if lvl is not None and k <= lvl else ""}"></i>' for k in range(4))
+    cap = sub or (lab(lvl) if lvl is not None else "n/d")
+    inf = f' data-info="{key}"' if key else ""
+    return (f'<div class="tile c{"n" if lvl is None else lvl}"{inf}><div class="tt"><span class="ti">{icon}</span><span class="tl">{label}</span></div>'
+            f'<div class="tv"><b>{val}</b> <span class="tu">{unit}</span></div><div class="lvl">{bars}</div><div class="tc">{cap}</div></div>')
+
+
+def models_card():
+    if not MM.get("ids"):
+        return ('<div class="card"><h2>' + T("Modelli", "Models") + '</h2><div class="s">'
+                + T("Al momento è disponibile un solo modello (ICON-EU): il confronto tra modelli non è attivo.",
+                    "Only one model (ICON-EU) is available at the moment: model comparison is not active.") + "</div></div>")
+    ws, sk = MM["weights"], (MM.get("skill") or {})
+    scs = sk.get("scores", {})
+    mx = max(ws.values()) or 1
+    rows = ""
+    for m in sorted(ws, key=lambda x: -ws[x]):
+        st = scs.get(m) or {}
+        bits = []
+        if st.get("csi") is not None:
+            bits.append(T(f"pioggia {st['csi'] * 100:.0f}%", f"rain {st['csi'] * 100:.0f}%"))
+        if st.get("wmae") is not None:
+            bits.append(T(f"vento ±{st['wmae']:.1f} kt", f"wind ±{st['wmae']:.1f} kt"))
+        if st.get("tmae") is not None:
+            bits.append(f"T ±{st['tmae']:.1f}°")
+        rows += (f'<div class="mrow"><div><b>{MODEL_NAMES.get(m, m)}</b></div><div class="mbar"><i style="width:{ws[m] / mx * 100:.0f}%"></i></div>'
+                 f'<div class="s mdet">{" · ".join(bits)}</div></div>')
+    n_, ev = sk.get("n", 0), sk.get("events", 0)
+    ver = (T(f"Verifica sulle ultime 48 ore: {n_} ore confrontate con i METAR di LIRF, LIRA e LIRU ({ev} con precipitazione).",
+             f"Check over the last 48 hours: {n_} hours compared with the LIRF, LIRA and LIRU METARs ({ev} with precipitation).")
+           if n_ >= 12 else T("Non ci sono ancora abbastanza METAR per la verifica: i pesi partono da una fiducia di base.",
+                              "There are not yet enough METARs for the check: the weights start from a base level of trust."))
+    return ('<div class="card" data-info="models"><h2>' + T("Modelli usati e affidabilità recente", "Models used and recent reliability") + "</h2>"
+            + '<div class="s">' + T("I fenomeni nei punti sono il voto pesato dei modelli: più un modello ha indovinato di recente, più pesa. ",
+                                    "Phenomena at the points are the weighted vote of the models: the better a model did recently, the more it counts. ")
+            + T(f"Forma e dimensione delle figure sulla mappa vengono dal modello migliore con tutte le variabili: {MODEL_NAMES.get(MM.get('grid'), MM.get('grid'))}.",
+                f"Shape and size of the figures on the map come from the best model that has all the variables: {MODEL_NAMES.get(MM.get('grid'), MM.get('grid'))}.")
+            + f"</div>{rows}<div class='s tip'>{ver}</div></div>")
+
+
+def banner_html(points, now):
+    """Fascia di sintesi: il fenomeno peggiore previsto, dove e quando, e se puo' arrivare su LIRU."""
+    sec = sector_data(points)
+    best = None
+    for k, sd in sec.items():
+        for i, c in enumerate(sd["c"]):
+            if c and (best is None or RANK[c] > best[0] or (RANK[c] == best[0] and i < best[1])):
+                best = (RANK[c], i, c)
+    center = points[0]
+    if best:
+        code, hi = best[2], best[1]
+        secs = ", ".join(k for k, sd in sec.items() if code in sd["c"])
+        cls = pheno_cls(code)
+        hh = next(iter(sec.values()))["t"][hi][11:13]
+        it, en = f"<b>{code}</b> previsto nei settori {secs} · entro le {hh}Z", f"<b>{code}</b> forecast in sectors {secs} · by {hh}Z"
+        ags = [p["hrs"][hi]["ag"] for p in points if len(p["hrs"]) > hi and p["hrs"][hi]["ph"] == code and p["hrs"][hi].get("ag")]
+        if ags:
+            y_, t_ = max(ags, key=lambda a: a[0] / a[1])
+            it, en = it + f" · {y_}/{t_} modelli", en + f" · {y_}/{t_} models"
+        etas = [p for p in points[1:] if p["ph"] and p["eta"] is not None and RANK[p["ph"]] >= 6]
+        if etas:
+            p = min(etas, key=lambda q: q["eta"])
+            clk = arrival_clock(p, now)
+            it += f" · possibile su LIRU {clk or 'imminente'}"
+            en += f" · possible at LIRU {clk or 'imminent'}"
+        icon = ("🌦️", "🌧️", "🌧️", "⛈️")[cls]
+    else:
+        cls, icon = 0, "✅"
+        it, en = "Nessun fenomeno significativo previsto nelle prossime ore", "No significant phenomena forecast in the next hours"
+    w = center["windlvl"]
+    if w is not None and w >= 2 and w > (cls or 0):                  # vento forte: la fascia non resta verde
+        if not best:
+            icon = "💨"
+            it, en = "Nessun fenomeno significativo previsto, ma vento forte", "No significant phenomena forecast, but strong wind"
+        cls = w
+    gs = fmt(center["gust"])
+    extra = (f'<div class="bw">💨 {T(f"Raffiche fino a {gs} kt su LIRU", f"Gusts up to {gs} kt at LIRU")}</div>'
+             if w is not None and w >= 2 else "")
+    return f'<div class="banner b{cls}" data-info="banner"><span class="bi">{icon}</span><div>{T(it, en)}{extra}</div></div>'
+
+
+def station_card(icao, metar, m_off, tafs, note=""):
+    tag = lambda off: (f'<span class="b c0">{T("UFFICIALE", "OFFICIAL")}</span>' if off
+                       else f'<span class="b c1">{T("FITTIZIO · dal modello", "FICTITIOUS · model-generated")}</span>')
+    mh = (f'<div class="chips">{decode_metar(metar)}</div><pre class="taf">{html.escape(metar)}</pre>'
+          if metar else f'<div class="s">{T("METAR non ricevuto", "METAR not received")}</div>')
+    th = "".join(f'<div class="lab">{lb} {tag(off)}</div>' + (f'<pre class="taf">{html.escape(fmt_taf(t))}</pre>' if t else f'<div class="s">{T("non ricevuto", "not received")}</div>')
+                 for lb, t, off in tafs)
+    return (f'<div class="card st"><div class="hd"><b class="sn">{icao}</b></div>'
+            f'<div class="lab">METAR {tag(m_off)}</div>{mh}{th}{note}</div>')
+
+
+def sector_data(points):
+    by = {(p["sector"], p["ring"]): p for p in points[1:]}
+    out = {}
+    for sec, brg in SECTORS.items():
+        near, far = by[(sec, RINGS_NM[0])], by[(sec, RINGS_NM[1])]
+        codes = [_worst(near, far, i) for i in range(len(near["hrs"]))]
+        out[sec] = {"t": [h["t"] for h in near["hrs"]], "c": codes, "k": [pheno_cls(c) for c in codes],
+                    "poly": [list(CENTER)] + [list(destination(CENTER[0], CENTER[1], brg - 22.5 + 4.5 * i, 50)) for i in range(11)],
+                    "lab": list(destination(CENTER[0], CENTER[1], brg, 33))}
+    return out
+
+
+def points_data(points):
+    return [{"lat": p["lat"], "lon": p["lon"], "t": [h["t"] for h in p["hrs"]],
+             "h": [([h["ph"], h["m"], h["k"], pheno_cls(h["ph"]), *_dur(p["hrs"], i)] if h["ph"] else [None, None, None, None, 0, 0])
+                   for i, h in enumerate(p["hrs"])]} for p in points]
+
+
+def map_data(points, sat, grid=None, apdata=None):
+    pts = [{"lat": p["lat"], "lon": p["lon"], "ph": p["ph"], "c": pheno_cls(p["ph"]), "t": p["ph_time"],
+            "m": p["mdeg"], "k": p["mkt"]} for p in points if p["ph"]]
+    lines = [[list(CENTER), list(destination(CENTER[0], CENTER[1], b + 22.5, 50))] for b in SECTORS.values()]
+    return {"c": list(CENTER), "p": points_data(points), "ft": [h["t"] for h in points[1]["hrs"]] if len(points) > 1 else [], "l": lines, "s": sat or {}, "a": [[k, v[0], v[1], 0 if k in AIRPORT_MENU else 1] for k, v in {**AIRPORTS, **AIRPORT_MENU}.items()],
+            "ap": apdata or {},
+            "cl": ({"t": grid["t"], "c": grid["cl"]} if grid else None), "geo": GEO, "sec": sector_data(points), "rk": RANK, "sb": SECTORS}
+
+
+def compass_box(sec, by, now):
+    pts = [by[(sec, r)] for r in RINGS_NM]
+    w = max(pts, key=lambda p: RANK.get(p["ph"], 0))
+    lv = lambda key: max((p[key] for p in pts if p[key] is not None), default=None)
+    chip = lambda lab, v: f'<span class="chip k{"n" if v is None else v}">{lab}</span>'
+    chips = chip("C", lv("conv")) + chip("V", lv("windlvl"))
+    if not w["ph"]:
+        return f'<div class="cb cn" data-s="{sec}"><b>{sec}</b><br><span class="s">nessun fenomeno</span><br>{chips}</div>'
+    t = f'<b>{sec}</b><br><span class="cd">{w["ph"]}</span><br>{w["ph_time"]} · {w["ring"]} NM'
+    if w["motion"]:
+        t += f'<br>→ {w["motion"][0]} {w["motion"][1]:.0f} kt'
+    if w["eta"] is not None:
+        t += f'<br>LIRU {arrival_text(w, now).split(" ")[0]}'
+    return f'<div class="cb c{pheno_cls(w["ph"])}" data-s="{sec}">{t}<br>{chips}</div>'
+
+
+def compass_html(by, now):
+    return '<div id="map"></div>'
+
+
+PANEL_JS = """<script>(function(){
+var INFO=__INFO__;
+function reloadNow(){try{sessionStorage.setItem("tab",(document.querySelector(".tab.on")||{id:"t-map"}).id.slice(2))}catch(e){}
+location.replace(location.pathname+"?r="+Date.now())}
+window.__reload=reloadNow;
+var rfb=document.getElementById("rf");if(rfb)rfb.onclick=function(){rfb.classList.add("spin");reloadNow()};
+setInterval(function(){var q=document.getElementById("sheet");if(q&&!q.hidden)return;reloadNow()},300000);
+var al=document.getElementById("actl");if(al){var hn=location.hostname.split(".")[0],pn=location.pathname.split("/").filter(Boolean)[0];if(location.hostname.indexOf("github.io")>0&&pn)al.href="https://github.com/"+hn+"/"+pn+"/actions"}
+if(window.__age)window.__age();
+document.querySelectorAll(".lang button").forEach(function(x){x.classList.toggle("on",x.dataset.l===window.LANG)});
+document.querySelectorAll(".lang button").forEach(function(b){b.onclick=function(){window.LANG=b.dataset.l;document.body.classList.toggle("en",window.LANG==="en");document.documentElement.lang=window.LANG;
+try{localStorage.setItem("lang",window.LANG)}catch(e){}
+document.querySelectorAll(".lang button").forEach(function(x){x.classList.toggle("on",x===b)});
+if(window.__age)window.__age();if(window.__applyLang)window.__applyLang()}});
+if(!document.body.classList.contains("noanim")&&!matchMedia("(prefers-reduced-motion: reduce)").matches)document.querySelectorAll(".tile b").forEach(function(b){
+var t=b.textContent.trim();if(!/^[0-9]+$/.test(t))return;var v=+t,s0=performance.now();
+(function f(n){var p=Math.min((n-s0)/800,1);b.textContent=Math.round(v*(1-Math.pow(1-p,3)));if(p<1)requestAnimationFrame(f)})(s0)});
+var tabs=document.querySelectorAll(".tab"),tb=document.querySelectorAll(".tabbar button");
+tb.forEach(function(b){b.onclick=function(){var id=b.dataset.t;tabs.forEach(function(t){t.classList.toggle("on",t.id==="t-"+id)});
+tb.forEach(function(x){x.classList.toggle("on",x===b)});if(id==="map"&&window.__map)setTimeout(function(){window.__map.invalidateSize()},60);window.scrollTo(0,0)}});
+try{var t0=sessionStorage.getItem("tab");if(t0){sessionStorage.removeItem("tab");var b0=document.querySelector('.tabbar button[data-t="'+t0+'"]');if(b0&&t0!=="map")b0.onclick()}}catch(e){}
+document.querySelectorAll(".hb").forEach(function(b){b.onclick=function(){var s=b.closest(".sp");
+s.querySelectorAll(".hb").forEach(function(x){x.classList.toggle("on",x==b)});
+s.querySelectorAll(".fr").forEach(function(g){g.style.display=g.dataset.h==b.dataset.h?"":"none"})}});
+var sh=document.getElementById("sheet");
+function openInfo(k){var d=INFO[k];if(!d)return;document.getElementById("sh-t").innerHTML=d[0];document.getElementById("sh-b").innerHTML=d[1];sh.hidden=false;document.body.classList.add("noscroll")}
+function closeInfo(){sh.hidden=true;document.body.classList.remove("noscroll")}
+document.addEventListener("click",function(e){var t=e.target.closest&&e.target.closest("[data-info]");if(t&&!e.target.closest("#sheet"))openInfo(t.getAttribute("data-info"))});
+sh.querySelector(".sheet-bg").onclick=closeInfo;sh.querySelector(".sheet-x").onclick=closeInfo;
+document.addEventListener("keydown",function(e){if(e.key==="Escape")closeInfo()});
+})();</script>"""
+
+
+def missing_note(missing):
+    if not missing:
+        return ""
+    it = f'Dati non disponibili dal modello: {", ".join(missing)}.'
+    en = f'Data not available from the model: {", ".join(missing)}.'
+    if "weather_code" in missing:
+        it, en = it + " DZ non stimabile.", en + " DZ cannot be estimated."
+    if "showers" in missing:
+        it, en = it + " Distinzione rovescio/pioggia stimata dal CAPE.", en + " Shower/rain distinction estimated from CAPE."
+    if "wind_speed_700hPa" in missing or "wind_direction_700hPa" in missing:
+        it, en = it + " Moto non disponibile.", en + " Motion not available."
+    return f'<div class="s">{T(it, en)}</div>'
+
+
+LANG_JS = ('<script>var LANG="it";try{LANG=localStorage.getItem("lang")||"it"}catch(e){}if(LANG!=="en")LANG="it";'
+           'document.documentElement.lang=LANG;if(LANG==="en")document.body.classList.add("en");</script>')
+
+
+def render(points, metars, now, missing=(), sat=None, grid=None, apdata=None, dayh=None, lev=None):
+    center = points[0]
+    by = {(p["sector"], p["ring"]): p for p in points[1:]}
+    ranked = sorted((p for p in points[1:] if p["conv"] is not None), key=lambda p: (p["conv"], p["cape"] or 0), reverse=True)
+    top = ""
+    if ranked and ranked[0]["conv"] >= 1:
+        t = ranked[0]
+        top = T(f'Ambiente più favorevole alla convezione: <b>{t["name"]} NM</b> ({LABELS[t["conv"]]}, CAPE {fmt(t["cape"])} J/kg).',
+                f'Environment most favourable to convection: <b>{t["name"]} NM</b> ({LABELS_EN[t["conv"]]}, CAPE {fmt(t["cape"])} J/kg).')
+    elif ranked:
+        top = T("Nessun settore con ambiente convettivo significativo nelle prossime ore.", "No sector with a significant convective environment in the next hours.")
+    liru_ph = (T(f'<b>{center["ph"]}</b> entro le {center["ph_time"]}', f'<b>{center["ph"]}</b> by {center["ph_time"]}')
+               if center["ph"] else T("nessun fenomeno", "no phenomena"))
+    h0 = center["hrs"][0] if center["hrs"] else None
+    cag = center["hrs"][center["ph_i"]].get("ag") if center["ph"] and center["hrs"] else None
+    if cag:
+        liru_ph += T(f" · {cag[0]}/{cag[1]} modelli", f" · {cag[0]}/{cag[1]} models")
+    ft = None if center["frz"] is None else round(center["frz"] * 3.281, -2)
+    cl = cloud_layers(h0, center["ph"], center["cape"]) if h0 else [("SKC", 0)]
+    pc = lambda v: "n/d" if v is None else f"{v:.0f}%"
+    csub = (T(f"bassa {pc(h0.get('cl'))} · media {pc(h0.get('cm'))} · alta {pc(h0.get('ch'))}",
+              f"low {pc(h0.get('cl'))} · mid {pc(h0.get('cm'))} · high {pc(h0.get('ch'))}") if h0 else "")
+    risks = flight_risks(center, lev, now)
+    il, ir_ = risks["ice"]
+    tl_, tr_ = risks["turb"]
+    cb_l = risks["carb"][0]
+    carb_html = f' · {T("Carburatore", "Carb")}: {T(*CARB[cb_l])}' if cb_l else ""
+    risk_sub = lambda lv, why, extra="": (f'{T(RISK_IT[lv], RISK_EN[lv]) if lv is not None else "n/d"}<br><span class="rs">{why}{extra}</span>')
+    tiles = "".join([
+        tile(T("CAPE", "CAPE"), fmt(center["cape"]), "J/kg", lvl3(center["cape"], 300, 1000, 2000), "⚡", "", "cape"),
+        tile(T("Vento", "Wind"), fmt(center["wind"]), "kt", lvl3(center["wind"], 15, 25, 35), "💨", "", "wind"),
+        tile(T("Raffiche", "Gusts"), fmt(center["gust"]), "kt", center["windlvl"], "🌬️", "", "gust"),
+        tile(T("Zero termico", "Freezing level"), fmt(ft), "ft", None if ft is None else 3 if ft <= 3000 else 2 if ft <= 6000 else 1 if ft <= 9000 else 0, "❄️", "", "frz"),
+        tile(T("Nubi (stima)", "Clouds (est.)"), " · ".join(t for t, _ in cl), "", max(({"CB": 3, "TCU": 2, "CU": 1, "NS": 1}.get(t, 0) for t, _ in cl), default=0), "☁️", csub, "clouds"),
+        tile(T("Ghiaccio (stima)", "Icing (est.)"), RISK[il] if il is not None else "n/d", "", il, "🧊", risk_sub(il, ir_, carb_html), "ice"),
+        tile(T("Ghiaccio Carburatore (stima)", "Carburetor Icing (est.)"), RISK[cb_l] if cb_l is not None else "n/d", "", cb_l, "🧊", risk_sub(il, ir_, carb_html), "carb"),
+        tile(T("Turbolenza (stima)", "Turbulence (est.)"), RISK[tl_], "", tl_, "🌀", risk_sub(tl_, tr_), "turb")])
+    order = sorted(SECTORS, key=lambda sc: (-max(RANK.get(_worst(by[(sc, 25)], by[(sc, 50)], i), 0) for i in range(len(by[(sc, 25)]["hrs"]))), list(SECTORS).index(sc)))
+    cards = "".join(sector_card(sc, by, now) for sc in order)
+    age_js = ('<div id="age" class="mut"></div><script>(function(){var t=EPOCH*1000;function u(){'
+              'var m=Math.round((Date.now()-t)/60000),e=document.getElementById("age"),en=window.LANG==="en",rf=document.getElementById("rf");if(rf)rf.classList.toggle("hot",m>15);'
+              'if(m>15){e.className="stale";e.textContent=en?"Data "+m+" min old":"Dati vecchi di "+m+" min";}'
+              'else{e.className="mut";e.textContent=en?"Data "+m+" min ago":"Dati di "+m+" min fa";}}'
+              'u();setInterval(u,20000);window.__age=u;})();</script>').replace("EPOCH", str(int(now.timestamp())))
+    map_card = MAP_HTML.replace("__DATA__", json.dumps(map_data(points, sat, grid, apdata))).replace("__APOPT__", AP_OPTS)
+    mm = {k: v for k, v in metars if v.startswith(("METAR", "SPECI"))}
+    ap = apdata or {}
+    liru_m = mm.get("LIRU") or (metar_text("LIRU", h0, center["ph"], now) if h0 else "")
+    ref = now.strftime("%Y-%m-%dT%H:%M")
+    d0 = (now + dt.timedelta(days=1)).strftime("%Y-%m-%dT00:00")
+    d1 = (now + dt.timedelta(days=2)).strftime("%Y-%m-%dT00:00")
+    h_today, h_tom = (day_hrs(dayh, ref, d0), day_hrs(dayh, d0, d1)) if dayh else ([], [])
+    pz = lambda hh: {"hrs": hh}
+    taf_today = _taf("LIRU", pz(h_today), pz(h_today), now, True) if h_today else (_taf("LIRU", center, center, now) if h0 else "")
+    taf_tom = _taf("LIRU", pz(h_tom), pz(h_tom), now, True) if h_tom else ""
+    tom = now + dt.timedelta(days=1)
+    off_taf = ap.get("LIRU", {}).get("taf", "")
+    liru_tafs = ([("TAF", off_taf, True)] if off_taf else []) + [(T("TAF oggi", "TAF today"), taf_today, False), (T(f"TAF domani {tom:%d/%m}", f"TAF tomorrow {tom:%d/%m}"), taf_tom, False)]
+    liru_note = "" if off_taf else ('<div class="s tip">' + T("LIRU pubblica il TAF solo in alcune fasce orarie e non sempre: se quello ufficiale manca, al momento non ce n'è uno valido.",
+                                                              "LIRU issues a TAF only at some times and not always: if the official one is missing, there is no valid one at the moment.") + "</div>")
+    stations = (station_card("LIRU", liru_m, "LIRU" in mm, liru_tafs, liru_note)
+                + station_card("LIRA", mm.get("LIRA", ""), True, [("TAF", ap.get("LIRA", {}).get("taf", ""), True)])
+                + station_card("LIRF", mm.get("LIRF", ""), True, [("TAF", ap.get("LIRF", {}).get("taf", ""), True)]))
+    legend = T("Severità crescente: -RA, -DZ, RA, DZ, +RA, -SHRA, SHRA, +SHRA, -TSRA, TSRA, +TSRA, TSGR (neve: -SN, SN, +SN, SHSN). "
+               "La freccia indica la direzione di spostamento (vento a 700 hPa). «Su LIRU» è l'ora stimata di arrivo in linea retta (±30'). "
+               "Le tipologie di nubi, il ghiaccio e la turbolenza sono stimati dal modello. Un METAR o un TAF «fittizio» è generato dal modello: non è ufficiale.",
+               "Increasing severity: -RA, -DZ, RA, DZ, +RA, -SHRA, SHRA, +SHRA, -TSRA, TSRA, +TSRA, TSGR (snow: -SN, SN, +SN, SHSN). "
+               "The arrow shows the direction of movement (700 hPa wind). “At LIRU” is the estimated straight-line arrival time (±30'). "
+               "Cloud types, icing and turbulence are estimated by the model. A “fictitious” METAR or TAF is generated by the model: it is not official.")
+    credits = T("Radar: RainViewer. Nuvole: dati Meteosat EUMETSAT modificati (GeoColour: EUMETSAT e NASA). Modello: DWD ICON-EU tramite Open-Meteo. METAR e TAF: aviationweather.gov. Sfondo: Natural Earth. Spazi aerei (se attivi): OpenAIP, uso non commerciale.",
+                "Radar: RainViewer. Clouds: modified Meteosat EUMETSAT data (GeoColour: EUMETSAT and NASA). Model: DWD ICON-EU via Open-Meteo. METAR and TAF: aviationweather.gov. Background: Natural Earth. Airspaces (if enabled): OpenAIP, non-commercial use.")
+    status = (T(f"Pagina generata alle {now:%H:%M}Z del {now:%d/%m}. Se i dati restano vecchi, controlla che l'ultimo calcolo (aggiorna-cruscotto) sia riuscito e recente: ",
+                f"Page generated at {now:%H:%M}Z on {now:%d/%m}. If the data stays old, check that the latest run (aggiorna-cruscotto) succeeded and is recent: ")
+              + '<a id="actl" href="https://github.com" target="_blank" rel="noopener">GitHub Actions</a>')
+    foot = footer_html()
+    panel_js = PANEL_JS.replace("__INFO__", json.dumps(info_dict(), ensure_ascii=False))
+    tabs = [("map", "🗺️", "Mappa", "Map"), ("liru", "📊", "LIRU", "LIRU"), ("wx", "📄", "METAR/TAF", "METAR/TAF"), ("info", "ℹ️", "Info", "Info")]
+    on = ' class="on"'
+    nav = "".join(f'<button data-t="{k}"{on if k == "map" else ""}><span class="ic">{ic}</span>{T(a, b)}</button>' for k, ic, a, b in tabs)
+    return f"""<!doctype html><html lang="it"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Cruscotto LIRU</title><style>{CSS}</style></head><body>
+{LANG_JS}
+<header class="appbar"><div class="ttl"><span class="sweep"></span><div><h1>Cruscotto LIRU</h1><div class="mut sub">50 NM · {MODEL} · {now:%H:%M}Z · v1.9</div></div></div>
+<div class="rt">{age_js}<button id="rf" class="rf" aria-label="Aggiorna / Refresh" title="Aggiorna / Refresh">⟳</button><div class="lang"><button data-l="it">IT</button><button data-l="en">EN</button></div></div></header>
+{banner_html(points, now)}
+<main>
+<section id="t-map" class="tab on">{map_card}
+<div class="mut hint">{T("Tocca un settore sulla mappa per METAR/TAF fittizi e immagine prevista.", "Tap a sector on the map for fictitious METAR/TAF and the forecast image.")}</div>{cards}{foot}</section>
+<section id="t-liru" class="tab"><div class="card"><h2>{T("LIRU · prossime ore", "LIRU · next hours")}</h2><div class="tiles">{tiles}</div>
+<div class="s">{liru_ph} · {T("Regime", "Regime")}: {regime(points)}<br>{top}</div>{missing_note(missing)}
+<div class="s tip">{T("Tocca una tessera per capire cosa significa.", "Tap a tile to see what it means.")}</div></div>{models_card()}{foot}</section>
+<section id="t-wx" class="tab"><h2>{T("METAR e TAF", "METAR and TAF")}</h2>{stations}{foot}</section>
+<section id="t-info" class="tab">{tutorial_html()}<div class="card"><h2>{T("Come leggere", "How to read")}</h2><div class="s">{legend}</div></div>
+<div class="card"><h2>{T("Stato dei dati", "Data status")}</h2><div class="s">{status}</div></div>
+<div class="card"><h2>{T("Crediti", "Credits")}</h2><div class="s">{credits}</div></div>{foot}</section>
+</main>
+<nav class="tabbar">{nav}</nav>
+<div id="sheet" class="sheet" hidden><div class="sheet-bg"></div><div class="sheet-card"><button class="sheet-x" aria-label="Chiudi / Close">✕</button><h3 id="sh-t"></h3><div id="sh-b"></div></div></div>
+{panel_js}</body></html>"""
+
+
+# ---------------------------------------------------------------- main
+def main():
+    now = dt.datetime.now(dt.timezone.utc)
+    points = build_points()
+    series = cached("model", 40, lambda: fetch_all(points), now)
+    if len(series) != len(points):
+        raise RuntimeError(f"Attesi {len(points)} punti, ricevuti {len(series)}")
+    trim_past(series, now)
+    try:
+        found = cached("models", 7 * 1440, discover_models, now)
+        ids = [m["id"] for m in found]
+        multi = cached("multi", 60, lambda: fetch_multi(points, ids), now)
+        try:
+            skill = cached("skill", 180, lambda: verify_models(ids), now)
+        except Exception as e:  # noqa: BLE001
+            print("verifica dei modelli non disponibile:", e)
+            skill = None
+        weights = model_weights(ids, skill)
+        full = [m["id"] for m in found if m["full"]]
+        best = max(full, key=lambda m: weights.get(m, 0)) if full else MODEL
+        globals()["GRID_MODEL"] = best
+        blend_series(series, multi, weights)
+        MM.update({"ids": ids, "weights": weights, "skill": skill, "grid": best, "used": bool(multi)})
+        print("modelli:", {m: round(w, 2) for m, w in weights.items()}, "| griglia:", best)
+    except Exception as e:  # noqa: BLE001
+        print("piu' modelli non disponibili, uso solo", MODEL, ":", e)
+    analyse(points, series)
+    missing = missing_vars(series)
+    metars = fetch_metar()
+    sat = cached("sat", 9, sat_times, now)
+    grid = fetch_grid(now)
+    if os.environ.get("OPENAIP_API_KEY"):
+        try:
+            cached("airspace", 1440, fetch_airspace, now)
+        except Exception as e:  # noqa: BLE001
+            print("spazi aerei non disponibili:", e)
+    try:
+        cached("italia2", 525600 * 10, fetch_italy, now)       # una volta sola
+    except Exception as e:  # noqa: BLE001
+        print("confini d'Italia non disponibili:", e)
+    apdata = fetch_airports()
+    try:
+        day = cached("day", 60, fetch_day, now)
+    except Exception as e:  # noqa: BLE001
+        print("serie del giorno dopo non disponibile:", e)
+        day = None
+    try:
+        lev = cached("levels", 30, fetch_levels, now)
+    except Exception as e:  # noqa: BLE001
+        print("livelli in quota non disponibili:", e)
+        lev = None
+    ga = grid_analysis(grid, now)
+    apply_grid(points, ga)
+
+    DOCS.mkdir(exist_ok=True)
+    DATA.mkdir(exist_ok=True)
+    (DOCS / "index.html").write_text(render(points, metars, now, missing, sat, ga, apdata, day, lev), encoding="utf-8")
+
+    keep = ("name", "cape", "cin", "li", "gust", "wind", "precip", "frz", "conv", "windlvl", "ph", "ph_i", "mdeg", "mkt", "eta")
+    row = {"ts": now.isoformat(timespec="seconds"), "model": MODEL, "missing": missing,
+           "points": [{k: p[k] for k in keep} for p in points],
+           "metar": dict(metars)}
+    with open(DATA / "history.jsonl", "a", encoding="utf-8") as f:
+        f.write(json.dumps(row, ensure_ascii=False) + "\n")
+    print("OK", now.isoformat(timespec="seconds"), "regime:", re.sub(r"<[^>]+>", "", re.sub(r'<span class="en">.*?</span>', "", regime(points))))
+
+
+# Costa e Lago di Bracciano (Natural Earth, semplificati): [lon, lat]
+GEO = {"coast":[[[13.849,43.092],[13.865,43.007],[13.945,42.798],[14.001,42.698],[14.063,42.625],[14.075,42.599]],[[14.096,40.834],[14.083,40.831],[14.076,40.822],[14.077,40.81]],[[14.052,40.838],[14.044,40.874],[14.021,40.922],[13.965,40.996],[13.918,41.024],[13.911,41.065],[13.852,41.147],[13.79,41.206],[13.722,41.252],[13.709,41.256],[13.663,41.251],[13.657,41.26],[13.594,41.253],[13.564,41.238],[13.575,41.208],[13.544,41.207],[13.534,41.208],[13.514,41.23],[13.5,41.222],[13.48,41.239],[13.324,41.295],[13.286,41.296],[13.187,41.278],[13.151,41.26],[13.115,41.251],[13.091,41.227],[13.068,41.222],[13.045,41.228],[13.024,41.274],[12.98,41.331],[12.894,41.399],[12.842,41.418],[12.749,41.424],[12.654,41.466],[12.635,41.447],[12.546,41.544],[12.448,41.631],[12.327,41.711],[12.239,41.736],[12.223,41.751],[12.215,41.768],[12.206,41.827],[12.147,41.903],[12.039,41.965],[12.02,41.993],[11.982,42.0],[11.935,42.031],[11.917,42.038],[11.827,42.034],[11.809,42.066],[11.75,42.128],[11.736,42.169],[11.658,42.279],[11.539,42.349],[11.489,42.359],[11.396,42.393],[11.396,42.4],[11.377,42.407],[11.355,42.407],[11.362,42.4],[11.333,42.401],[11.259,42.421],[11.211,42.419],[11.184,42.366],[11.156,42.366],[11.135,42.384],[11.107,42.391],[11.094,42.403],[11.087,42.429],[11.099,42.443],[11.113,42.446],[11.164,42.44],[11.18,42.456],[11.188,42.48],[11.187,42.521],[11.158,42.564],[11.129,42.558],[11.097,42.607],[11.081,42.613],[11.078,42.632],[11.006,42.668],[10.99,42.71],[10.944,42.743]],[[10.909,42.325],[10.923,42.319],[10.94,42.331],[10.913,42.375]],[[13.432,40.801],[13.424,40.8]]],"lakes":[[[11.977,42.64],[12.0,42.62],[12.0,42.613],[11.993,42.6],[11.995,42.561],[11.985,42.544],[11.964,42.536],[11.941,42.537],[11.92,42.546],[11.87,42.579],[11.859,42.593],[11.862,42.613],[11.875,42.632],[11.894,42.643],[11.945,42.653],[11.977,42.64]]]}
+
+
+if __name__ == "__main__":
+    main()
+
+SWL_URL = os.environ.get("SWL_URL", "").strip()
+
+
+def fetch_swl(now):
+    """Recupera contenuto testuale/HTML/immagine SWL se configurato SWL_URL, con cache in docs/swl.json."""
+    cache_path = DOCS / "swl.json"
+    old = None
+    if cache_path.exists():
+        try:
+            old = json.loads(cache_path.read_text(encoding="utf-8"))
+        except Exception:
+            old = None
+
+    if not SWL_URL:
+        return old or {
+            "ts": now.isoformat(timespec="seconds"),
+            "title": "SWL · Low-Level Significant Weather",
+            "body": "",
+            "image_url": "",
+            "source_url": "",
+        }
+
+    try:
+        r = requests.get(SWL_URL, timeout=25)
+        r.raise_for_status()
+        ctype = (r.headers.get("Content-Type") or "").lower()
+        data = {
+            "ts": now.isoformat(timespec="seconds"),
+            "source_url": SWL_URL,
+            "image_url": SWL_URL if "image/" in ctype else "",
+            "body": "" if "image/" in ctype else r.text[:25000],
+        }
+        DOCS.mkdir(exist_ok=True)
+        cache_path.write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+        return data
+    except Exception as e:  # noqa: BLE001
+        print("swl: aggiornamento non riuscito:", e)
+        if old:
+            return old
+        return {
+            "ts": now.isoformat(timespec="seconds"),
+            "source_url": SWL_URL,
+            "image_url": "",
+            "body": f"Errore recupero SWL: {e}",
+        }
+
+
+def render_swl(swl, now):
+    swl = swl or {}
+    ts_str = swl.get("ts") or now.isoformat(timespec="seconds")
+    try:
+        swl_dt = dt.datetime.fromisoformat(ts_str)
+        if swl_dt.tzinfo is None:
+            swl_dt = swl_dt.replace(tzinfo=dt.timezone.utc)
+    except Exception:
+        swl_dt = now
+
+    age_js = (
+        '<div id="age" class="mut"></div><script>(function(){var t=EPOCH*1000;function u(){'
+        'var m=Math.max(0,Math.round((Date.now()-t)/60000)),e=document.getElementById("age"),en=window.LANG==="en";'
+        'if(m>15){e.className="stale";e.textContent=en?"Data "+m+" min old":"Dati vecchi di "+m+" min";}'
+        'else{e.className="mut";e.textContent=en?"Data "+m+" min ago":"Dati di "+m+" min fa";}}'
+        'u();setInterval(u,20000);window.__age=u;})();</script>'
+    ).replace("EPOCH", str(int(swl_dt.timestamp())))
+
+    img_url = (swl.get("image_url") or "").strip()
+    body_txt = (swl.get("body") or "").strip()
+    src_url = (swl.get("source_url") or "").strip()
+
+    if img_url:
+        content_html = (
+            f'<img src="{html.escape(img_url)}" alt="SWL" '
+            f'style="width:100%;height:auto;border-radius:12px;border:1px solid var(--bd)">'
+        )
+    elif body_txt:
+        content_html = f'<pre class="taf">{html.escape(body_txt)}</pre>'
+    else:
+        content_html = (
+            '<div class="s">'
+            + T(
+                "Nessun bollettino SWL configurato o disponibile al momento. Imposta la variabile <b>SWL_URL</b> nel workflow per collegare la fonte.",
+                "No SWL bulletin configured or available right now. Set the <b>SWL_URL</b> variable in the workflow to connect a source.",
+            )
+            + "</div>"
+        )
+
+    src_html = (
+        f'<div class="s tip">{T("Fonte", "Source")}: '
+        f'<a href="{html.escape(src_url)}" target="_blank" rel="noopener">{html.escape(src_url)}</a></div>'
+        if src_url
+        else ""
+    )
+
+    lang_switch_js = """<script>(function(){
+document.querySelectorAll(".lang button").forEach(function(b){
+  b.classList.toggle("on", b.dataset.l === window.LANG);
+  b.onclick = function(){
+    window.LANG = b.dataset.l;
+    document.body.classList.toggle("en", window.LANG === "en");
+    document.documentElement.lang = window.LANG;
+    try{localStorage.setItem("lang", window.LANG)}catch(e){}
+    document.querySelectorAll(".lang button").forEach(function(x){x.classList.toggle("on", x === b)});
+    if(window.__age)window.__age();
+  };
+});
+})();</script>"""
+
+    return f"""<!doctype html><html lang="it"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>{T("SWL · Cruscotto LIRU", "SWL · LIRU Dashboard")}</title><style>{CSS}</style></head><body>
+{LANG_JS}
+<header class="appbar">
+  <div class="ttl"><span class="sweep"></span><div>
+    <h1>SWL</h1>
+    <div class="mut sub">{T("Bollettini basso livello · Aggiornato", "Low-level weather · Updated")} {swl_dt:%H:%M}Z</div>
+  </div></div>
+  <div class="rt">
+    <a class="hb" href="./index.html" style="text-decoration:none">← {T("Radar", "Radar")}</a>
+    {age_js}
+    <div class="lang"><button data-l="it">IT</button><button data-l="en">EN</button></div>
+  </div>
+</header>
+<main>
+  <div class="card">
+    <h2>{T("SWL aggiornate", "Latest SWL")}</h2>
+    {content_html}
+    {src_html}
+  </div>
+  {footer_html()}
+</main>
+{lang_switch_js}</body></html>"""
