@@ -29,12 +29,29 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install requests
+
+      # Le cache volatili (modelli, griglia, tendenze) stanno nella cache di GitHub Actions
+      # e NON nel repository, che altrimenti crescerebbe di decine di MB al mese.
+      - name: Ripristina la cache dei dati
+        uses: actions/cache/restore@v4
+        with:
+          path: cache
+          key: cruscotto-cache-nessuna-corrispondenza-esatta
+          restore-keys: cruscotto-cache-
+
       - run: python nowcast.py
         env:
+          CACHE_DIR: cache
           OPENAIP_API_KEY: ${{ secrets.OPENAIP_API_KEY }}
 
-      # Salva cache e storico nell'archivio. La pagina NON va salvata: viene messa da parte
-      # mentre git lavora e rimessa dopo, per la pubblicazione.
+      - name: Salva la cache dei dati
+        uses: actions/cache/save@v4
+        with:
+          path: cache
+          key: cruscotto-cache-${{ github.run_id }}-${{ github.run_attempt }}
+
+      # Nel repository vanno solo lo storico (ogni mezz'ora) e i file pubblici piccoli (costa, spazi aerei).
+      # La pagina NON va salvata: viene messa da parte mentre git lavora e rimessa dopo.
       - name: Salva lo stato
         continue-on-error: true
         run: |
