@@ -1,4 +1,3 @@
-
 name: aggiorna-cruscotto
 
 on:
@@ -6,28 +5,121 @@ on:
     - cron: "*/5 * * * *"
   workflow_dispatch:
 
+# La pagina viene pubblicata direttamente da questo workflow
+# (Settings -> Pages -> Source: GitHub Actions): cosi' non vale il limite
+# di 10 pubblicazioni all'ora delle pagine pubblicate da un ramo.
 permissions:
   contents: write
+  pages: write
+  id-token: write
+  actions: read
 
 concurrency:
   group: aggiorna
   cancel-in-progress: false
 
 jobs:
-  run:
+  # 1) calcola i dati, salva lo stato e carica la pagina
+  aggiorna:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
       - run: pip install requests
+
+      # Le cache volatili (modelli, griglia, tendenze) stanno nella cache di GitHub Actions
+      # e NON nel repository, che altrimenti crescerebbe di decine di MB al mese.
+      - name: Ripristina la cache dei dati
+        uses: actions/cache/restore@v4
+        with:
+          path: cache
+          key: cruscotto-cache-nessuna-corrispondenza-esatta
+          restore-keys: cruscotto-cache-
+
       - run: python nowcast.py
         env:
+          CACHE_DIR: cache
           OPENAIP_API_KEY: ${{ secrets.OPENAIP_API_KEY }}
-      - name: Salva risultati
+
+      - name: Salva la cache dei dati
+        uses: actions/cache/save@v4
+        with:
+          path: cache
+          key: cruscotto-cache-${{ github.run_id }}-${{ github.run_attempt }}
+
+      # Nel repository vanno solo lo storico (ogni mezz'ora) e i file pubblici piccoli (costa, spazi aerei).
+      # La pagina NON va salvata: viene messa da parte mentre git lavora e rimessa dopo.
+      - name: Salva lo stato
+        continue-on-error: true
         run: |
           git config user.name "cruscotto-bot"
           git config user.email "bot@users.noreply.github.com"
-          git add docs data
-          git diff --cached --quiet || (git commit -m "aggiornamento $(date -u +%H:%MZ)" && git pull --rebase && git push)
+          cp docs/index.html "$RUNNER_TEMP/index.html"
+          git rm -q --cached --ignore-unmatch docs/index.html
+          rm -f docs/index.html
+          git add data docs
+          if ! git diff --cached --quiet; then
+            git commit -q -m "stato $(date -u +%H:%MZ)"
+            git pull --rebase --autostash -X theirs -q || { sleep 2; git pull --rebase --autostash -X theirs -q; }
+            git push -q || { sleep 2; git pull --rebase --autostash -X theirs -q; git push -q; }
+          fi
+          cp "$RUNNER_TEMP/index.html" docs/index.html
+
+      - name: Rimetti la pagina se il salvataggio e' fallito
+        if: always()
+        run: |
+          [ -f docs/index.html ] || cp "$RUNNER_TEMP/index.html" docs/index.html
+
+      # Controllo: la pagina deve esserci davvero prima di essere pubblicata.
+      - name: Controlla la pagina prima di pubblicarla
+        run: |
+          ls -la docs
+          if [ ! -s docs/index.html ]; then
+            echo "ERRORE: docs/index.html manca o e' vuoto" | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
+          {
+            echo "### Pagina pronta"
+            echo "- index.html: $(wc -c < docs/index.html) byte"
+            echo "- file in docs: $(ls docs | wc -l)"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: docs
+
+  # 2) pubblica: parte solo quando il lavoro 1 e' finito e l'archivio e' visibile.
+  #    Se GitHub non lo vede ancora, aspetta e riprova una volta.
+  pubblica:
+    needs: aggiorna
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment_retry.outputs.page_url || steps.deployment.outputs.page_url }}
+    steps:
+      - run: sleep 10
+      - id: deployment
+        continue-on-error: true
+        uses: actions/deploy-pages@v5
+      - name: Attendi e riprova
+        if: steps.deployment.outcome == 'failure'
+        run: sleep 45
+      - id: deployment_retry
+        if: steps.deployment.outcome == 'failure'
+        uses: actions/deploy-pages@v5
+
+      # Diagnosi: chiedo io il sito, dal server di GitHub, e scrivo cosa risponde.
+      - name: Verifica che il sito risponda
+        if: always()
+        run: |
+          URL="${{ steps.deployment_retry.outputs.page_url || steps.deployment.outputs.page_url }}"
+          echo "### Indirizzo del sito: $URL" >> "$GITHUB_STEP_SUMMARY"
+          sleep 25
+          for P in "" "?r=$RANDOM" "index.html"; do
+            CODE=$(curl -s -o /dev/null -w "%{http_code}" "${URL}${P}" || echo ERR)
+            echo "- ${URL}${P} -> HTTP $CODE" | tee -a "$GITHUB_STEP_SUMMARY"
+          done
