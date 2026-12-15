@@ -1901,13 +1901,13 @@ var ca=document.getElementById("ca");if(ca&&!AL.getLayers().length===false){ca.c
 BRR=function(){var z=zones();brFill('<div class="s">'+tr2("Aree di lavoro entro 20 NM da LIRU: caso peggiore tra LIRU e i punti a 25 NM. ","Work areas within 20 NM of LIRU: worst case between LIRU and the 25 NM points. ")+'</div>'
 +briefBlock("cons",D.br.area,"Consolidation training")+'<div class="why">'+(AIRD.length?tr2("Zone vicine (OpenAIP, indicative): ","Nearby zones (OpenAIP, indicative): ")+(z.length?esc(z.join(" · ")):tr2("nessuna entro 25 NM.","none within 25 NM.")):tr2("Zone non disponibili: servono i dati OpenAIP (vedi Info).","Zones not available: OpenAIP data needed (see Info)."))+'</div>')};BRR()}
 else{var nb=document.getElementById("nv-b");if(nb.selectedIndex===0)nb.selectedIndex=1;navGo()}}
-document.querySelectorAll(".tr").forEach(function(b){b.onclick=function(){openBr(b.dataset.k)}});
-document.getElementById("nv-a").onchange=document.getElementById("nv-b").onchange=function(){if(BRK==="nav")navGo()};
+function initBr(){document.querySelectorAll(".tr").forEach(function(b){b.onclick=function(){openBr(b.dataset.k)}});
+var na=document.getElementById("nv-a"),nb2=document.getElementById("nv-b");if(na&&nb2)na.onchange=nb2.onchange=function(){if(BRK==="nav")navGo()};brBtns()}
+if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",initBr);else initBr();
 window.__mount=function(host){if(host){host.appendChild(MC)}else{var h=document.getElementById("t-map");if(MC.parentNode!==h){h.insertBefore(MC,h.firstChild);NAV.clearLayers();map.fitBounds(L.latLng(C).toBounds(190000))}}setTimeout(function(){map.invalidateSize()},60)};
 window.__brShow=function(){if(BRK){document.getElementById("brief-host").appendChild(MC);setTimeout(function(){map.invalidateSize()},60)}};
 window.__brLang=function(){brBtns();if(BRR)BRR()};
 window.__br={risk:vfrRisk,open:openBr};
-brBtns();
 var LAY={geocolour:"mtg_fd:rgb_geocolour",ir:"mtg_fd:ir105_hrfi"},fr=[],rad=[],sat=[],ix=0,tm=null,run=true,nr=0,FG=[];
 function legend(){$("lg").innerHTML=[tr2("pioggia debole","light rain"),tr2("pioggia/neve","rain/snow"),tr2("rovesci","showers"),tr2("temporale","thunderstorm")].map(function(t,i){return '<span class="lgd" style="background:'+SC[i]+'">'+t+'</span>'}).join(" ")}legend();
 function arrow(g,lat,lon,m,v){var d=Math.min(v/2,26)*1852,a=m*Math.PI/180,la=lat+d*Math.cos(a)/111320,lo=lon+d*Math.sin(a)/(111320*Math.cos(lat*Math.PI/180));
