@@ -24,7 +24,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v6
       - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
@@ -33,7 +33,7 @@ jobs:
       # Le cache volatili (modelli, griglia, tendenze) stanno nella cache di GitHub Actions
       # e NON nel repository, che altrimenti crescerebbe di decine di MB al mese.
       - name: Ripristina la cache dei dati
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@v6
         with:
           path: cache
           key: cruscotto-cache-nessuna-corrispondenza-esatta
@@ -45,7 +45,7 @@ jobs:
           OPENAIP_API_KEY: ${{ secrets.OPENAIP_API_KEY }}
 
       - name: Salva la cache dei dati
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@v6
         with:
           path: cache
           key: cruscotto-cache-${{ github.run_id }}-${{ github.run_attempt }}
@@ -68,6 +68,7 @@ jobs:
           fi
           cp "$RUNNER_TEMP/index.html" docs/index.html
 
+      # Controllo: se il salvataggio e' fallito o ha ripulito docs/index.html, lo rimette prima del controllo.
       - name: Rimetti la pagina se il salvataggio e' fallito
         if: always()
         run: |
