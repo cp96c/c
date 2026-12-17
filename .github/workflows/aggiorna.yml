@@ -24,7 +24,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v5
       - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
@@ -33,7 +33,7 @@ jobs:
       # Le cache volatili (modelli, griglia, tendenze) stanno nella cache di GitHub Actions
       # e NON nel repository, che altrimenti crescerebbe di decine di MB al mese.
       - name: Ripristina la cache dei dati
-        uses: actions/cache/restore@v6
+        uses: actions/cache/restore@v4
         with:
           path: cache
           key: cruscotto-cache-nessuna-corrispondenza-esatta
@@ -45,7 +45,7 @@ jobs:
           OPENAIP_API_KEY: ${{ secrets.OPENAIP_API_KEY }}
 
       - name: Salva la cache dei dati
-        uses: actions/cache/save@v6
+        uses: actions/cache/save@v4
         with:
           path: cache
           key: cruscotto-cache-${{ github.run_id }}-${{ github.run_attempt }}
@@ -57,7 +57,7 @@ jobs:
         run: |
           git config user.name "cruscotto-bot"
           git config user.email "bot@users.noreply.github.com"
-          [ ! -f docs/index.html ] || cp docs/index.html "$RUNNER_TEMP/index.html"
+          cp docs/index.html "$RUNNER_TEMP/index.html"
           git rm -q --cached --ignore-unmatch docs/index.html
           rm -f docs/index.html
           git add data docs
@@ -66,13 +66,12 @@ jobs:
             git pull --rebase --autostash -X theirs -q || { sleep 2; git pull --rebase --autostash -X theirs -q; }
             git push -q || { sleep 2; git pull --rebase --autostash -X theirs -q; git push -q; }
           fi
-          [ ! -f "$RUNNER_TEMP/index.html" ] || cp "$RUNNER_TEMP/index.html" docs/index.html
+          cp "$RUNNER_TEMP/index.html" docs/index.html
 
-      # Controllo: se il salvataggio e' fallito o ha ripulito docs/index.html, lo rimette prima del controllo.
       - name: Rimetti la pagina se il salvataggio e' fallito
         if: always()
         run: |
-          [ -f docs/index.html ] || [ ! -f "$RUNNER_TEMP/index.html" ] || cp "$RUNNER_TEMP/index.html" docs/index.html
+          [ -f docs/index.html ] || cp "$RUNNER_TEMP/index.html" docs/index.html
 
       # Controllo: la pagina deve esserci davvero prima di essere pubblicata.
       - name: Controlla la pagina prima di pubblicarla
