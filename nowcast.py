@@ -2234,6 +2234,68 @@ pre,.taf,.metar,code{background:linear-gradient(135deg,rgba(255,255,255,.12),rgb
 select option{background:#2a0c10;color:#fff}
 a{color:#ffd9d5}
 """
+CSS += r"""
+/* ===== Stile v10: bianco e rosso, contorno nero, vetro + effetti meteo ===== */
+:root{color-scheme:light;--rgb:226,38,48;--ac:#e0242c;--ac2:#b3121b;--acd:#8f0f18;--fg:#16090b;--mut:#6d4b4f;--b0:#fff2f0;--b1:#ffe0dd;--ink:#15090b}
+:root[data-pal="corallo"]{--rgb:255,112,96;--ac:#f2584a;--ac2:#c93a2d;--acd:#9a2a20;--b0:#fff4f1;--b1:#ffe3dc}
+:root[data-pal="rosso"]{--rgb:200,30,40;--ac:#c81e28;--ac2:#9b121a;--acd:#6e0b11}
+:root[data-pal="arancio"]{--rgb:255,140,40;--ac:#f07a14;--ac2:#b85808;--acd:#8a3f05;--b0:#fff6ec;--b1:#ffe6cc}
+:root[data-pal="verde"]{--rgb:40,170,120;--ac:#1fa571;--ac2:#127a50;--acd:#0b5638;--b0:#f0fff8;--b1:#d6f5e8}
+:root[data-pal="blu"]{--rgb:60,130,240;--ac:#2f7cf0;--ac2:#1b55b5;--acd:#123a80;--b0:#f1f6ff;--b1:#d9e7ff}
+html{background:#fff2f0}
+body{color:var(--fg);background:radial-gradient(760px 520px at 0% 0%,#fff,transparent 62%),radial-gradient(900px 640px at 100% 8%,rgba(var(--rgb),.38),transparent 62%),radial-gradient(900px 640px at 30% 105%,rgba(var(--rgb),.24),transparent 62%),linear-gradient(180deg,var(--b0),var(--b1)) fixed}
+.s,.card .s{color:var(--mut)}
+.appbar{background:linear-gradient(105deg,var(--ac) 0%,var(--acd) 100%);color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.55),0 2px 0 var(--ink),0 14px 28px -16px rgba(var(--rgb),.7);-webkit-backdrop-filter:none;backdrop-filter:none}
+.ttl h1{color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.35)}.appbar .sub,.appbar .mut{color:#ffe6e3}
+.appbar .rf,.appbar .lang,.appbar #age{background:rgba(255,255,255,.2);color:#fff;box-shadow:inset 0 0 0 1px rgba(255,255,255,.5)}
+.appbar .lang button{color:#fff;background:none}.appbar .lang button.on{background:#fff;color:var(--acd)}
+.card,.mapcard{position:relative;isolation:isolate;color:var(--fg);background:linear-gradient(120deg,rgba(255,255,255,.92),rgba(255,255,255,.62) 55%,rgba(var(--rgb),.16));-webkit-backdrop-filter:blur(18px) saturate(1.5);backdrop-filter:blur(18px) saturate(1.5);box-shadow:inset 0 0 0 1.5px var(--ink),inset 0 2px 0 rgba(255,255,255,.9),0 18px 34px -22px rgba(var(--rgb),.6)}
+.card h2,h2{color:var(--ac2);text-shadow:none}
+#aptop{background:linear-gradient(120deg,var(--ac),var(--acd));box-shadow:inset 0 0 0 1.5px var(--ink),inset 0 2px 0 rgba(255,255,255,.55),0 20px 36px -22px rgba(var(--rgb),.8)}
+#aptop .s{color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.35)}
+.banner,.banner.b0,.banner.b1,.banner.b2,.banner.b3{background:linear-gradient(120deg,rgba(255,255,255,.95),rgba(255,255,255,.65));box-shadow:inset 0 0 0 1.5px var(--ink),inset 6px 0 0 var(--acc);color:var(--fg)}
+.tile,.tr{color:var(--fg);box-shadow:inset 0 0 0 1.5px var(--ink),inset 0 2px 0 rgba(255,255,255,.8),0 12px 22px -16px rgba(var(--rgb),.6)!important}
+.tile.c0,.tr.c0{background:linear-gradient(150deg,#ffffff,#c4eed0)!important}
+.tile.c1,.tr.c1{background:linear-gradient(150deg,#ffffff,#fff0a0)!important}
+.tile.c2,.tr.c2{background:linear-gradient(150deg,#ffffff,#ffd093)!important}
+.tile.c3,.tr.c3{background:linear-gradient(150deg,#ffffff,#ff9c96)!important}
+.tile.cn,.tr.cn{background:linear-gradient(150deg,#ffffff,#ece3e3)!important}
+.tile .tt{color:#5a3f43}.tile .tc{color:#3b2a2d}.tile .tv b{color:var(--ink)}
+.lvl i{background:rgba(0,0,0,.14)}
+.tabbar{background:linear-gradient(180deg,rgba(255,255,255,.96),rgba(255,235,232,.9));-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);box-shadow:0 -2px 0 var(--ink),0 -14px 28px -18px rgba(var(--rgb),.6)}
+.tabbar button{color:#5a3f43}.tabbar button.on{background:linear-gradient(180deg,rgba(255,255,255,.55) 0%,rgba(255,255,255,.05) 49%,rgba(0,0,0,.08) 50%,rgba(0,0,0,.0) 100%),linear-gradient(180deg,var(--ac),var(--acd));color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.4);box-shadow:inset 0 0 0 1.5px var(--ink)}
+.btn,.hb,.chip,select,.ct-c,.rf,.optd>summary{background:linear-gradient(180deg,#fff 0%,#fff 48%,#ffe6e3 50%,#ffd0cb 100%);color:var(--ink);text-shadow:none;box-shadow:inset 0 0 0 1.5px var(--ink)}
+.hb.on,.stp i{background:linear-gradient(180deg,#ff8d85,var(--ac) 50%,var(--acd));color:#fff}
+.tr.sel{box-shadow:0 0 0 3px var(--ac),inset 0 0 0 1.5px var(--ink)!important}
+.cons-box,.ptd,.cons-top{background:linear-gradient(135deg,rgba(255,255,255,.85),rgba(255,255,255,.45));box-shadow:inset 0 0 0 1.5px var(--ink)}
+pre,.taf,.metar,code{color:var(--ink);background:linear-gradient(135deg,rgba(255,255,255,.9),rgba(255,235,232,.7));box-shadow:inset 0 0 0 1.5px rgba(0,0,0,.7)}
+.sheet-card{background:linear-gradient(135deg,rgba(255,255,255,.97),rgba(255,224,221,.95));color:var(--fg);box-shadow:inset 0 0 0 1.5px var(--ink),0 -20px 50px -20px rgba(0,0,0,.5)}
+.bl,.bl:nth-child(odd){background:none;box-shadow:0 1px 0 rgba(0,0,0,.18)}
+select option{background:#fff;color:#16090b}a{color:var(--ac2)}
+.pal button{color:var(--ink);background:linear-gradient(180deg,#fff,#ffe0dc);box-shadow:inset 0 0 0 1.5px var(--ink)}
+.cb-leg,.hint{color:var(--mut)}
+/* effetti meteo sul riflesso delle schede */
+.card::before,.card::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:-1}
+body[data-wx="sun"] .card::after{background:radial-gradient(circle at 0% 0%,rgba(255,247,200,.98) 0,rgba(255,226,130,.55) 13%,transparent 40%),linear-gradient(115deg,transparent 30%,rgba(255,255,255,.65) 38%,transparent 47%)}
+body[data-wx="sun"] .card::before{background:linear-gradient(100deg,transparent 42%,rgba(255,255,255,.7) 50%,transparent 58%);background-size:260% 100%;animation:sunsweep 9s ease-in-out infinite}
+@keyframes sunsweep{0%{background-position:130% 0}60%,100%{background-position:-60% 0}}
+body[data-wx="cloud"] .card::after{background:linear-gradient(120deg,rgba(255,255,255,.55),transparent 45%)}
+body[data-wx="rain"] .card::after{background:
+radial-gradient(circle at 12% 24%,#fff 0 1.4px,rgba(255,255,255,.55) 2px 3.2px,rgba(var(--rgb),.22) 4px 5.2px,transparent 6px),
+radial-gradient(circle at 70% 62%,#fff 0 1.8px,rgba(255,255,255,.55) 2.6px 4.2px,rgba(var(--rgb),.22) 5.2px 6.6px,transparent 7.6px),
+radial-gradient(circle at 40% 82%,#fff 0 1px,rgba(255,255,255,.55) 1.6px 2.6px,rgba(var(--rgb),.22) 3.2px 4.2px,transparent 5px),
+radial-gradient(ellipse 5px 8px at 88% 18%,rgba(255,255,255,.9) 0 25%,rgba(255,255,255,.35) 45%,rgba(var(--rgb),.2) 70%,transparent 74%);
+background-size:150px 110px,230px 170px,110px 90px,190px 140px;background-repeat:repeat}
+body[data-wx="rain"] .card::before{background:repeating-linear-gradient(104deg,transparent 0 22px,rgba(255,255,255,.34) 23px 24px,transparent 25px 46px);background-size:100% 200%;animation:rainfall 7s linear infinite}
+@keyframes rainfall{from{background-position:0 0}to{background-position:-46px 120px}}
+body[data-wx="ts"] .card::after{background:linear-gradient(120deg,rgba(255,255,255,.55),transparent 45%)}
+body[data-wx="ts"] #aptop::after,body[data-wx="ts"] #aptiles::after{background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20120%20200%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22g%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%220%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%23fff%22%2F%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%23ffd23a%22%2F%3E%3C%2FlinearGradient%3E%3C%2Fdefs%3E%3Cpath%20d%3D%22M72%200%2030%2092h30L40%20200%20100%2078H68z%22%20fill%3D%22url%28%23g%29%22%20stroke%3D%22%23fff%22%20stroke-width%3D%223%22%20stroke-linejoin%3D%22round%22%2F%3E%3C%2Fsvg%3E") no-repeat right 14px top -4px/46px auto,linear-gradient(120deg,rgba(255,255,255,.55),transparent 45%);filter:drop-shadow(0 0 10px rgba(255,220,80,.95))}
+body[data-wx="ts"] .card::before{background:rgba(255,255,255,.85);opacity:0;animation:flash 8s linear infinite}
+@keyframes flash{0%,90%,94%,100%{opacity:0}91%{opacity:.85}92%{opacity:.1}93%{opacity:.7}}
+#aptop::after,#aptop::before{opacity:1}
+@media (prefers-reduced-motion:reduce){.card::before{animation:none!important}}
+.mapcard::before,.mapcard::after{display:none!important}
+"""
 MAP_HTML = """<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <div class="card mapcard">
 <div class="viewbar"><label for="ap"><span class="it">Vista</span><span class="en">View</span></label><select id="ap"><option value="" data-it="LIRU · 50 NM" data-en="LIRU · 50 NM">LIRU · 50 NM</option><option value="IT" data-it="Italia intera" data-en="Whole Italy">Italia intera</option>__APOPT__</select></div>
@@ -3218,6 +3280,9 @@ def render(points, metars, now, missing=(), sat=None, grid=None, apdata=None, da
     liru_ph = (T(f'<b>{center["ph"]}</b> entro le {center["ph_time"]}', f'<b>{center["ph"]}</b> by {center["ph_time"]}')
                if center["ph"] else T("nessun fenomeno", "no phenomena"))
     h0 = center["hrs"][0] if center["hrs"] else None
+    _ph = center["ph"] or ""
+    wx = ("ts" if "TS" in _ph else "rain" if any(x in _ph for x in ("RA", "SH", "DZ")) else
+          "cloud" if h0 and (h0.get("cl") or 0) >= 70 else "sun")
     cag = center["hrs"][center["ph_i"]].get("ag") if center["ph"] and center["hrs"] else None
     if cag:
         liru_ph += T(f" · {cag[0]}/{cag[1]} modelli", f" · {cag[0]}/{cag[1]} models")
@@ -3324,9 +3389,9 @@ def render(points, metars, now, missing=(), sat=None, grid=None, apdata=None, da
     nav = "".join(f'<button data-t="{k}"{on if k == "map" else ""}><span class="ic">{ic}</span>{T(a, b)}</button>' for k, ic, a, b in tabs)
     return f"""<!doctype html><html lang="it"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Cruscotto LIRU</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet"><style>{CSS}</style></head><body>
+<title>Cruscotto LIRU</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet"><style>{CSS}</style></head><body data-wx="{wx}">
 {LANG_JS}
-<header class="appbar"><div class="ttl"><span class="sweep"></span><div><h1>Cruscotto LIRU</h1><div class="mut sub">50 NM · {MODEL} · {now:%H:%M}Z · v7.0</div></div></div>
+<header class="appbar"><div class="ttl"><span class="sweep"></span><div><h1>Cruscotto LIRU</h1><div class="mut sub">50 NM · {MODEL} · {now:%H:%M}Z · v8.0</div></div></div>
 <div class="rt">{age_js}<button id="rf" class="rf" aria-label="Aggiorna / Refresh" title="Aggiorna / Refresh">⟳</button><div class="lang"><button data-l="it">IT</button><button data-l="en">EN</button></div></div></header>
 {banner_html(points, now)}
 <main>
