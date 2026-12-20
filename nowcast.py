@@ -2548,8 +2548,8 @@ function drawCircuit(){circuit(343,1,"#ffd54f",0,"RWY 34 · LH");circuit(163,-1,
 L.marker([C[0]-.012,C[1]-.025],{interactive:false,icon:L.divIcon({className:"",iconSize:[0,0],html:'<div class="cl">'+tr2("Circuito indicativo ~1000 ft AGL, non carta ufficiale","Indicative circuit ~1000 ft AGL, not an official chart")+'</div>'})}).addTo(NAV)}
 var PN={};(D.cpt||[]).forEach(function(q){PN[q.id]=q.n});function pname(k){return PN[k]||k}
 var CSEL=null,CSD=null,CT=document.createElement("div"),PTL=L.layerGroup();CT.className="card cons-top";CT.hidden=true;
-function ptLvl(sd,id){var a=(sd.cons&&sd.cons.s[id])||[];return a.reduce(function(m,x){return Math.max(m,x.l)},0)}
-function ptScore(sd,id){var a=(sd.cons&&sd.cons.s[id])||[],w=[0,1,3];return a.reduce(function(m,x){return m+w[x.l]},0)}
+function ptLvl(sd,id){var a=(sd.cons&&sd.cons.s[id])||[];if(TSEL)a=a.slice(0,1);return a.reduce(function(m,x){return Math.max(m,x.l)},0)}
+function ptScore(sd,id){var a=(sd.cons&&sd.cons.s[id])||[],w=[0,1,3];if(TSEL)a=a.slice(0,1);return a.reduce(function(m,x){return m+w[x.l]},0)}
 function ptRank(sd){return (D.cpt||[]).map(function(p,i){return {p:p,sc:ptScore(sd,p.id),mx:ptLvl(sd,p.id),i:i}}).sort(function(a,b){return a.sc-b.sc||a.mx-b.mx||a.p.d-b.p.d})}
 function consTop(sd){if(!sd||!sd.cons||!(D.cpt||[]).length){CT.hidden=true;return}CSD=sd;var CLq=[0,1,3],rk=ptRank(sd),best=rk[0],N=sd.cons.t.length;if(CSEL==null)CSEL=best.p.id;
 var arr=sd.cons.s[best.p.id]||[],names={};arr.forEach(function(x){(x.th||[]).forEach(function(t){names[t[1][1].replace(/[\\d.]+/g,"")]=tr2(t[1][0],t[1][1])})});var nl=Object.keys(names).map(function(q){return names[q]});
@@ -2580,11 +2580,11 @@ function vfrRow(kind,hs,t0,n){var out=[];for(var j=t0;j<t0+n;j++){var m=worstOf(
 out.push({l:r.lvl==null?0:r.lvl,s:th.length?th[0][1]:["OK","OK"],w:th.length?th[0][2]:["rischio basso","low risk"],th:th})}return out}
 function vfrBox(kind,defs,hs,key,title){var t=hs[0].time,st=t.indexOf(key);if(st<0)return "";var n=Math.min(6,t.length-st),DC={t:t.slice(st,st+n),s:{},cl:[0,1,2,3]},ks=[];
 defs.forEach(function(d){PN[d[0]]=d[1];ks.push(d[0]);DC.s[d[0]]=vfrRow(kind,d[2].map(function(i){return hs[i]}),st,n)});return consBlock(DC,ks,{title:title,vfr:true,sub:tr2("rischio VFR","VFR risk")})}
-function fhr(sd,id){var a=(sd.cons&&sd.cons.s[id])||[],i=-1;a.forEach(function(x,j){if(i<0&&x.l>=1)i=j});if(i<0||!sd.cons.t[i])return "";return i===0?tr2(" · adesso"," · now"):tr2(" · dalle "," · from ")+sd.cons.t[i].slice(11,16)+"Z"}
+function fhr(sd,id){var a=(sd.cons&&sd.cons.s[id])||[],i=-1;a.forEach(function(x,j){if(i<0&&x.l>=1)i=j});if(i<0||!sd.cons.t[i])return "";if(TSEL){return i===0?"":tr2(" · poi peggiora dalle "," · then worsens from ")+sd.cons.t[i].slice(11,16)+"Z"}return i===0?tr2(" · adesso"," · now"):tr2(" · dalle "," · from ")+sd.cons.t[i].slice(11,16)+"Z"}
 function ptCards(sd){var rk=ptRank(sd),LVt=[tr2("attività possibile","activity possible"),tr2("limitata","limited"),tr2("non possibile","not possible")],ord=rk.slice();
 var h='<div class="s">'+tr2("Briefing per ogni punto di lavoro. Tocca un punto nel riquadro in alto per aprirlo.","Briefing for each work point. Tap a point in the box above to open it.")+'</div>';
 ord.forEach(function(r,n){var id=r.p.id,open=CSEL===id;h+='<details class="ptd c'+[0,1,3][r.mx]+'"'+(open?" open":"")+' data-id="'+id+'"><summary><b>'+(n===0?"★ ":"")+esc(r.p.n)+'</b><span>'+r.p.d+" NM "+r.p.b+" · "+LVt[r.mx]+fhr(sd,id)+'</span></summary>'
-+briefBlock("cons",sd.pm[id],esc(r.p.n),{nowhy:1,cls:[0,1,3][r.mx],pill:tr2("Prossime ore: ","Next hours: ")+LVt[r.mx]})+consBlock(sd.cons,[id],{title:r.p.n,sub:tr2("blocco 2000–4000 ft","block 2000–4000 ft")})+'</details>'});return h}
++briefBlock("cons",sd.pm[id],esc(r.p.n),{nowhy:1,cls:[0,1,3][r.mx],pill:(TSEL?tr2("All'orario scelto: ","At the chosen time: "):tr2("Prossime ore: ","Next hours: "))+LVt[r.mx]})+consBlock(sd.cons,[id],{title:r.p.n,sub:tr2("blocco 2000–4000 ft","block 2000–4000 ft")})+'</details>'});return h}
 function gotoSlot(){if(!TSEL||!fr.length||typeof FT==="undefined")return;var j=FT.indexOf(TSEL);if(j>=0&&nr+j<fr.length)ix=nr+j}
 function openBr(k){openBr0(k);gotoSlot();if(fr.length)show(ix)}
 function openBr0(k){if(k!=="nav"&&APM){$("ap").value="";$("ap").onchange()}BRK=k;CONS=(k==="cons");TG=(k==="tg");TGD=null;TWD={};CONSD=null;CWD={};CSEL=null;CT.hidden=true;MC.classList.toggle("big",k==="tg");fillTimes();document.getElementById("nav-sel").hidden=k!=="nav";document.getElementById("brief-host").appendChild(MC);if(k==="cons")MC.parentNode.insertBefore(CT,MC);NAV.clearLayers();brBtns();
@@ -3293,7 +3293,7 @@ def render(points, metars, now, missing=(), sat=None, grid=None, apdata=None, da
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Cruscotto LIRU</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet"><style>{CSS}</style></head><body>
 {LANG_JS}
-<header class="appbar"><div class="ttl"><span class="sweep"></span><div><h1>Cruscotto LIRU</h1><div class="mut sub">50 NM · {MODEL} · {now:%H:%M}Z · v6.1</div></div></div>
+<header class="appbar"><div class="ttl"><span class="sweep"></span><div><h1>Cruscotto LIRU</h1><div class="mut sub">50 NM · {MODEL} · {now:%H:%M}Z · v6.2</div></div></div>
 <div class="rt">{age_js}<button id="rf" class="rf" aria-label="Aggiorna / Refresh" title="Aggiorna / Refresh">⟳</button><div class="lang"><button data-l="it">IT</button><button data-l="en">EN</button></div></div></header>
 {banner_html(points, now)}
 <main>
