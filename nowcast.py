@@ -2388,6 +2388,25 @@ CSS += r"""
 .chip:not(.on),.hb:not(.on),select,.optd>summary,.rf{background:#fff!important}
 .card pre,.card code,.mono,.cons-box,.ptd{background:#fff!important;border:1px solid rgba(179,18,27,.22)}
 """
+CSS += r"""
+/* v10h: nessun rosa: sfondo bianco puro */
+html,body{background:#fff!important}
+.limits,.foot .limits{background:#fff!important}
+.card:not(#aptop)::before,.card:not(#aptop)::after,.mapcard::before,.mapcard::after{display:none!important}
+"""
+CSS += r"""
+.btn:not(.on):not(.sel),.chip:not(.on),.hb:not(.on),.rf,.optd>summary,select{background:#fff!important;background-image:none!important}
+.tabbar{background:#fff!important;box-shadow:0 -2px 0 0 var(--ink),0 -10px 24px -16px rgba(0,0,0,.35)!important}
+.card:not(#aptop),.mapcard{box-shadow:0 8px 22px -16px rgba(0,0,0,.45)!important}
+"""
+CSS += r"""
+.pal button{background:#fff!important;background-image:none!important}
+.banner{background:#fff!important;background-image:none!important;box-shadow:inset 6px 0 0 var(--acc),0 8px 22px -16px rgba(0,0,0,.45)!important}
+"""
+CSS += r"""
+.card:not(#aptop),.mapcard{border:1px solid #d6d6d6!important}
+.card pre,.card code,.mono,.cons-box,.ptd{border-color:#d6d6d6!important}
+"""
 MAP_HTML = """<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <div class="card mapcard">
 <div class="viewbar"><label for="ap"><span class="it">Vista</span><span class="en">View</span></label><select id="ap"><option value="" data-it="LIRU · 50 NM" data-en="LIRU · 50 NM">LIRU · 50 NM</option><option value="IT" data-it="Italia intera" data-en="Whole Italy">Italia intera</option>__APOPT__</select></div>
@@ -3483,7 +3502,7 @@ def render(points, metars, now, missing=(), sat=None, grid=None, apdata=None, da
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Cruscotto LIRU</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet"><style>{CSS}</style></head><body data-wx="{wx}">
 {LANG_JS}
-<header class="appbar"><div class="ttl"><span class="sweep"></span><div><h1>Cruscotto LIRU</h1><div class="mut sub">50 NM · {MODEL} · {now:%H:%M}Z · v8.5</div></div></div>
+<header class="appbar"><div class="ttl"><span class="sweep"></span><div><h1>Cruscotto LIRU</h1><div class="mut sub">50 NM · {MODEL} · {now:%H:%M}Z · v8.7</div></div></div>
 <div class="rt">{age_js}<button id="rf" class="rf" aria-label="Aggiorna / Refresh" title="Aggiorna / Refresh">⟳</button><div class="lang"><button data-l="it">IT</button><button data-l="en">EN</button></div></div></header>
 {banner_html(points, now)}
 <main>
