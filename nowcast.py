@@ -2140,6 +2140,72 @@ select option{background:var(--b1);color:#fff}
 .pal i{width:16px;height:16px;border-radius:50%;display:inline-block;box-shadow:0 0 0 2px rgba(255,255,255,.5)}
 .nt{margin:6px 0}.nt summary{cursor:pointer;font-size:13px;list-style:none}.nt summary b{font-family:"IBM Plex Mono",monospace}.nt pre{white-space:pre-wrap;font-size:11.5px;margin:6px 0 0}
 """
+CSS += r"""
+/* ===== Restyling v8: moderno, piatto, desktop a schermo intero ===== */
+:root{--r:18px;--line:rgba(255,255,255,.07);--surf:rgba(255,255,255,.045)}
+body{font-family:Inter,"Barlow",system-ui,-apple-system,"Segoe UI",sans-serif;font-feature-settings:"tnum" 1,"cv11" 1;letter-spacing:-.005em;
+background:radial-gradient(900px 520px at 50% -12%,rgba(var(--rgb),.24),transparent 70%),var(--b0) fixed}
+.appbar{background:rgba(10,8,9,.72);-webkit-backdrop-filter:blur(20px) saturate(1.4);backdrop-filter:blur(20px) saturate(1.4);box-shadow:0 1px 0 var(--line);border-radius:0}
+.ttl h1{font-family:Inter,sans-serif;font-size:16px;font-weight:700;letter-spacing:.02em;text-transform:none}
+.appbar .sub,.appbar .mut{font-size:11px;color:var(--mut)}
+.sweep{filter:none;opacity:.9}
+.card,.mapcard{background:var(--surf);border-radius:var(--r);box-shadow:inset 0 0 0 1px var(--line);-webkit-backdrop-filter:none;backdrop-filter:none;padding:16px}
+.mapcard{padding:12px}
+.card h2,h2{font-family:Inter,sans-serif;font-size:11.5px;font-weight:700;letter-spacing:.14em;color:var(--ac2);text-shadow:none;margin:0 0 12px}
+.card h2::before,h2::before{display:none}
+.s,.card .s{color:var(--mut)}
+.banner{background:var(--surf);box-shadow:inset 0 0 0 1px var(--line),inset 4px 0 0 var(--acc);border-radius:var(--r);font-weight:600}
+#aptop{background:linear-gradient(135deg,rgba(var(--rgb),.20),rgba(var(--rgb),.03) 70%);box-shadow:inset 0 0 0 1px rgba(var(--rgb),.22);padding:18px 20px}
+#aptop .s{font-size:18px;font-weight:600;letter-spacing:-.01em;line-height:1.4;color:#fff}#aptop .s b{font-size:20px}
+.tile,.tr{border-radius:16px!important;box-shadow:inset 0 0 0 1px rgba(255,255,255,.07)!important;background:rgba(255,255,255,.05)}
+.tile::before,.tr::before,.tile::after,.tr::after{display:none!important}
+.tile.c0,.tr.c0{background:linear-gradient(160deg,rgba(52,199,89,.20),rgba(52,199,89,.06))!important}
+.tile.c1,.tr.c1{background:linear-gradient(160deg,rgba(255,214,10,.20),rgba(255,214,10,.06))!important}
+.tile.c2,.tr.c2{background:linear-gradient(160deg,rgba(255,149,0,.24),rgba(255,149,0,.07))!important}
+.tile.c3,.tr.c3{background:linear-gradient(160deg,rgba(255,69,58,.30),rgba(255,69,58,.09))!important}
+.tile.cn,.tr.cn{background:rgba(255,255,255,.05)!important}
+.tile .tv b{font-family:Inter,sans-serif;font-weight:700;letter-spacing:-.03em;font-size:26px}
+.tile .tt{color:var(--mut);opacity:1;font-weight:600}
+.tile .tc{color:#d9cfcf}
+.tile .tt{align-items:flex-start;flex-wrap:nowrap;overflow:visible}.tile .tl{white-space:normal!important;overflow:visible!important;text-overflow:clip!important;line-height:1.15;min-width:0;word-break:break-word}.tile .ti{flex:none}
+.tr.sel{box-shadow:0 0 0 2px var(--ac)!important}
+.lvl i{height:3px;border-radius:2px}
+.tabbar{background:rgba(10,8,9,.78);-webkit-backdrop-filter:blur(22px) saturate(1.4);backdrop-filter:blur(22px) saturate(1.4);box-shadow:0 -1px 0 var(--line)}
+.tabbar button{color:var(--mut);font-weight:600}
+.tabbar button.on{background:rgba(var(--rgb),.18);color:#fff;box-shadow:inset 0 0 0 1px rgba(var(--rgb),.35)}
+.tabbar button .ic{filter:none}
+.btn,.hb,.chip,select,.ct-c,.rf,.optd>summary{background:rgba(255,255,255,.07);box-shadow:inset 0 0 0 1px rgba(255,255,255,.09);color:#fff;font-family:inherit}
+.hb.on,.stp i{background:var(--ac);color:#150708}
+.cons-box,.ptd,.cons-top{background:var(--surf);box-shadow:inset 0 0 0 1px var(--line)}
+pre,.taf,.metar,code{background:rgba(255,255,255,.05);box-shadow:inset 0 0 0 1px var(--line)}
+.bl,.bl:nth-child(odd){background:none;box-shadow:0 1px 0 var(--line)}
+.pill,.cb-c{font-weight:700}
+select option{background:#18100f}
+#map{border-radius:12px}
+/* desktop a schermo intero */
+@media (min-width:1000px){
+body{max-width:none;padding:0 28px 28px}
+.appbar{margin:0 -28px;padding:10px 28px}
+main{padding:14px 0 0;max-width:none}
+.banner{margin:0 0 14px}
+.tabbar{position:fixed;top:8px;bottom:auto;left:50%;right:auto;transform:translateX(-50%);width:auto;max-width:none;border-radius:999px;padding:4px;gap:2px;box-shadow:inset 0 0 0 1px var(--line);z-index:60}
+.tabbar button{flex-direction:row;gap:8px;padding:8px 18px;font-size:13px;border-radius:999px;max-width:none;white-space:nowrap}.tabbar button .ic{font-size:16px}
+#t-map.on{display:grid;grid-template-columns:minmax(380px,32%) 1fr;gap:16px;align-items:start}
+#t-map>*{grid-column:1/-1;margin:0}
+#t-map>#aptop,#t-map>#aptiles,#t-map>#notam-card{grid-column:1}
+#t-map>.mapcard{grid-column:2;grid-row:1 / span 4}
+#t-map>.mapcard #map{aspect-ratio:auto;height:calc(100vh - 230px);min-height:520px;max-height:none}
+#t-map .tiles{grid-template-columns:repeat(3,1fr)!important}
+#t-map>.hint{grid-column:1/-1;margin-top:6px}
+#t-brief.on,#t-wx.on,#t-info.on{max-width:1200px;margin:0 auto}
+#t-brief.on{display:grid;grid-template-columns:minmax(380px,36%) 1fr;gap:16px;align-items:start}
+#t-brief>*{grid-column:1/-1}
+#t-brief>.card[data-info="brief"]{grid-column:1;grid-row:1 / span 3}
+#t-brief>#brief-txt,#t-brief>#brief-host{grid-column:2}
+#t-brief #map{aspect-ratio:auto;height:60vh;min-height:420px}
+}
+@media (min-width:1500px){#t-map.on{grid-template-columns:minmax(420px,30%) 1fr}}
+"""
 MAP_HTML = """<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <div class="card mapcard">
 <div class="viewbar"><label for="ap"><span class="it">Vista</span><span class="en">View</span></label><select id="ap"><option value="" data-it="LIRU · 50 NM" data-en="LIRU · 50 NM">LIRU · 50 NM</option><option value="IT" data-it="Italia intera" data-en="Whole Italy">Italia intera</option>__APOPT__</select></div>
@@ -3224,9 +3290,9 @@ def render(points, metars, now, missing=(), sat=None, grid=None, apdata=None, da
     nav = "".join(f'<button data-t="{k}"{on if k == "map" else ""}><span class="ic">{ic}</span>{T(a, b)}</button>' for k, ic, a, b in tabs)
     return f"""<!doctype html><html lang="it"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Cruscotto LIRU</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet"><style>{CSS}</style></head><body>
+<title>Cruscotto LIRU</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet"><style>{CSS}</style></head><body>
 {LANG_JS}
-<header class="appbar"><div class="ttl"><span class="sweep"></span><div><h1>Cruscotto LIRU</h1><div class="mut sub">50 NM · {MODEL} · {now:%H:%M}Z · v5.1</div></div></div>
+<header class="appbar"><div class="ttl"><span class="sweep"></span><div><h1>Cruscotto LIRU</h1><div class="mut sub">50 NM · {MODEL} · {now:%H:%M}Z · v6.0</div></div></div>
 <div class="rt">{age_js}<button id="rf" class="rf" aria-label="Aggiorna / Refresh" title="Aggiorna / Refresh">⟳</button><div class="lang"><button data-l="it">IT</button><button data-l="en">EN</button></div></div></header>
 {banner_html(points, now)}
 <main>
