@@ -366,6 +366,49 @@ def _rdp(pts, eps):
 
 
 def fetch_airspace():
+    """Prima l'API OpenAIP; se e' bloccata (Cloudflare) usa il file airspace_src.json/.geojson messo nel repository."""
+    try:
+        return _airspace_api()
+    except Exception as e:  # noqa: BLE001
+        print("OpenAIP API non disponibile:", str(e)[:120])
+        out = _airspace_file()
+        if out is None:
+            raise
+        return out
+
+
+def _airspace_file():
+    for fn in ("airspace_src.geojson", "airspace_src.json"):
+        p = pathlib.Path(fn)
+        if not p.exists():
+            continue
+        d = json.loads(p.read_text(encoding="utf-8"))
+        items = d.get("features") or d.get("items") or (d if isinstance(d, list) else [])
+        bbs = []
+        for (la0, lo0) in [CENTER] + [(v[0], v[1]) for v in AIRPORT_MENU.values()]:
+            la, lo = 55 / 60, 55 / (60 * math.cos(math.radians(la0)))
+            bbs.append((lo0 - lo, la0 - la, lo0 + lo, la0 + la))
+        out = []
+        for a in items:
+            pr = a.get("properties") or a
+            t = pr.get("type")
+            if isinstance(t, int) and t in (10, 11, 12, 15, 16):
+                continue
+            g = a.get("geometry") or {}
+            polys = [g["coordinates"]] if g.get("type") == "Polygon" else g.get("coordinates", []) if g.get("type") == "MultiPolygon" else []
+            rings = []
+            for pl in polys:
+                ring = [(x[0], x[1]) for x in pl[0]]
+                if any(bb[0] <= x <= bb[2] and bb[1] <= y <= bb[3] for bb in bbs for x, y in ring):
+                    rings.append([[round(x, 3), round(y, 3)] for x, y in _rdp(ring, 0.002)])
+            if rings:
+                out.append({"n": pr.get("name", "?"), "t": t if isinstance(t, int) else None, "r": rings})
+        print(f"spazi aerei da file {fn}:", len(out))
+        return out
+    return None
+
+
+def _airspace_api():
     """Spazi aerei da OpenAIP (serve OPENAIP_API_KEY): attorno a LIRU e a tutti gli aeroporti del menu. Solo contorni, indicativi."""
     key = (os.environ.get("OPENAIP_API_KEY") or "").strip().strip('"').strip("'")
     if not key:
@@ -2062,8 +2105,32 @@ function clearAp(){APR.clearLayers();Object.keys(APW).forEach(function(k){map.re
 AFG.forEach(function(g){map.removeLayer(g)});AFG=[];AN=null;APM=null;Object.keys(SW).forEach(function(k){if(!map.hasLayer(SW[k])){SW[k].addTo(map);SL[k].addTo(map)}})}
 function asecs(F,h){var TRF=F&&h>=FT.length;Object.keys(APW).forEach(function(k){var j=(AN&&F)?AN.t.indexOf(FT[h]):0;if(j<0)j=0;var c=(AN&&!TRF)?AN.sec[k][j]:null,q=c?cls(c):null;
 APW[k].w.setStyle({fillColor:q==null?"#888":SC[q],fillOpacity:q==null?0:.14});APW[k].l.setIcon(pillIcon(k,q,c))})}
+var TL0=null,TLV=0;
+function tileH(lb,val,un,lvl,ic,sub,key){var bars="";for(var k=0;k<4;k++)bars+='<i class="'+(lvl!=null&&k<=lvl?"on":"")+'"></i>';
+var cap=sub||(lvl!=null?lw(lvl):"n/d");return '<div class="tile c'+(lvl==null?"n":lvl)+'" data-info="'+key+'" data-ic="'+ic+'"><div class="tt"><span class="ti">'+ic+'</span><span class="tl">'+lb+'</span></div><div class="tv"><b>'+val+'</b> <span class="tu">'+un+'</span></div><div class="lvl">'+bars+'</div><div class="tc">'+cap+'</div></div>'}
+function apTiles(v){var box=document.getElementById("aptiles-b"),hd=document.getElementById("aptl"),st=document.getElementById("aptiles-s"),ms=document.getElementById("aptiles-m");if(!box)return;
+if(!TL0)TL0={b:box.innerHTML,h:hd.innerHTML,s:st.innerHTML,m:ms?ms.innerHTML:""};var my=++TLV;
+if(!v||v==="IT"||!D.ap[v]){box.innerHTML=TL0.b;hd.innerHTML=TL0.h;st.innerHTML=TL0.s;if(ms)ms.innerHTML=TL0.m;return}
+var a=D.ap[v];hd.textContent=v+" · "+tr2("prossime ore","next hours");st.textContent=tr2("Calcolo dei riquadri per questo aeroporto…","Computing tiles for this airport…");if(ms)ms.innerHTML="";
+var vr="cape,wind_speed_10m,wind_gusts_10m,temperature_2m,dew_point_2m,freezing_level_height,cloud_cover_low,cloud_cover_mid,cloud_cover_high,precipitation,showers,weather_code,temperature_925hPa,temperature_850hPa,relative_humidity_925hPa,relative_humidity_850hPa,wind_speed_925hPa,wind_speed_850hPa",mod=D.br.best||"icon_eu";
+function rq(m){return fetch("https://api.open-meteo.com/v1/forecast?latitude="+a.lat+"&longitude="+a.lon+"&hourly="+vr+"&models="+m+"&wind_speed_unit=kn&timezone=UTC&forecast_hours=3").then(function(r){if(!r.ok)throw new Error("HTTP "+r.status);return r.json()})}
+rq(mod).catch(function(){return rq("icon_eu")}).then(function(d){if(my!==TLV)return;var h=d.hourly,g=function(n){return h[n]?h[n][0]:null},R=Math.round,
+cape=g("cape")||0,w=g("wind_speed_10m"),gu=g("wind_gusts_10m"),T=g("temperature_2m"),Td=g("dew_point_2m"),fz=g("freezing_level_height"),ft=fz==null?null:R(fz*3.281/100)*100,
+code=phen(g("precipitation"),g("showers"),g("weather_code"),cape,T),m={lo:g("cloud_cover_low")||0,mi:g("cloud_cover_mid")||0,hi:g("cloud_cover_high")||0,cape:cape,code:code},ct=cloudTypes(m),
+cl=Math.max.apply(null,ct.map(function(t){return {CB:3,TCU:2,CU:1,NS:1}[t]||0})),
+t9=g("temperature_925hPa"),t8=g("temperature_850hPa"),r9=g("relative_humidity_925hPa"),r8=g("relative_humidity_850hPa"),
+ice=0;[[t9,r9],[t8,r8]].forEach(function(q){if(q[0]==null||q[1]==null)return;var l=(q[0]<=0&&q[0]>=-12&&q[1]>=85)?2:(q[0]<=2&&q[0]>=-20&&q[1]>=70)?1:0;if(q[0]<=0&&q[0]>=-12&&q[1]>=95)l=3;if(l>ice)ice=l});
+var wm=Math.max(g("wind_speed_925hPa")||0,g("wind_speed_850hPa")||0),tb=Math.max(wm>=35?3:wm>=25?2:wm>=15?1:0,gu!=null&&gu>=35?3:gu!=null&&gu>=28?2:0),
+rh=(T==null||Td==null)?null:100-5*Math.max(T-Td,0),cb=0;if(T!=null&&rh!=null&&T>=-5&&T<=28){cb=((code||rh>=95)&&T>=0&&T<=25)?3:(rh>=80&&T>=0&&T<=25)?2:rh>=60?1:0}
+var sp=(T==null||Td==null)?null:T-Td,spl=sp==null?null:sp<=2?2:sp<=4?1:0,RK=["NIL","LGT","MOD","SEV"],est=tr2("stima semplificata","simplified estimate");
+box.innerHTML=tileH("CAPE",R(cape),"J/kg",lv3(cape,300,1000,2000),"⚡","","cape")+tileH(tr2("Vento","Wind"),w==null?"n/d":R(w),"kt",lv3(w,15,25,35),"💨","","wind")+tileH(tr2("Raffiche","Gusts"),gu==null?"n/d":R(gu),"kt",lv3(gu,20,30,40),"🌬️","","gust")
++tileH(tr2("Zero termico","Freezing level"),ft==null?"n/d":ft,"ft",ft==null?null:ft<=3000?3:ft<=6000?2:ft<=9000?1:0,"❄️","","frz")+tileH(tr2("Nubi (stima)","Clouds (est.)"),ct.join(" · "),"",cl,"☁️",tr2("bassa ","low ")+R(m.lo)+"% · "+tr2("media ","mid ")+R(m.mi)+"% · "+tr2("alta ","high ")+R(m.hi)+"%","clouds")
++tileH(tr2("Ghiaccio (stima)","Icing (est.)"),RK[ice],"",ice,"🧊",est,"ice")+tileH(tr2("Turbolenza (stima)","Turbulence (est.)"),RK[tb],"",tb,"🌀",est,"turb")
++tileH("Temp / Dew point",(T==null?"n/d":R(T))+"° / "+(Td==null?"n/d":R(Td))+"°","",spl,"🌡️",sp==null?"":tr2("spread ","spread ")+R(sp)+"°","temp")+tileH(tr2("Ghiaccio carburatore","Carb ice"),RK[cb],"",cb,"⚙️",est,"carb");
+st.innerHTML=tr2("Calcolato dal modello "+esc(mod)+" per questo aeroporto (adesso). Ghiaccio, turbolenza e carburatore sono stime semplificate.","Computed from model "+esc(mod)+" for this airport (now). Icing, turbulence and carb ice are simplified estimates.")})
+.catch(function(e){if(my!==TLV)return;st.textContent=tr2("Dati non disponibili per questo aeroporto: ","Data not available for this airport: ")+(e&&e.message||e)})}
 function fillAp(v){var a=D.ap[v]||{};$("apinfo").innerHTML="<b>"+v+"</b> "+tx("(METAR e TAF ufficiali)")+'<pre class="taf">'+esc(a.metar||tx("nessun METAR ufficiale ricevuto"))+String.fromCharCode(10,10)+esc(a.taf||tx("nessun TAF ufficiale ricevuto"))+"</pre>"}
-$("ap").onchange=function(){var v=this.value,b=$("apinfo");b.style.display="none";clearAp();CONS=false;TG=false;
+$("ap").onchange=function(){var v=this.value,b=$("apinfo");b.style.display="none";clearAp();CONS=false;TG=false;apTiles(v);
 if(v==="")map.fitBounds(L.latLng(C).toBounds(190000));else if(v==="IT")map.fitBounds(IT);
 else{var a=D.ap[v]||{};APM=v;Object.keys(SW).forEach(function(k){map.removeLayer(SW[k]);map.removeLayer(SL[k])});
 [25,50].forEach(function(r){L.circle([a.lat,a.lon],{radius:r*1852,color:"#4da3ff",weight:1.6,dashArray:"5 5",fill:false,interactive:false}).addTo(APR);
@@ -2123,7 +2190,7 @@ ix.forEach(function(i){var c=phen(g("precipitation",i),null,g("weather_code",i),
 var t0=g("temperature_2m",ix[0]),td=g("dew_point_2m",ix[0]);
 return {cape:mx("cape"),wind:mx("wind_speed_10m"),gust:mx("wind_gusts_10m"),temp:t0,lo:mx("cloud_cover_low"),mi:mx("cloud_cover_mid"),hi:mx("cloud_cover_high"),base:(t0==null||td==null)?null:Math.max(0,Math.round((t0-td)*4)*100),precip:mx("precipitation"),code:worst,ag:null,frz:(g("freezing_level_height",ix[0])==null?null:Math.round(g("freezing_level_height",ix[0])*3.281))}}
 function fitTo(b){map.invalidateSize(false);map.fitBounds(b);setTimeout(function(){map.invalidateSize(false);map.fitBounds(b)},150)}
-function brFill(html){var b=document.getElementById("brief-txt");b.innerHTML=html;b.hidden=false}
+function brFill(html){var b=document.getElementById("brief-txt");b.innerHTML=html;b.hidden=false;if(CONS&&!CT.hidden)b.insertBefore(CT,b.firstChild)}
 function navGo(){var a=document.getElementById("nv-a").value,b=document.getElementById("nv-b").value,A=D.aps[a],B=D.aps[b];NAV.clearLayers();
 if(!A||!B||a===b){BRR=function(){brFill('<div class="s">'+tr2("Scegli due aeroporti diversi.","Choose two different airports.")+'</div>')};BRR();return}
 var apS=document.getElementById("ap");if(b!=="LIRU"&&D.ap[b]){if(apS.value!==b){apS.value=b;apS.onchange()}}else if(APM){apS.value="";apS.onchange()}
@@ -2966,26 +3033,26 @@ def render(points, metars, now, missing=(), sat=None, grid=None, apdata=None, da
               + '<a id="actl" href="https://github.com" target="_blank" rel="noopener">GitHub Actions</a>')
     foot = footer_html()
     panel_js = PANEL_JS.replace("__INFO__", json.dumps(info_dict(), ensure_ascii=False))
-    tabs = [("map", "🗺️", "Mappa", "Map"), ("brief", "🧭", "Briefing", "Briefing"), ("liru", "📊", "LIRU", "LIRU"),
-            ("wx", "📄", "METAR/TAF", "METAR/TAF"), ("info", "ℹ️", "Info", "Info")]
+    tabs = [("map", "🗺️", "Mappa", "Map"), ("brief", "🧭", "Briefing", "Briefing"), ("wx", "📄", "METAR/TAF", "METAR/TAF"), ("info", "ℹ️", "Info", "Info")]
     on = ' class="on"'
     nav = "".join(f'<button data-t="{k}"{on if k == "map" else ""}><span class="ic">{ic}</span>{T(a, b)}</button>' for k, ic, a, b in tabs)
     return f"""<!doctype html><html lang="it"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Cruscotto LIRU</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet"><style>{CSS}</style></head><body>
 {LANG_JS}
-<header class="appbar"><div class="ttl"><span class="sweep"></span><div><h1>Cruscotto LIRU</h1><div class="mut sub">50 NM · {MODEL} · {now:%H:%M}Z · v3.5</div></div></div>
+<header class="appbar"><div class="ttl"><span class="sweep"></span><div><h1>Cruscotto LIRU</h1><div class="mut sub">50 NM · {MODEL} · {now:%H:%M}Z · v3.6</div></div></div>
 <div class="rt">{age_js}<button id="rf" class="rf" aria-label="Aggiorna / Refresh" title="Aggiorna / Refresh">⟳</button><div class="lang"><button data-l="it">IT</button><button data-l="en">EN</button></div></div></header>
 {banner_html(points, now)}
 <main>
 <section id="t-map" class="tab on">{map_card}
+<div class="card" id="aptiles"><h2 id="aptl">{T("LIRU · prossime ore", "LIRU · next hours")}</h2><div class="tiles" id="aptiles-b">{tiles}</div>
+<div class="s" id="aptiles-s">{liru_ph} · {T("Regime", "Regime")}: {regime(points)}<br>{top}</div><div id="aptiles-m">{missing_note(missing)}</div>
+<div class="s tip">{T("Tocca una tessera per capire cosa significa.", "Tap a tile to see what it means.")}</div></div>
 <div class="mut hint">{T("Tocca un settore sulla mappa per METAR/TAF fittizi e immagine prevista.", "Tap a sector on the map for fictitious METAR/TAF and the forecast image.")}</div>{cards}{foot}</section>
 <section id="t-brief" class="tab">{briefing_html()}{foot}</section>
-<section id="t-liru" class="tab"><div class="card"><h2>{T("LIRU · prossime ore", "LIRU · next hours")}</h2><div class="tiles">{tiles}</div>
-<div class="s">{liru_ph} · {T("Regime", "Regime")}: {regime(points)}<br>{top}</div>{missing_note(missing)}
-<div class="s tip">{T("Tocca una tessera per capire cosa significa.", "Tap a tile to see what it means.")}</div></div>{models_card()}{foot}</section>
+
 <section id="t-wx" class="tab"><h2>{T("METAR e TAF", "METAR and TAF")}</h2><div class="s">{chip_key}</div><div class="chips2">{ap_chips}</div>{stations}{foot}</section>
-<section id="t-info" class="tab">{tutorial_html()}<div class="card"><h2>{T("Come leggere", "How to read")}</h2><div class="s">{legend}</div></div>
+<section id="t-info" class="tab">{models_card()}{tutorial_html()}<div class="card"><h2>{T("Come leggere", "How to read")}</h2><div class="s">{legend}</div></div>
 <div class="card"><h2>{T("Stato dei dati", "Data status")}</h2><div class="s">{status}</div></div>
 <div class="card"><h2>{T("Crediti", "Credits")}</h2><div class="s">{credits}</div></div>{foot}</section>
 </main>
