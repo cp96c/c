@@ -2068,7 +2068,7 @@ function setSelects(){document.querySelectorAll("#t-map option[data-it]").forEac
 setSelects();
 window.__applyLang=function(){setSelects();legend();if(window.__brLang)window.__brLang();$("st").textContent=tx(ST);if(fr.length)show(ix);var v=$("ap").value;if(v&&v!=="IT")fillAp(v)};
 map.fitBounds(L.latLng(C).toBounds(190000));$("map").style.background=K.land;
-["land","orog","base","sat","swll","rad"].forEach(function(n,i){map.createPane(n).style.zIndex=[205,207,210,250,255,260][i]});
+["land","orog","base","sat","swll","rad"].forEach(function(n,i){map.createPane(n).style.zIndex=[205,207,210,250,265,260][i]});
 var LC=D.geo.coast.map(function(l){return L.polyline(ll(l),{color:K.ln,weight:1.3,opacity:.9,interactive:false}).addTo(map)});
 D.geo.lakes.forEach(function(r){L.polygon(ll(r),{pane:"base",stroke:false,fillColor:K.lake,fillOpacity:1,interactive:false}).addTo(map)});
 fetch("italia2.json").then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(j){var d=j.data;
@@ -2084,7 +2084,7 @@ D.a.forEach(function(a){L.circleMarker([a[1],a[2]],{radius:3.5,color:K.ar,weight
 L.marker(C,{interactive:false,icon:L.divIcon({className:"liru",iconSize:[0,0],html:'<div class="ping"></div><div class="lm"></div><div class="ll">LIRU</div>'})}).addTo(map);
 var SW={},SL={},CWD={},TG=false,TGD=null,TWD={};
 function openSec(k){var id="sp-"+k;document.querySelectorAll(".sp").forEach(function(p){p.hidden=p.id!=id});
-var cr_=$("cr");if(cr_&&!cr_.checked){cr_.checked=true;show(ix)}var e=document.getElementById(id);if(e)e.scrollIntoView({behavior:"smooth",block:"start"});Object.keys(SW).forEach(function(x){SW[x].setStyle({weight:x==k?3:1})})}
+var cr_=$("cr");if(cr_&&!cr_.checked){cr_.checked=true;show(ix)}var e=document.getElementById(id);if(e)e.scrollIntoView({behavior:"smooth",block:"start"});Object.keys(SW).forEach(function(x){SW[x].setStyle({weight:x==k?3.5:1.8})})}
 Object.keys(D.sec).forEach(function(k){var s=D.sec[k];SW[k]=L.polygon(s.poly,{color:K.ring,weight:1,opacity:.45,fillColor:"#888",fillOpacity:0}).addTo(map);SW[k].on("click",function(){openSec(k)});
 SL[k]=L.marker(s.lab,{interactive:false,icon:L.divIcon({className:"sl",iconSize:[0,0],html:""})}).addTo(map)});
 function secs(F,h){Object.keys(D.sec).forEach(function(k){var s=D.sec[k],c,t,ag=null;
@@ -2093,7 +2093,7 @@ TWD[k].w.setStyle({fillColor:SC[ql],color:SC[ql],fillOpacity:ql?.3:.06,opacity:q
 if(CONS){SW[k].setStyle({fillOpacity:0,opacity:0});SL[k].setIcon(L.divIcon({className:"sl",iconSize:[0,0],html:""}));return}
 if(F&&D.tr&&h>=FT.length){var e=(D.tr.rows[k]||[])[h-FT.length];t=e?e.c:null;c=t?cls(t):null;ag=e?e.ag:null}
 else{var j=F?s.t.indexOf(FT[h]):0;if(j<0)j=Math.min(h,s.t.length-1);c=s.k[j];t=s.c[j]}
-SW[k].setStyle({fillColor:c==null?"#888":SC[c],fillOpacity:c==null?0:.14,color:K.ring,opacity:.45,weight:1});SL[k].setIcon(pillIcon(k,c,t,ag))})}
+SW[k].setStyle({fillColor:c==null?"#888":SC[c],fillOpacity:c==null?0:.32,color:c==null?K.ring:SC[c],opacity:.9,weight:1.8});SL[k].setIcon(pillIcon(k,c,t,ag))})}
 var OROG=L.GridLayer.extend({createTile:function(c,done){var t=document.createElement("canvas");t.width=t.height=256;var im=new Image();im.crossOrigin="anonymous";
 im.onload=function(){try{var x=t.getContext("2d");x.drawImage(im,0,0);var d=x.getImageData(0,0,256,256),p=d.data,H=new Float32Array(65536),i;
 for(i=0;i<65536;i++)H[i]=p[4*i]*256+p[4*i+1]+p[4*i+2]/256-32768;
@@ -3118,7 +3118,7 @@ def render(points, metars, now, missing=(), sat=None, grid=None, apdata=None, da
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Cruscotto LIRU</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet"><style>{CSS}</style></head><body>
 {LANG_JS}
-<header class="appbar"><div class="ttl"><span class="sweep"></span><div><h1>Cruscotto LIRU</h1><div class="mut sub">50 NM · {MODEL} · {now:%H:%M}Z · v4.1</div></div></div>
+<header class="appbar"><div class="ttl"><span class="sweep"></span><div><h1>Cruscotto LIRU</h1><div class="mut sub">50 NM · {MODEL} · {now:%H:%M}Z · v4.2</div></div></div>
 <div class="rt">{age_js}<button id="rf" class="rf" aria-label="Aggiorna / Refresh" title="Aggiorna / Refresh">⟳</button><div class="lang"><button data-l="it">IT</button><button data-l="en">EN</button></div></div></header>
 {banner_html(points, now)}
 <main>
