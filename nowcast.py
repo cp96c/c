@@ -365,35 +365,40 @@ def _rdp(pts, eps):
 
 
 def fetch_airspace():
-    """Spazi aerei da OpenAIP (serve OPENAIP_API_KEY). Solo contorni, indicativi."""
+    """Spazi aerei da OpenAIP (serve OPENAIP_API_KEY): attorno a LIRU e a tutti gli aeroporti del menu. Solo contorni, indicativi."""
     key = os.environ.get("OPENAIP_API_KEY")
     if not key:
         return None
-    la, lo = 55 / 60, 55 / (60 * math.cos(math.radians(CENTER[0])))
-    bb = (CENTER[1] - lo, CENTER[0] - la, CENTER[1] + lo, CENTER[0] + la)
-    items, page = [], 1
-    while page <= 4:
-        r = requests.get("https://api.core.openaip.net/api/airspaces", timeout=60, headers={"x-openaip-api-key": key},
-                         params={"bbox": ",".join(f"{v:.3f}" for v in bb), "limit": 500, "page": page})
-        r.raise_for_status()
-        d = r.json()
-        items += d.get("items", [])
-        if page >= d.get("totalPages", 1):
-            break
-        page += 1
-    out = []
-    for a in items:
-        if a.get("type") in (10, 11, 12, 15, 16):            # FIR/UIR/ADIZ/aerovie: troppo grandi, tolte
-            continue
-        g = a.get("geometry") or {}
-        polys = [g["coordinates"]] if g.get("type") == "Polygon" else g.get("coordinates", []) if g.get("type") == "MultiPolygon" else []
-        rings = []
-        for p in polys:
-            ring = [(x[0], x[1]) for x in p[0]]
-            if any(bb[0] <= x <= bb[2] and bb[1] <= y <= bb[3] for x, y in ring):
-                rings.append([[round(x, 3), round(y, 3)] for x, y in _rdp(ring, 0.002)])
-        if rings:
-            out.append({"n": a.get("name", "?"), "t": a.get("type"), "r": rings})
+    bbs = []
+    for (la0, lo0) in [CENTER] + [(v[0], v[1]) for v in AIRPORT_MENU.values()]:
+        la, lo = 55 / 60, 55 / (60 * math.cos(math.radians(la0)))
+        bbs.append((lo0 - lo, la0 - la, lo0 + lo, la0 + la))
+    seen, out = set(), []
+    for bb in bbs:
+        items, page = [], 1
+        while page <= 4:
+            r = requests.get("https://api.core.openaip.net/api/airspaces", timeout=60, headers={"x-openaip-api-key": key},
+                             params={"bbox": ",".join(f"{v:.3f}" for v in bb), "limit": 500, "page": page})
+            r.raise_for_status()
+            d = r.json()
+            items += d.get("items", [])
+            if page >= d.get("totalPages", 1):
+                break
+            page += 1
+        for a in items:
+            if a.get("type") in (10, 11, 12, 15, 16):            # FIR/UIR/ADIZ/aerovie: troppo grandi, tolte
+                continue
+            g = a.get("geometry") or {}
+            polys = [g["coordinates"]] if g.get("type") == "Polygon" else g.get("coordinates", []) if g.get("type") == "MultiPolygon" else []
+            rings = []
+            for p in polys:
+                ring = [(x[0], x[1]) for x in p[0]]
+                if any(bb[0] <= x <= bb[2] and bb[1] <= y <= bb[3] for x, y in ring):
+                    rings.append([[round(x, 3), round(y, 3)] for x, y in _rdp(ring, 0.002)])
+            uid = a.get("_id") or (a.get("name"), a.get("type"))
+            if rings and uid not in seen:
+                seen.add(uid)
+                out.append({"n": a.get("name", "?"), "t": a.get("type"), "r": rings})
     print("spazi aerei:", len(out))
     return out
 
@@ -402,6 +407,17 @@ AIRPORT_MENU = {"LIRZ": (43.096, 12.513), "LIBP": (42.432, 14.181), "LIPY": (43.
                 "LIRF": (41.800, 12.239), "LIQL": (43.825, 10.578), "LIPE": (44.535, 11.289), "LIAP": (42.370, 13.309), "LIRL": (41.542, 12.909), "LIRE": (41.654, 12.445)}
 AP_OPTS = "".join(f'<option value="{k}">{k}</option>' for k in AIRPORT_MENU)
 ITALY_BB = (6.0, 35.3, 19.0, 47.3)
+# SWLL (carta del tempo significativo a bassa quota): indirizzo dell'immagine e suo riquadro geografico.
+# Si impostano con le variabili SWLL_URL (modello con {Y} {M} {D} {H} = anno, mese, giorno, ora UTC 00/06/12/18)
+# e SWLL_BOUNDS ("sud,ovest,nord,est" in gradi). Se mancano, l'opzione non compare.
+SWLL_URL = os.environ.get("SWLL_URL", "").strip()
+SWLL_BOUNDS = os.environ.get("SWLL_BOUNDS", "").strip()
+try:                                           # in alternativa: file swll.json nel repository {"url": "...", "bounds": [sud, ovest, nord, est]}
+    _sw = json.loads(pathlib.Path("swll.json").read_text(encoding="utf-8"))
+    SWLL_URL = SWLL_URL or str(_sw.get("url", "")).strip()
+    SWLL_BOUNDS = SWLL_BOUNDS or ",".join(str(v) for v in _sw.get("bounds", []))
+except (OSError, ValueError):
+    pass
 NE_URL = "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/"
 
 
@@ -1738,6 +1754,8 @@ MAP_HTML = """<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/lib
 <div class="s" id="lg"></div><div class="s" id="ti"></div>
 <details class="optd"><summary><span class="it">Opzioni della mappa</span><span class="en">Map options</span></summary><div class="bar opts"><label class="opt"><input type="checkbox" id="cr" checked> Radar</label>
 <label class="opt"><input type="checkbox" id="ca" checked> <span class="it">Spazi aerei</span><span class="en">Airspaces</span></label>
+<label class="opt"><input type="checkbox" id="co" checked> <span class="it">Orografia</span><span class="en">Terrain</span></label>
+<label class="opt" id="swl" style="display:none"><input type="checkbox" id="cw"> <span class="it">Sovrapposizione SWLL</span><span class="en">SWLL overlay</span></label>
 <label class="opt"><input type="checkbox" id="an" checked> <span class="it">Animazioni</span><span class="en">Animations</span></label>
 <select id="cs"><option value="" data-it="Nuvole · no" data-en="Clouds · none">Nuvole · no</option><option value="ir" data-it="Nuvole · infrarosso" data-en="Clouds · infrared">Nuvole · infrarosso</option><option value="geocolour" data-it="Nuvole · colori" data-en="Clouds · colour">Nuvole · colori</option></select>
 <select id="cv"><option value="1" data-it="Velocità: lenta" data-en="Speed: slow">Velocità: lenta</option><option value="2" data-it="media" data-en="medium">media</option><option value="3" data-it="veloce" data-en="fast">veloce</option></select></div></details>
@@ -1763,7 +1781,7 @@ function setSelects(){document.querySelectorAll("#t-map option[data-it]").forEac
 setSelects();
 window.__applyLang=function(){setSelects();legend();if(window.__brLang)window.__brLang();$("st").textContent=tx(ST);if(fr.length)show(ix);var v=$("ap").value;if(v&&v!=="IT")fillAp(v)};
 map.fitBounds(L.latLng(C).toBounds(190000));$("map").style.background=K.land;
-["land","base","sat","rad"].forEach(function(n,i){map.createPane(n).style.zIndex=[205,210,250,260][i]});
+["land","orog","base","sat","swll","rad"].forEach(function(n,i){map.createPane(n).style.zIndex=[205,207,210,250,255,260][i]});
 var LC=D.geo.coast.map(function(l){return L.polyline(ll(l),{color:K.ln,weight:1.3,opacity:.9,interactive:false}).addTo(map)});
 D.geo.lakes.forEach(function(r){L.polygon(ll(r),{pane:"base",stroke:false,fillColor:K.lake,fillOpacity:1,interactive:false}).addTo(map)});
 fetch("italia2.json").then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(j){var d=j.data;
@@ -1777,20 +1795,41 @@ L.marker([C[0]+r/60,C[1]],{interactive:false,icon:L.divIcon({className:"rl",icon
 D.a.forEach(function(a){L.circleMarker([a[1],a[2]],{radius:3.5,color:K.ar,weight:1,fillColor:K.land,fillOpacity:1,interactive:false}).addTo(map)
 .bindTooltip(a[0],{permanent:true,direction:"bottom",offset:[0,4],className:a[3]?"loc":""})});
 L.marker(C,{interactive:false,icon:L.divIcon({className:"liru",iconSize:[0,0],html:'<div class="ping"></div><div class="lm"></div><div class="ll">LIRU</div>'})}).addTo(map);
-var SW={},SL={};
+var SW={},SL={},CWD={};
 function openSec(k){var id="sp-"+k;document.querySelectorAll(".sp").forEach(function(p){p.hidden=p.id!=id});
 var e=document.getElementById(id);if(e)e.scrollIntoView({behavior:"smooth",block:"start"});Object.keys(SW).forEach(function(x){SW[x].setStyle({weight:x==k?3:1})})}
 Object.keys(D.sec).forEach(function(k){var s=D.sec[k];SW[k]=L.polygon(s.poly,{color:K.ring,weight:1,opacity:.45,fillColor:"#888",fillOpacity:0}).addTo(map);SW[k].on("click",function(){openSec(k)});
 SL[k]=L.marker(s.lab,{interactive:false,icon:L.divIcon({className:"sl",iconSize:[0,0],html:""})}).addTo(map)});
 function secs(F,h){Object.keys(D.sec).forEach(function(k){var s=D.sec[k],c,t,ag=null;
-if(CONS&&(CONSD||D.cons)){if(CONSK.indexOf(k)<0){SW[k].setStyle({fillOpacity:0,opacity:.1});SL[k].setIcon(L.divIcon({className:"sl",iconSize:[0,0],html:""}));return}
+if(CONS&&(CONSD||D.cons)){if(CWD[k]){SW[k].setStyle({fillOpacity:0,opacity:0});SL[k].setIcon(L.divIcon({className:"sl",iconSize:[0,0],html:""}))}if(CONSK.indexOf(k)<0){SW[k].setStyle({fillOpacity:0,opacity:.1});SL[k].setIcon(L.divIcon({className:"sl",iconSize:[0,0],html:""}));return}
 var l=0,tt="OK";
 if(F&&D.tr&&h>=FT.length){var e0=(D.tr.rows[k]||[])[h-FT.length];if(e0&&e0.c){l=(e0.c.indexOf("TS")>=0||e0.c.charAt(0)==="+")?2:1;tt=e0.c}}
 else{var DCm=CONSD||D.cons,j0=F?DCm.t.indexOf(FT[h]):0;if(j0<0)j0=0;var x=(DCm.s[k]||[])[j0];if(x){l=x.l;tt=l===0?"OK":tr2(x.s[0],x.s[1])}}
-var col=l===0?SC[0]:l===1?SC[1]:SC[3];SW[k].setStyle({fillColor:col,color:col,fillOpacity:.3,opacity:.95,weight:2});SL[k].setIcon(pillIcon(k,l===2?3:l,tt,null));return}
+var col=l===0?SC[0]:l===1?SC[1]:SC[3];if(CWD[k]){CWD[k].w.setStyle({fillColor:col,color:col,fillOpacity:.32,opacity:.95,weight:2});CWD[k].l.setIcon(pillIcon(k,l===2?3:l,tt,null))}else{SW[k].setStyle({fillColor:col,color:col,fillOpacity:.3,opacity:.95,weight:2});SL[k].setIcon(pillIcon(k,l===2?3:l,tt,null))}return}
 if(F&&D.tr&&h>=FT.length){var e=(D.tr.rows[k]||[])[h-FT.length];t=e?e.c:null;c=t?cls(t):null;ag=e?e.ag:null}
 else{var j=F?s.t.indexOf(FT[h]):0;if(j<0)j=Math.min(h,s.t.length-1);c=s.k[j];t=s.c[j]}
 SW[k].setStyle({fillColor:c==null?"#888":SC[c],fillOpacity:c==null?0:.14,color:K.ring,opacity:.45,weight:1});SL[k].setIcon(pillIcon(k,c,t,ag))})}
+var OROG=L.GridLayer.extend({createTile:function(c,done){var t=document.createElement("canvas");t.width=t.height=256;var im=new Image();im.crossOrigin="anonymous";
+im.onload=function(){try{var x=t.getContext("2d");x.drawImage(im,0,0);var d=x.getImageData(0,0,256,256),p=d.data,H=new Float32Array(65536),i;
+for(i=0;i<65536;i++)H[i]=p[4*i]*256+p[4*i+1]+p[4*i+2]/256-32768;
+var lat=Math.atan(Math.sinh(Math.PI*(1-2*(c.y+.5)/Math.pow(2,c.z))))*180/Math.PI,mpp=156543.03*Math.cos(lat*Math.PI/180)/Math.pow(2,c.z),ex=2.2;
+for(var yy=0;yy<256;yy++)for(var xx=0;xx<256;xx++){i=yy*256+xx;var h=H[i],o=4*i;if(h<=1){p[o+3]=0;continue}
+var xa=xx>0?i-1:i,xb=xx<255?i+1:i,ya=yy>0?i-256:i,yb=yy<255?i+256:i,dx=(H[xb]-H[xa])/((xb-xa||1)*mpp)*ex,dy=(H[yb]-H[ya])/(((yb-ya)/256||1)*mpp)*ex,
+sh=(.5*dx+.5*dy+.7071)/Math.sqrt(dx*dx+dy*dy+1)/.7071;
+var e=Math.min(h,3200)/3200,r,g,b;if(e<.12){r=120;g=165;b=95}else if(e<.35){r=185;g=170;b=105}else if(e<.65){r=150;g=115;b=85}else{r=235;g=235;b=240}
+var f=Math.max(.35,Math.min(1.35,sh));p[o]=Math.min(255,r*f);p[o+1]=Math.min(255,g*f);p[o+2]=Math.min(255,b*f);p[o+3]=170}
+x.putImageData(d,0,0)}catch(e){}done(null,t)};im.onerror=function(){done(null,t)};
+im.src="https://s3.amazonaws.com/elevation-tiles-prod/terrarium/"+c.z+"/"+c.x+"/"+c.y+".png";return t}});
+var ORL=new OROG({pane:"orog",maxNativeZoom:11,minZoom:5,opacity:.6,attribution:"Terrain: Mapzen/AWS Terrain Tiles"});ORL.addTo(map);
+$("co").onchange=function(){this.checked?ORL.addTo(map):map.removeLayer(ORL)};
+var SWO=null,SWK="";
+function swllUpd(T){var cfg=D.swll,box=$("swl");if(!cfg){return}box.style.display="";if(!$("cw").checked){if(SWO){map.removeLayer(SWO);SWO=null;SWK=""}return}
+var d=new Date(T*1000),hh=Math.round((d.getUTCHours()+d.getUTCMinutes()/60)/6)*6;d=new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate(),hh));
+if(Math.abs(d.getTime()-T*1000)>3*3600000){if(SWO){map.removeLayer(SWO);SWO=null}SWK="";return}
+var u=cfg.u.replace("{Y}",d.getUTCFullYear()).replace("{M}",("0"+(d.getUTCMonth()+1)).slice(-2)).replace("{D}",("0"+d.getUTCDate()).slice(-2)).replace("{H}",("0"+d.getUTCHours()).slice(-2));
+if(u===SWK)return;SWK=u;if(SWO){map.removeLayer(SWO);SWO=null}
+var im=new Image();im.onload=function(){if(SWK!==u)return;SWO=L.imageOverlay(u,[[cfg.b[0],cfg.b[1]],[cfg.b[2],cfg.b[3]]],{pane:"swll",opacity:.4,interactive:false}).addTo(map)};im.onerror=function(){if(SWK===u)SWK=""};im.src=u}
+$("cw").onchange=function(){SWK="";if(SWO){map.removeLayer(SWO);SWO=null}swllUpd(fr.length?fr[ix]:Date.now()/1000)};
 var AL=L.layerGroup().addTo(map);$("ca").parentNode.style.display="none";
 fetch("airspace.json").then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(j){AIRD=j.data||[];var AC={4:"#d6336c",13:"#d6336c",7:"#3b82f6",26:"#3b82f6",1:"#ef4444",2:"#ef4444",3:"#ef4444"};
 (j.data||[]).forEach(function(a){a.r.forEach(function(r){L.polygon(ll(r),{color:AC[a.t]||"#8b8f96",weight:1.2,dashArray:"5 3",fill:false}).bindTooltip(a.n,{sticky:true}).addTo(AL)})});
@@ -1918,7 +1957,10 @@ function fitTo(b){map.invalidateSize(false);map.fitBounds(b);setTimeout(function
 function brFill(html){var b=document.getElementById("brief-txt");b.innerHTML=html;b.hidden=false}
 function navGo(){var a=document.getElementById("nv-a").value,b=document.getElementById("nv-b").value,A=D.aps[a],B=D.aps[b];NAV.clearLayers();
 if(!A||!B||a===b){BRR=function(){brFill('<div class="s">'+tr2("Scegli due aeroporti diversi.","Choose two different airports.")+'</div>')};BRR();return}
-fitTo(IT);L.polyline([[A[0],A[1]],[B[0],B[1]]],{color:"#4da3ff",weight:3,dashArray:"8 6",interactive:false}).addTo(NAV);
+var apS=document.getElementById("ap");if(b!=="LIRU"&&D.ap[b]){if(apS.value!==b){apS.value=b;apS.onchange()}}else if(APM){apS.value="";apS.onchange()}
+CONS=false;[[a,A]].concat(b===a?[]:[]).forEach(function(q){if(q[0]==="LIRU"&&!APM)return;[25,50].forEach(function(r){L.circle([q[1][0],q[1][1]],{radius:r*1852,color:"#4da3ff",weight:1.4,dashArray:"5 5",fill:false,interactive:false}).addTo(NAV);
+L.marker([q[1][0]+r/60,q[1][1]],{interactive:false,icon:L.divIcon({className:"rl",iconSize:[0,0],html:"<div>"+r+" NM</div>"})}).addTo(NAV)})});
+fitTo(L.latLng(A).toBounds(104*1852).extend(L.latLng(B).toBounds(104*1852)));L.polyline([[A[0],A[1]],[B[0],B[1]]],{color:"#4da3ff",weight:3,dashArray:"8 6",interactive:false}).addTo(NAV);
 var pts=[0,.25,.5,.75,1].map(function(t){return {lat:+(A[0]+(B[0]-A[0])*t).toFixed(3),lon:+(A[1]+(B[1]-A[1])*t).toFixed(3)}}),
 vars=NVARS;
 function req(mod){return fetch("https://api.open-meteo.com/v1/forecast?latitude="+pts.map(function(p){return p.lat}).join(",")+"&longitude="+pts.map(function(p){return p.lon}).join(",")+"&hourly="+vars+"&models="+mod+"&wind_speed_unit=kn&timezone=UTC&forecast_hours="+(TSEL?20:5))
@@ -1982,20 +2024,20 @@ if(wg!=null&&wg>=22)c.push([wg>=30?2:1,["raff. "+r(wg),"gust "+r(wg)],["raffiche
 if(frz!=null&&frz<=4000&&(code||lo>=50))c.push([frz<=2000?2:1,["ghiaccio","icing"],["zero termico a ~"+r(frz)+" ft con nubi o precipitazioni: possibile ghiaccio","freezing level at ~"+r(frz)+" ft with cloud or precipitation: possible icing"]]);
 if(cape!=null&&cape>=1000)c.push([cape>=2000?2:1,["CAPE "+r(cape),"CAPE "+r(cape)],["energia convettiva elevata (CAPE "+r(cape)+" J/kg)","high convective energy (CAPE "+r(cape)+" J/kg)"]]);
 return c}
-function slotData(cb){if(!TSEL){CONSD=null;cb(null);return}
-if(BRC[TSEL]){CONSD=BRC[TSEL].cons;cb(BRC[TSEL]);return}
+function slotData(cb,o){o=o||{pts:D.bp,rings:[25,50],area:function(p){return p.r===0||p.r===25},tag:""};var nowK=new Date().toISOString().slice(0,13)+":00",KEY=o.tag+(TSEL||nowK);if(!TSEL&&!o.tag){CONSD=null;cb(null);return}
+if(BRC[KEY]){CONSD=BRC[KEY].cons;cb(BRC[KEY]);return}
 brFill('<div class="s">'+tr2("Carico la previsione per l'orario scelto…","Loading the forecast for the chosen time…")+'</div>');
-var pts=D.bp,key=TSEL;
+var pts=o.pts,key=TSEL||nowK;
 function rq(mod){return fetch("https://api.open-meteo.com/v1/forecast?latitude="+pts.map(function(p){return p.lat.toFixed(3)}).join(",")+"&longitude="+pts.map(function(p){return p.lon.toFixed(3)}).join(",")+"&hourly="+NVARS+"&models="+mod+"&wind_speed_unit=kn&timezone=UTC&forecast_hours=20")
 .then(function(r){if(!r.ok)throw new Error("HTTP "+r.status);return r.json()})}
 rq(D.br.best||"icon_eu").catch(function(){return rq("icon_eu")}).then(function(d){var arr=Array.isArray(d)?d:[d],ms=arr.map(function(x){return navMetrics(x.hourly,key)});
-var area=worstOf(ms.filter(function(m,i){return i===0||pts[i].r===25})),all=worstOf(ms),res={liru:ms[0],area:area,all:all,cons:null};
+var area=worstOf(ms.filter(function(m,i){return o.area(pts[i])})),all=worstOf(ms),res={liru:ms[0],area:area,all:all,cons:null};
 var T0=[],S={};CONSK.forEach(function(k){S[k]=[]});var h0=arr[0].hourly,st=h0.time.indexOf(key);
-if(st>=0)for(var j=st;j<Math.min(st+6,h0.time.length);j++){T0.push(h0.time[j]);CONSK.forEach(function(k){var best=null,ths={};pts.forEach(function(p,i){if(p.s!==k||(p.r!==25&&p.r!==50))return;var h=arr[i].hourly,g=function(n){return h[n]?h[n][j]:null},
+if(st>=0)for(var j=st;j<Math.min(st+6,h0.time.length);j++){T0.push(h0.time[j]);CONSK.forEach(function(k){var best=null,ths={};pts.forEach(function(p,i){if(p.s!==k||o.rings.indexOf(p.r)<0)return;var h=arr[i].hourly,g=function(n){return h[n]?h[n][j]:null},
 code=phen(g("precipitation"),null,g("weather_code"),g("cape"),g("temperature_2m")),fz=g("freezing_level_height"),th=blockTh(g("temperature_2m"),g("dew_point_2m"),g("cloud_cover_low"),g("wind_gusts_10m"),code,fz==null?null:fz*3.281,g("cape"));
 th.forEach(function(t){var kk=t[1][1].replace(/[\\d.]+/g,"");if(!ths[kk]||t[0]>ths[kk][0])ths[kk]=t});th.concat([[0,["OK","OK"],["attività possibile","activity possible"]]]).forEach(function(t){if(!best||t[0]>best[0])best=t})});
 S[k].push({l:best[0],s:best[1],w:best[2],th:Object.keys(ths).map(function(q){return ths[q]}).sort(function(a,b){return b[0]-a[0]})})})}
-if(T0.length)res.cons={t:T0,s:S};BRC[key]=res;if(TSEL===key){CONSD=res.cons;cb(res)}})
+if(T0.length)res.cons={t:T0,s:S};BRC[KEY]=res;if((TSEL||nowK)===key){CONSD=res.cons;cb(res)}})
 .catch(function(e){brFill('<div class="s">'+tr2("Dati non disponibili per l'orario scelto: ","Data not available for the chosen time: ")+esc(e&&e.message||e)+'</div>')})}
 function circuit(hdg,side,col,off,name){var lat0=C[0],lon0=C[1],cs=Math.cos(lat0*Math.PI/180),th=hdg*Math.PI/180,
 P=function(s,d){d=d*side;var e=s*Math.sin(th)+d*(-Math.cos(th)),n=s*Math.cos(th)+d*Math.sin(th);return [lat0+n/60,lon0+e/(60*cs)]},
@@ -2008,17 +2050,23 @@ function drawCircuit(){circuit(343,1,"#ffd54f",0,"RWY 34 · LH");circuit(163,-1,
 L.marker([C[0]-.012,C[1]-.025],{interactive:false,icon:L.divIcon({className:"",iconSize:[0,0],html:'<div class="cl">'+tr2("Circuito indicativo ~1000 ft AGL, non carta ufficiale","Indicative circuit ~1000 ft AGL, not an official chart")+'</div>'})}).addTo(NAV)}
 function gotoSlot(){if(!TSEL||!fr.length||typeof FT==="undefined")return;var j=FT.indexOf(TSEL);if(j>=0&&nr+j<fr.length)ix=nr+j}
 function openBr(k){openBr0(k);gotoSlot();if(fr.length)show(ix)}
-function openBr0(k){BRK=k;CONS=(k==="cons");CONSD=null;MC.classList.toggle("big",k==="tg");fillTimes();document.getElementById("nav-sel").hidden=k!=="nav";document.getElementById("brief-host").appendChild(MC);NAV.clearLayers();brBtns();
+function openBr0(k){if(k!=="nav"&&APM){$("ap").value="";$("ap").onchange()}BRK=k;CONS=(k==="cons");CONSD=null;CWD={};MC.classList.toggle("big",k==="tg");fillTimes();document.getElementById("nav-sel").hidden=k!=="nav";document.getElementById("brief-host").appendChild(MC);NAV.clearLayers();brBtns();
 if(k==="tg"){fitTo(L.latLng(C).toBounds(8500));drawCircuit();slotData(function(sd){var m=sd?sd.liru:D.br.liru;BRR=function(){brFill(slotNote()+'<div class="s">'+tr2("Circuito su LIRU: pista 34 mano sinistra, pista 16 mano destra. Dati della scheda LIRU: modello di previsione ","Circuit at LIRU: runway 34 left-hand, runway 16 right-hand. Data from the LIRU tab: forecast model ")+esc(D.mi.name)+'.</div>'+briefBlock("tg",m,"Touch and go training"))};BRR()})}
-else if(k==="cons"){L.circle(C,{radius:20*1852,color:"#4da3ff",weight:2,dashArray:"6 4",fill:false,interactive:false}).addTo(NAV);fitTo(L.latLng(C).toBounds(80000));
+else if(k==="cons"){var R12=12;L.circle(C,{radius:R12*1852,color:"#4da3ff",weight:2,dashArray:"6 4",fill:false,interactive:false}).addTo(NAV);
+var ring=[];for(var q=0;q<=360;q+=6)ring.push(destp(C[0],C[1],q,R12));L.polygon([[[-85,-180],[-85,180],[85,180],[85,-180]],ring],{stroke:false,fillColor:"#0b1220",fillOpacity:.55,interactive:false}).addTo(NAV);
+var cp=[{lat:C[0],lon:C[1],s:null,r:0}];CONSK.forEach(function(kk){var bb=D.sb[kk],poly=[C];for(var q=0;q<11;q++)poly.push(destp(C[0],C[1],bb-22.5+4.5*q,R12));
+CWD[kk]={w:L.polygon(poly,{color:"#888",weight:2,fillOpacity:.2,interactive:false}).addTo(NAV),l:L.marker(destp(C[0],C[1],bb,8),{interactive:false,icon:pillIcon(kk,null,"")}).addTo(NAV)};
+[6,12].forEach(function(r){var pp=destp(C[0],C[1],bb,r);cp.push({lat:pp[0],lon:pp[1],s:kk,r:r})})});
+fitTo(L.latLng(C).toBounds(R12*1852*2.3));
 var ca=document.getElementById("ca");if(ca&&!AL.getLayers().length===false){ca.checked=true;AL.addTo(map)}
-slotData(function(sd){BRR=function(){var z=zones();brFill(slotNote()+'<div class="s">'+tr2("Aree di lavoro entro 20 NM da LIRU: caso peggiore tra LIRU e i punti a 25 NM. ","Work areas within 20 NM of LIRU: worst case between LIRU and the 25 NM points. ")+'</div>'
-+briefBlock("cons",sd?sd.area:D.br.area,"Consolidation training")+consBlock(sd?sd.cons:null)+'<div class="why">'+(AIRD.length?tr2("Zone vicine (OpenAIP, indicative): ","Nearby zones (OpenAIP, indicative): ")+(z.length?esc(z.join(" · ")):tr2("nessuna entro 25 NM.","none within 25 NM.")):tr2("Zone non disponibili: servono i dati OpenAIP (vedi Info).","Zones not available: OpenAIP data needed (see Info)."))+'</div>')};BRR();if(fr.length)show(ix)})}
+slotData(function(sd){BRR=function(){var z=zones();brFill(slotNote()+'<div class="s">'+tr2("Aree di lavoro entro 12 NM da LIRU (settori N, NE, E): caso peggiore tra i punti a 6 e 12 NM. Il resto della mappa è oscurato.","Work areas within 12 NM of LIRU (sectors N, NE, E): worst case between the 6 and 12 NM points. The rest of the map is dimmed.")+'</div>'
++briefBlock("cons",sd.area,"Consolidation training")+consBlock(sd.cons)+'<div class="why">'+(AIRD.length?tr2("Zone vicine (OpenAIP, indicative): ","Nearby zones (OpenAIP, indicative): ")+(z.length?esc(z.join(" · ")):tr2("nessuna entro 25 NM.","none within 25 NM.")):tr2("Zone non disponibili: servono i dati OpenAIP (vedi Info).","Zones not available: OpenAIP data needed (see Info)."))+'</div>')};BRR();if(fr.length)show(ix)},
+{pts:cp,rings:[6,12],area:function(){return true},tag:"c12"})}
 else{var nb=document.getElementById("nv-b");if(nb.selectedIndex===0)nb.selectedIndex=1;navGo()}}
 function initBr(){document.querySelectorAll(".tr").forEach(function(b){b.onclick=function(){openBr(b.dataset.k)}});fillTimes();var bt=document.getElementById("br-t");if(bt)bt.onchange=function(){TSEL=this.value;if(BRK)openBr(BRK)};
 var na=document.getElementById("nv-a"),nb2=document.getElementById("nv-b");if(na&&nb2)na.onchange=nb2.onchange=function(){if(BRK==="nav")navGo()};brBtns()}
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",initBr);else initBr();
-window.__mount=function(host){if(host){host.appendChild(MC)}else{var h=document.getElementById("t-map");if(MC.parentNode!==h){h.insertBefore(MC,h.firstChild);NAV.clearLayers();MC.classList.remove("big");fitTo(L.latLng(C).toBounds(190000));CONS=false;CONSD=null;if(fr.length)show(ix)}}setTimeout(function(){map.invalidateSize()},60)};
+window.__mount=function(host){if(host){host.appendChild(MC)}else{var h=document.getElementById("t-map");if(MC.parentNode!==h){h.insertBefore(MC,h.firstChild);NAV.clearLayers();MC.classList.remove("big");if(APM&&BRK==="nav"){$("ap").value="";$("ap").onchange()}fitTo(L.latLng(C).toBounds(190000));CONS=false;CONSD=null;if(fr.length)show(ix)}}setTimeout(function(){map.invalidateSize()},60)};
 window.__brShow=function(){if(BRK){document.getElementById("brief-host").appendChild(MC);setTimeout(function(){map.invalidateSize()},60)}};
 window.__brLang=function(){brBtns();if(BRR)BRR()};
 window.__br={risk:vfrRisk,open:openBr};
@@ -2053,7 +2101,7 @@ var TRF=!!(F&&D.tr&&D.tr.cols&&h>=FT.length);$("tl").textContent=tx((TRF?"TENDEN
 rad.forEach(function(l,k){l.setOpacity(!F&&k==i&&$("cr").checked?.7:0)});
 FG.forEach(function(g,k){if(F&&k==h&&!APM)g.addTo(map);else map.removeLayer(g)});AFG.forEach(function(g,k){if(F&&k==h)g.addTo(map);else map.removeLayer(g)});
 var k=$("cs").value,ts=D.s[k]||[],b=-1;ts.forEach(function(t,j){if(Date.parse(t)/1000<=T+300)b=j});if(b<0)b=0;
-sat.forEach(function(l,j){l.setOpacity(!F&&j==b?.8:0)});(APM?asecs:secs)(F,h);mlab(F,TRF);tinfo(TRF,h)}
+sat.forEach(function(l,j){l.setOpacity(!F&&j==b?.8:0)});(APM?asecs:secs)(F,h);mlab(F,TRF);tinfo(TRF,h);swllUpd(T)}
 function step(){if(!run)return;show((ix+1)%fr.length);tm=setTimeout(step,ix==fr.length-1?2500:({1:1500,2:900,3:450})[$("cv").value])}
 function go(){nr=fr.length;addF();$("sl").max=Math.max(fr.length-1,0);ix=Math.max(nr-1,0);mkSat();show(ix);tm=setTimeout(step,900)}
 var te=0;
@@ -2280,6 +2328,11 @@ def map_data(points, sat, grid=None, apdata=None, extra=None):
     d["aps"] = {k: [v[0], v[1]] for k, v in {**AIRPORT_MENU, "LIRU": CENTER}.items()}
     d["mi"] = {"name": MODEL_NAMES.get(GRID_MODEL, GRID_MODEL), "n": len(MM.get("ids") or [])}
     d["gm"] = GRID_MODEL
+    try:
+        if SWLL_URL and SWLL_BOUNDS and "{H}" in SWLL_URL:
+            d["swll"] = {"u": SWLL_URL, "b": [float(v) for v in SWLL_BOUNDS.split(",")][:4]}
+    except ValueError:
+        pass
     if extra:
         d.update(extra)
     return d
@@ -2665,7 +2718,7 @@ def render(points, metars, now, missing=(), sat=None, grid=None, apdata=None, da
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Cruscotto LIRU</title><style>{CSS}</style></head><body>
 {LANG_JS}
-<header class="appbar"><div class="ttl"><span class="sweep"></span><div><h1>Cruscotto LIRU</h1><div class="mut sub">50 NM · {MODEL} · {now:%H:%M}Z · v2.4</div></div></div>
+<header class="appbar"><div class="ttl"><span class="sweep"></span><div><h1>Cruscotto LIRU</h1><div class="mut sub">50 NM · {MODEL} · {now:%H:%M}Z · v2.5</div></div></div>
 <div class="rt">{age_js}<button id="rf" class="rf" aria-label="Aggiorna / Refresh" title="Aggiorna / Refresh">⟳</button><div class="lang"><button data-l="it">IT</button><button data-l="en">EN</button></div></div></header>
 {banner_html(points, now)}
 <main>
