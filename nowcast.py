@@ -2018,13 +2018,29 @@ pre,.taf,.metar,code{background:linear-gradient(160deg,rgba(255,90,80,.08),rgba(
 .sheet-card{background:linear-gradient(160deg,#2a1214,#120a0b)}
 .cb-leg{color:var(--mut)}
 """
+CSS += r"""
+/* ===== Tema v5: rosso, nero e bianco ===== */
+:root{--sky:#ff4d4d;--sky2:#ffd0cc}
+body{background:radial-gradient(760px 480px at 0% -6%,rgba(255,255,255,.22),transparent 60%),radial-gradient(900px 560px at 100% 4%,rgba(220,30,40,.45),transparent 60%),radial-gradient(900px 600px at 50% 108%,rgba(190,20,30,.35),transparent 60%),linear-gradient(180deg,#160709 0%,#0a0506 55%,#1d080b 100%) fixed}
+.appbar{background:linear-gradient(105deg,#ff8f87 0%,#e0242c 32%,#7a0b12 68%,#140506 100%);box-shadow:0 16px 34px -16px rgba(255,255,255,.25)}
+.ttl h1{color:#fff;text-shadow:0 1px 8px rgba(0,0,0,.5)}.appbar .sub,.appbar .mut{color:#ffe9e6}
+.card{background:linear-gradient(150deg,rgba(255,255,255,.17) 0%,rgba(150,24,32,.55) 38%,rgba(14,7,8,.86) 100%);box-shadow:0 22px 44px -26px rgba(0,0,0,.9),inset 0 1px 0 rgba(255,255,255,.18)}
+.card h2,h2{color:#fff;text-shadow:0 0 14px rgba(255,80,70,.55)}
+.tabbar{background:linear-gradient(180deg,rgba(255,255,255,.14),rgba(20,8,10,.96))}.tabbar button.on{background:linear-gradient(135deg,#ffffff,#ffb3ad 40%,#e0242c);color:#2a0507}
+.btn,.hb,.chip,select,.ct-c,.rf,.optd>summary{background:linear-gradient(180deg,rgba(255,255,255,.2),rgba(120,20,28,.55));color:#fff}
+.hb.on,.stp i{background:linear-gradient(135deg,#fff,#ff8d85 45%,#d41a24);color:#2a0507}
+.tr.sel{box-shadow:0 0 0 3px rgba(255,255,255,.75),0 16px 30px -18px rgba(255,60,40,.6)}
+.cons-box,.ptd{background:linear-gradient(155deg,rgba(255,255,255,.10),rgba(255,70,60,.10))}
+.tile::before,.tr::before{opacity:.18}
+a{color:#ffc2bc}
+"""
 MAP_HTML = """<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <div class="card mapcard">
 <div class="viewbar"><label for="ap"><span class="it">Vista</span><span class="en">View</span></label><select id="ap"><option value="" data-it="LIRU · 50 NM" data-en="LIRU · 50 NM">LIRU · 50 NM</option><option value="IT" data-it="Italia intera" data-en="Whole Italy">Italia intera</option>__APOPT__</select></div>
 <div id="map"></div>
 <div class="bar"><button id="pl" class="btn">⏸</button><input type="range" id="sl" min="0" max="0" value="0"><b id="tl" data-info="trend">…</b></div>
 <div class="s" id="lg"></div><div class="s" id="ti"></div>
-<details class="optd"><summary><span class="it">⚙ Opzioni della mappa</span><span class="en">⚙ Map options</span></summary><div class="bar opts"><div class="optg"><b><span class="it">Livelli sulla mappa</span><span class="en">Map layers</span></b><label class="opt"><input type="checkbox" id="cr" checked> Radar</label>
+<details class="optd"><summary><span class="it">⚙ Opzioni della mappa</span><span class="en">⚙ Map options</span></summary><div class="bar opts"><div class="optg"><b><span class="it">Livelli sulla mappa</span><span class="en">Map layers</span></b><label class="opt"><input type="checkbox" id="cr"> <span class="it">Radar e previsione (si attiva toccando un settore)</span><span class="en">Radar and forecast (turns on when a sector is tapped)</span></label>
 <label class="opt"><input type="checkbox" id="ca" checked> <span class="it">Spazi aerei</span><span class="en">Airspaces</span></label>
 <label class="opt"><input type="checkbox" id="co" checked> <span class="it">Orografia</span><span class="en">Terrain</span></label>
 <label class="opt" id="swl" style="display:none"><input type="checkbox" id="cw"> <span class="it">Sovrapposizione SWLL</span><span class="en">SWLL overlay</span></label>
@@ -2068,7 +2084,7 @@ D.a.forEach(function(a){L.circleMarker([a[1],a[2]],{radius:3.5,color:K.ar,weight
 L.marker(C,{interactive:false,icon:L.divIcon({className:"liru",iconSize:[0,0],html:'<div class="ping"></div><div class="lm"></div><div class="ll">LIRU</div>'})}).addTo(map);
 var SW={},SL={},CWD={},TG=false,TGD=null,TWD={};
 function openSec(k){var id="sp-"+k;document.querySelectorAll(".sp").forEach(function(p){p.hidden=p.id!=id});
-var e=document.getElementById(id);if(e)e.scrollIntoView({behavior:"smooth",block:"start"});Object.keys(SW).forEach(function(x){SW[x].setStyle({weight:x==k?3:1})})}
+var cr_=$("cr");if(cr_&&!cr_.checked){cr_.checked=true;show(ix)}var e=document.getElementById(id);if(e)e.scrollIntoView({behavior:"smooth",block:"start"});Object.keys(SW).forEach(function(x){SW[x].setStyle({weight:x==k?3:1})})}
 Object.keys(D.sec).forEach(function(k){var s=D.sec[k];SW[k]=L.polygon(s.poly,{color:K.ring,weight:1,opacity:.45,fillColor:"#888",fillOpacity:0}).addTo(map);SW[k].on("click",function(){openSec(k)});
 SL[k]=L.marker(s.lab,{interactive:false,icon:L.divIcon({className:"sl",iconSize:[0,0],html:""})}).addTo(map)});
 function secs(F,h){Object.keys(D.sec).forEach(function(k){var s=D.sec[k],c,t,ag=null;
@@ -2166,14 +2182,14 @@ var TL0=null,TLV=0;
 function tileH(lb,val,un,lvl,ic,sub,key){var bars="";for(var k=0;k<4;k++)bars+='<i class="'+(lvl!=null&&k<=lvl?"on":"")+'"></i>';
 var cap=sub||(lvl!=null?lw(lvl):"n/d");return '<div class="tile c'+(lvl==null?"n":lvl)+'" data-info="'+key+'" data-ic="'+ic+'"><div class="tt"><span class="ti">'+ic+'</span><span class="tl">'+lb+'</span></div><div class="tv"><b>'+val+'</b> <span class="tu">'+un+'</span></div><div class="lvl">'+bars+'</div><div class="tc">'+cap+'</div></div>'}
 var TLA="";
-function tlInit(){var s=document.getElementById("tl-t");if(!s||s.dataset.i)return;s.dataset.i=1;var d=new Date();d.setUTCMinutes(0,0,0);var o='<option value="">'+tr2("Adesso (prossime ore)","Now (next hours)")+'</option>';
+function tlInit(){var s=document.getElementById("tl-t");if(!s||s.dataset.i)return;s.dataset.i=1;var d=new Date();d.setUTCMinutes(0,0,0);var o='<option value="">'+tr2("Adesso","Now")+'</option>';
 for(var i=1;i<=12;i++){var t=new Date(d.getTime()+i*3600000).toISOString().slice(0,13)+":00";o+='<option value="'+t+'">'+t.slice(11,16)+"Z</option>"}s.innerHTML=o;s.onchange=function(){apTiles(TLA)}}
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",tlInit);else tlInit();
 function apTiles(v){var box=document.getElementById("aptiles-b"),hd=document.getElementById("aptl"),st=document.getElementById("aptiles-s"),ms=document.getElementById("aptiles-m");if(!box)return;tlInit();
 if(v===undefined)v=TLA;TLA=v;var ap=(v&&v!=="IT"&&D.ap[v])?v:"LIRU",tsel=document.getElementById("tl-t").value;
 if(!TL0)TL0={b:box.innerHTML,h:hd.innerHTML,s:st.innerHTML,m:ms?ms.innerHTML:""};var my=++TLV;
 if(ap==="LIRU"&&!tsel){box.innerHTML=TL0.b;hd.innerHTML=TL0.h;st.innerHTML=TL0.s;if(ms)ms.innerHTML=TL0.m;return}
-var a=ap==="LIRU"?{lat:C[0],lon:C[1]}:D.ap[ap],v=ap;hd.textContent=ap+" · "+(tsel?tsel.slice(11,16)+"Z":tr2("prossime ore","next hours"));st.textContent=tr2("Calcolo dei riquadri…","Computing tiles…");if(ms)ms.innerHTML="";
+var a=ap==="LIRU"?{lat:C[0],lon:C[1]}:D.ap[ap],v=ap;hd.textContent=ap+(tsel?" · "+tsel.slice(11,16)+"Z":"");st.textContent=tr2("Calcolo dei riquadri…","Computing tiles…");if(ms)ms.innerHTML="";
 var vr="cape,wind_speed_10m,wind_gusts_10m,temperature_2m,dew_point_2m,freezing_level_height,cloud_cover_low,cloud_cover_mid,cloud_cover_high,precipitation,showers,weather_code,temperature_925hPa,temperature_850hPa,relative_humidity_925hPa,relative_humidity_850hPa,wind_speed_925hPa,wind_speed_850hPa",mod=D.br.best||"icon_eu";
 function rq(m){return fetch("https://api.open-meteo.com/v1/forecast?latitude="+a.lat+"&longitude="+a.lon+"&hourly="+vr+"&models="+m+"&wind_speed_unit=kn&timezone=UTC&forecast_hours=14").then(function(r){if(!r.ok)throw new Error("HTTP "+r.status);return r.json()})}
 rq(mod).catch(function(){return rq("icon_eu")}).then(function(d){if(my!==TLV)return;var h=d.hourly,ix=tsel?h.time.indexOf(tsel):0;if(ix<0)throw new Error(tr2("ora non disponibile","time not available"));var g=function(n){return h[n]?h[n][ix]:null},R=Math.round,
@@ -2462,7 +2478,7 @@ function mkSat(){sat.forEach(function(l){map.removeLayer(l)});sat=[];var k=$("cs
 function show(i){ix=i;if(!fr.length)return;var T=fr[i],F=i>=nr,h=i-nr;$("sl").value=i;
 var TRF=!!(F&&D.tr&&D.tr.cols&&h>=FT.length);$("tl").textContent=tx((TRF?"TENDENZA · +"+D.tr.cols[h-FT.length].lead+"h · ":F?"PREVISIONE · entro le ":"")+new Date(T*1000).toISOString().substr(11,5)+"Z");$("tl").className=TRF?"tr3":F?"fc":"";
 rad.forEach(function(l,k){l.setOpacity(!F&&k==i&&$("cr").checked?.7:0)});
-FG.forEach(function(g,k){if(F&&k==h&&!APM)g.addTo(map);else map.removeLayer(g)});AFG.forEach(function(g,k){if(F&&k==h)g.addTo(map);else map.removeLayer(g)});
+var CRN=$("cr").checked;FG.forEach(function(g,k){if(CRN&&F&&k==h&&!APM)g.addTo(map);else map.removeLayer(g)});AFG.forEach(function(g,k){if(CRN&&F&&k==h)g.addTo(map);else map.removeLayer(g)});
 var k=$("cs").value,ts=D.s[k]||[],b=-1;ts.forEach(function(t,j){if(Date.parse(t)/1000<=T+300)b=j});if(b<0)b=0;
 sat.forEach(function(l,j){l.setOpacity(!F&&j==b?.8:0)});(APM?asecs:secs)(F,h);mlab(F,TRF);tinfo(TRF,h);swllUpd(T)}
 function step(){if(!run)return;show((ix+1)%fr.length);tm=setTimeout(step,ix==fr.length-1?2500:({1:1500,2:900,3:450})[$("cv").value])}
@@ -3102,12 +3118,12 @@ def render(points, metars, now, missing=(), sat=None, grid=None, apdata=None, da
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Cruscotto LIRU</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet"><style>{CSS}</style></head><body>
 {LANG_JS}
-<header class="appbar"><div class="ttl"><span class="sweep"></span><div><h1>Cruscotto LIRU</h1><div class="mut sub">50 NM · {MODEL} · {now:%H:%M}Z · v4.0</div></div></div>
+<header class="appbar"><div class="ttl"><span class="sweep"></span><div><h1>Cruscotto LIRU</h1><div class="mut sub">50 NM · {MODEL} · {now:%H:%M}Z · v4.1</div></div></div>
 <div class="rt">{age_js}<button id="rf" class="rf" aria-label="Aggiorna / Refresh" title="Aggiorna / Refresh">⟳</button><div class="lang"><button data-l="it">IT</button><button data-l="en">EN</button></div></div></header>
 {banner_html(points, now)}
 <main>
 <section id="t-map" class="tab on">{map_card}
-<div class="card" id="aptiles"><h2 id="aptl">{T("LIRU · prossime ore", "LIRU · next hours")}</h2><label class="tsel">{T("Orario", "Time")}<select id="tl-t"></select></label><div class="tiles" id="aptiles-b">{tiles}</div>
+<div class="card" id="aptiles"><h2 id="aptl">LIRU</h2><label class="tsel">{T("Orario", "Time")}<select id="tl-t"></select></label><div class="tiles" id="aptiles-b">{tiles}</div>
 <div class="s" id="aptiles-s">{liru_ph} · {T("Regime", "Regime")}: {regime(points)}<br>{top}</div><div id="aptiles-m">{missing_note(missing)}</div>
 <div class="s tip">{T("Tocca una tessera per capire cosa significa.", "Tap a tile to see what it means.")}</div></div>
 <div class="mut hint">{T("Tocca un settore sulla mappa per METAR/TAF fittizi e immagine prevista.", "Tap a sector on the map for fictitious METAR/TAF and the forecast image.")}</div>{cards}{foot}</section>
