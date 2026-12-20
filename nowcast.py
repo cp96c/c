@@ -299,7 +299,8 @@ def grid_analysis(g, now):
                     if abs(diff) <= 22.5 and (best is None or RANK[codes[t][c]] > RANK[best]):
                         best = codes[t][c]
             sec[name].append(best)
-    return {"t": [g["t"][i] for i in ti], "cl": clusters, "sec": sec}
+    pr = [[round(max(V["precipitation"][ti[t]][c] or 0, V["showers"][ti[t]][c] or 0), 1) for c in range(N * N)] for t in range(T)]
+    return {"t": [g["t"][i] for i in ti], "cl": clusters, "sec": sec, "pr": pr, "n": N}
 
 
 def apply_grid(points, ga):
@@ -410,9 +411,7 @@ ITALY_BB = (6.0, 35.3, 19.0, 47.3)
 # SWLL (carta del tempo significativo a bassa quota, Aeronautica Militare).
 # Gli indirizzi delle immagini contengono un codice diverso per ogni carta: li cerco sulla pagina pubblica; in piu'
 # si possono indicare a mano nel file swll.json del repository: {"urls": [...], "bounds": [sud, ovest, nord, est]}.
-SWLL_PAGE = "https://www.meteoam.it/it/swll"
-SWLL_TOKEN = "98b13e8e1bae4b9baf957b0062164421"
-SWLL_RE = re.compile(r"https://cm\.meteoam\.it/content/published/api/v1\.1/assets/[0-9a-f-]{36}/[^\"'\s\\<>]*?CNMC_FAX_(\d{12})_ITALIA_SW@*_999100@*_(\d{3})_000_@*\.GIF")
+SWLL_RE2 = re.compile(r"https://www\.deskaeronautico\.it/swll/SWLL_(\d{2})(\d{2})(\d{2})_[0-9a-f]+\.png")
 
 
 def swll_conf():
@@ -423,27 +422,29 @@ def swll_conf():
 
 
 def fetch_swll():
-    """Elenco delle carte SWLL disponibili: [{'v': validita' (epoch s), 'u': indirizzo immagine}]. Vuoto se non raggiungibili."""
-    texts = []
-    try:
-        h = requests.get(SWLL_PAGE, timeout=30, headers={"User-Agent": "Mozilla/5.0"}).text
-        texts.append(h)
-        m = re.search(r'"buildId"\s*:\s*"([^"]+)"', h)
-        if m:
-            texts.append(requests.get(f"https://www.meteoam.it/_next/data/{m.group(1)}/it/swll.json", timeout=30,
-                                      headers={"User-Agent": "Mozilla/5.0"}).text)
-    except Exception as e:  # noqa: BLE001
-        print("SWLL: pagina non raggiungibile:", e)
-    texts.append("\n".join(swll_conf().get("urls", [])))
+    """Carte SWLL elencate a mano in swll.json ("urls"): [{'v': validita' (epoch s), 'u': indirizzo}]. Nome file: SWLL_GGOOMM_codice.png (giorno, ora, minuto UTC).
+    Il sito non permette la lettura automatica delle sue pagine: gli indirizzi si aggiornano a mano."""
+    now = dt.datetime.now(dt.timezone.utc)
     out = {}
-    for t in texts:
-        for m in SWLL_RE.finditer(t.replace("\\/", "/").replace("\\u0026", "&")):
-            run = dt.datetime.strptime(m.group(1), "%Y%m%d%H%M").replace(tzinfo=dt.timezone.utc)
-            v = int((run + dt.timedelta(hours=int(m.group(2)))).timestamp())
-            out[v] = m.group(0) + f"?format=webp&type=responsiveimage&channelToken={SWLL_TOKEN}"
+    for u in swll_conf().get("urls", []):
+        m = SWLL_RE2.search(u)
+        if not m:
+            continue
+        d, h, mi = int(m.group(1)), int(m.group(2)), int(m.group(3))
+        best = None
+        for off in (-1, 0, 1):
+            y, mo = now.year, now.month + off
+            y, mo = (y - 1, 12) if mo < 1 else (y + 1, 1) if mo > 12 else (y, mo)
+            try:
+                t = dt.datetime(y, mo, d, h, mi, tzinfo=dt.timezone.utc)
+            except ValueError:
+                continue
+            if best is None or abs((t - now).total_seconds()) < abs((best - now).total_seconds()):
+                best = t
+        if best:
+            out[int(best.timestamp())] = m.group(0)
     print("SWLL: carte trovate:", len(out))
     return [{"v": v, "u": out[v]} for v in sorted(out)]
-NE_URL = "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/"
 
 
 def _clip_poly(pts, bb):
@@ -1804,6 +1805,37 @@ def sector_card(sec, by, now):
             f'<div class="ctl">{btns}</div><div class="sc">{sector_map(sec, by)}<div class="info">{rings}</div></div></div>')
 
 
+CSS += """
+/* ===== Tema "scuola di volo": pannello strumenti, carta aeronautica, segnaletica di pista ===== */
+:root{--bg:#e9eef4;--fg:#0b1f33;--mut:#4a5d72;--card:#ffffff;--bd:#c5d0dc;--bar:rgba(11,37,69,.97);--navy:#0b2545;--navy2:#13315c;--amber:#ffb703;--sky:#0b6bcb;
+--c0:#d9f0dc;--c1:#fff3bf;--c2:#ffe0b8;--c3:#ffd1d1;--cn:#dfe6ee}
+@media (prefers-color-scheme:dark){:root{--bg:#070d16;--fg:#e6edf5;--mut:#8da2b8;--card:#0f1826;--bd:#22344b;--bar:rgba(7,13,22,.97);--sky:#4cc2ff;
+--c0:#123a22;--c1:#473f0a;--c2:#4d2d0c;--c3:#4d1414;--cn:#172538}}
+body{font-family:"Inter","Segoe UI",system-ui,-apple-system,Roboto,sans-serif;letter-spacing:.005em;background:var(--bg)}
+.appbar{background:linear-gradient(180deg,var(--navy2),var(--navy));color:#fff;border-bottom:0;box-shadow:0 2px 0 var(--amber),0 6px 16px rgba(0,0,0,.25);position:sticky}
+.appbar::after{content:"";position:absolute;left:0;right:0;bottom:-6px;height:3px;background:repeating-linear-gradient(90deg,#fff 0 14px,transparent 14px 28px);opacity:.55}
+.ttl h1{font-size:15px;text-transform:uppercase;letter-spacing:.1em;font-weight:800;color:#fff;white-space:nowrap}.appbar .sub,.appbar .mut{color:#b8c9dd}
+.appbar #age{background:rgba(255,255,255,.12);color:#e8f0fa;border:1px solid rgba(255,255,255,.2);font-variant-numeric:tabular-nums}
+.appbar .rf{background:rgba(255,255,255,.1);color:#fff;border:1px solid rgba(255,255,255,.28)}.appbar .lang{border-color:rgba(255,255,255,.3);border-radius:6px}.appbar .lang button{background:none;color:#cfe0f3}.appbar .lang button.on{background:var(--amber);color:#0b2545}
+.card{border-radius:6px;border:1px solid var(--bd);border-left:4px solid var(--sky);box-shadow:0 1px 2px rgba(11,37,69,.12)}
+.card h2,h2{font-size:12px;text-transform:uppercase;letter-spacing:.14em;font-weight:800;color:var(--sky)}
+.banner{border-radius:6px;border-left-width:8px;box-shadow:0 1px 2px rgba(11,37,69,.18)}
+.tile{border-radius:6px;font-variant-numeric:tabular-nums}.tile .tv b{font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;letter-spacing:-.02em}
+pre,.taf,.metar,code{font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;border-radius:4px}
+.tabbar{background:linear-gradient(0deg,var(--navy),var(--navy2));border-top:2px solid var(--amber);border-radius:0;backdrop-filter:none}
+.tabbar button{color:#a9bdd3;border-radius:6px}.tabbar button.on{background:rgba(255,183,3,.16);color:#ffd166;box-shadow:inset 0 -3px 0 var(--amber)}
+.btn,.hb,.chip,select,.tr,.ct-c{border-radius:6px}.tr{border-left-width:6px}
+.chip{background:var(--card);border:1px solid var(--bd);border-bottom:3px solid var(--sky)}
+.mapcard,#map{border-radius:6px}.mapcard{border-left:4px solid var(--amber)}
+.cons-box,.cons-top{border-radius:6px;background:var(--card)}
+.cb-c{border-radius:3px;font-family:ui-monospace,Menlo,Consolas,monospace}
+.pill,.clb,.cl{border-radius:4px}
+.limits,.disc{border-radius:6px}
+a{color:var(--sky)}
+::selection{background:var(--amber);color:#0b2545}
+"""
+
+
 MAP_HTML = """<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <div class="card mapcard">
 <div class="viewbar"><label for="ap"><span class="it">Vista</span><span class="en">View</span></label><select id="ap"><option value="" data-it="LIRU · 50 NM" data-en="LIRU · 50 NM">LIRU · 50 NM</option><option value="IT" data-it="Italia intera" data-en="Whole Italy">Italia intera</option>__APOPT__</select></div>
@@ -1942,7 +1974,8 @@ hour.push(apCluster(a,pts,comp,codes[t],dur,t,ti[t],HL,step,cs,k0,nT))}cl.push(h
 var sec={};Object.keys(D.sb).forEach(function(k){sec[k]=[];for(var t2=0;t2<nT;t2++){var best=null;
 pts.forEach(function(p,c2){var d=Math.hypot(p.x,p.y);if(codes[t2][c2]&&d>1&&d<=50){var df=(((Math.atan2(p.x,p.y)*180/Math.PI+360)%360)-D.sb[k]+540)%360-180;
 if(Math.abs(df)<=22.5&&(best==null||D.rk[codes[t2][c2]]>D.rk[best]))best=codes[t2][c2]}});sec[k].push(best)}});
-return {t:ti.map(function(i){return T[i]}),cl:cl,sec:sec}}
+var pr=[];for(t=0;t<nT;t++)pr.push(pts.map(function(p,c1){var h=HL[c1];return Math.max(h.precipitation[ti[t]]||0,h.showers[ti[t]]||0)}));
+return {t:ti.map(function(i){return T[i]}),cl:cl,sec:sec,pr:pr}}
 function apFetch(a){var cs=Math.cos(a.lat*Math.PI/180),pts=[],ch=[],i,j,vars="precipitation,showers,weather_code,cape,temperature_2m,wind_speed_700hPa,wind_direction_700hPa";
 for(j=0;j<NG;j++)for(i=0;i<NG;i++){var x=-50+100*i/(NG-1),y=-50+100*j/(NG-1);pts.push({x:x,y:y,lat:+(a.lat+y/60).toFixed(4),lon:+(a.lon+x/(60*cs)).toFixed(4)})}
 for(i=0;i<pts.length;i+=45)ch.push(pts.slice(i,i+45));
@@ -1966,7 +1999,7 @@ w.bindPopup(function(){if(!AN)return "<b>"+v+" · "+k+"</b><br>"+tx("analisi in 
 map.fitBounds(L.latLng([a.lat,a.lon]).toBounds(190000));
 fillAp(v);b.style.display="";
 setSt("Analisi attorno a "+v+"…");
-apFetch(a).then(function(an){if(APM!==v)return;AN=an;AFG=FT.map(function(t){var j=an.t.indexOf(t);return j<0?L.layerGroup([]):mkCl(an.cl[j])});
+apFetch(a).then(function(an){if(APM!==v)return;AN=an;AFG=FT.map(function(t){var j=an.t.indexOf(t);return j<0?L.layerGroup([]):(function(){var g=mkCl(an.cl[j]);if(an.pr&&an.pr[j])g.addLayer(rasterOv(an.pr[j],NG,a.lat,a.lon));return g})()});
 setSt("Previsione attorno a "+v+": griglia "+NG+"×"+NG);show(ix)}).catch(function(e){if(APM===v)setSt("Previsione attorno a "+v+" non disponibile ("+(e&&e.message||e)+")")})}
 show(ix)};
 var NAV=L.layerGroup().addTo(map),AIRD=[],MC=document.querySelector(".mapcard"),BRK=null,BRR=null,CONS=false,CONSK=["N","NE","E"],ML=document.createElement("div");
@@ -2157,9 +2190,20 @@ function legend(){$("lg").innerHTML=[tr2("pioggia debole","light rain"),tr2("pio
 function arrow(g,lat,lon,m,v){var d=Math.min(v/2,26)*1852,a=m*Math.PI/180,la=lat+d*Math.cos(a)/111320,lo=lon+d*Math.sin(a)/(111320*Math.cos(lat*Math.PI/180));
 g.push(L.polyline([[lat,lon],[la,lo]],{color:K.ar,weight:2.2,interactive:false,className:"flow"}));
 g.push(L.marker([la,lo],{interactive:false,icon:L.divIcon({className:"ar",iconSize:[0,0],html:'<div style="transform:translate(-50%,-50%) rotate('+m+'deg)"><span class="ap">▲</span></div>'})}))}
-function mkC(h){return mkCl(D.cl.c[h]||[])}
+function precipRGBA(f,N,F){var M=(N-1)*F+1,A=new Float32Array(M*M),B=new Float32Array(M*M),x,y,i,j,k;
+var cs=function(t){return (1-Math.cos(t*Math.PI))/2};
+for(y=0;y<M;y++){var gy=(M-1-y)/F,j0=Math.min(N-2,Math.floor(gy)),ty=cs(gy-j0);for(x=0;x<M;x++){var gx=x/F,i0=Math.min(N-2,Math.floor(gx)),tx=cs(gx-i0),
+a=f[j0*N+i0]||0,b=f[j0*N+i0+1]||0,c=f[(j0+1)*N+i0]||0,d=f[(j0+1)*N+i0+1]||0;A[y*M+x]=(a*(1-tx)+b*tx)*(1-ty)+(c*(1-tx)+d*tx)*ty}}
+for(k=0;k<2;k++){for(y=0;y<M;y++)for(x=0;x<M;x++){var s=0,n=0;for(j=-2;j<=2;j++)for(i=-2;i<=2;i++){var yy=y+j,xx=x+i;if(yy>=0&&yy<M&&xx>=0&&xx<M){s+=A[yy*M+xx];n++}}B[y*M+x]=s/n}var T=A;A=B;B=T}
+var ST=[[.1,110,185,255],[.5,40,130,255],[1,60,200,90],[2.5,240,220,40],[5,250,150,30],[10,235,50,40],[20,200,40,200]],out=new Uint8ClampedArray(M*M*4);
+for(i=0;i<M*M;i++){var v=A[i];if(v<.06)continue;var r,g,bb,q=0;while(q<ST.length-1&&v>ST[q+1][0])q++;
+if(v<=ST[0][0]){r=ST[0][1];g=ST[0][2];bb=ST[0][3]}else if(q>=ST.length-1){r=ST[q][1];g=ST[q][2];bb=ST[q][3]}else{var u=(v-ST[q][0])/(ST[q+1][0]-ST[q][0]);r=ST[q][1]+(ST[q+1][1]-ST[q][1])*u;g=ST[q][2]+(ST[q+1][2]-ST[q][2])*u;bb=ST[q][3]+(ST[q+1][3]-ST[q][3])*u}
+out[4*i]=r;out[4*i+1]=g;out[4*i+2]=bb;out[4*i+3]=Math.min(1,(v-.06)/.35)*215}
+return {m:M,d:out}}
+function rasterOv(f,N,la,lo){var R=precipRGBA(f,N,10),cv=document.createElement("canvas");cv.width=cv.height=R.m;var cx=cv.getContext("2d"),im=cx.createImageData(R.m,R.m);im.data.set(R.d);cx.putImageData(im,0,0);
+var cs=Math.cos(la*Math.PI/180);return L.imageOverlay(cv.toDataURL("image/png"),[[la-50/60,lo-50/(60*cs)],[la+50/60,lo+50/(60*cs)]],{pane:"rad",opacity:.85,interactive:false})}
+function mkC(h){var g=mkCl(D.cl.c[h]||[]);if(D.cl.pr&&D.cl.pr[h]&&D.cl.n)g.addLayer(rasterOv(D.cl.pr[h],D.cl.n,C[0],C[1]));return g}
 function mkCl(list){var g=[];list.forEach(function(c){var col=SC[c.k];
-g.push(L.polygon(c.p,{color:col,weight:2,opacity:.95,fillColor:col,fillOpacity:.3,interactive:false,className:"cellp k"+c.k}));
 if(c.m!=null&&c.v)arrow(g,c.c[0],c.c[1],c.m,c.v);
 if(c.lb){var sz=(c.L-c.W<5)?"ø~"+c.L+" NM":"~"+c.L+"×"+c.W+" NM";
 g.push(L.marker(c.c,{interactive:false,icon:L.divIcon({className:"cl",iconSize:[0,0],html:'<div class="clb k'+c.k+'"><b>'+c.x+'</b><span>'+(c.v!=null?c.v+" kt · ":"")+(c.o?"≥":"~")+c.d+" h</span><span>"+sz+"</span></div>"})}))}});
@@ -2615,7 +2659,7 @@ def _map_data0(points, sat, grid=None, apdata=None):
     lines = [[list(CENTER), list(destination(CENTER[0], CENTER[1], b + 22.5, 50))] for b in SECTORS.values()]
     return {"c": list(CENTER), "p": points_data(points), "ft": [h["t"] for h in points[1]["hrs"]] if len(points) > 1 else [], "l": lines, "s": sat or {}, "a": [[k, v[0], v[1], 0 if k in AIRPORT_MENU else 1] for k, v in {**AIRPORTS, **AIRPORT_MENU}.items()],
             "ap": apdata or {},
-            "cl": ({"t": grid["t"], "c": grid["cl"]} if grid else None), "geo": GEO, "sec": sector_data(points), "rk": RANK, "sb": SECTORS}
+            "cl": ({"t": grid["t"], "c": grid["cl"], "pr": grid.get("pr"), "n": grid.get("n")} if grid else None), "geo": GEO, "sec": sector_data(points), "rk": RANK, "sb": SECTORS}
 
 
 def compass_box(sec, by, now):
@@ -2818,7 +2862,7 @@ def render(points, metars, now, missing=(), sat=None, grid=None, apdata=None, da
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Cruscotto LIRU</title><style>{CSS}</style></head><body>
 {LANG_JS}
-<header class="appbar"><div class="ttl"><span class="sweep"></span><div><h1>Cruscotto LIRU</h1><div class="mut sub">50 NM · {MODEL} · {now:%H:%M}Z · v2.7</div></div></div>
+<header class="appbar"><div class="ttl"><span class="sweep"></span><div><h1>Cruscotto LIRU</h1><div class="mut sub">50 NM · {MODEL} · {now:%H:%M}Z · v2.8</div></div></div>
 <div class="rt">{age_js}<button id="rf" class="rf" aria-label="Aggiorna / Refresh" title="Aggiorna / Refresh">⟳</button><div class="lang"><button data-l="it">IT</button><button data-l="en">EN</button></div></div></header>
 {banner_html(points, now)}
 <main>

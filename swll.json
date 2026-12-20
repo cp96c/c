@@ -1,8 +1,9 @@
 {
  "urls": [
-  "https://cm.meteoam.it/content/published/api/v1.1/assets/3645e25a-a58e-4bb8-859a-ff3e97e2a622/Medium/MAPPE/CNMC_FAX_202612200000_ITALIA_SW@@@@@@_999100@@@@@@_018_000_@@@@.GIF?format=webp&type=responsiveimage&channelToken=98b13e8e1bae4b9baf957b0062164421",
-  "https://cm.meteoam.it/content/published/api/v1.1/assets/537c74dd-3128-4fdf-8f56-20368f3ca91e/Medium/MAPPE/CNMC_FAX_202612200000_ITALIA_SW@@@@@@_999100@@@@@@_012_000_@@@@.GIF?format=webp&type=responsiveimage&channelToken=98b13e8e1bae4b9baf957b0062164421",
-  "https://cm.meteoam.it/content/published/api/v1.1/assets/52d38522-0e4c-43a9-8f31-118f6f86b2a6/Medium/MAPPE/CNMC_FAX_202612200000_ITALIA_SW@@@@@@_999100@@@@@@_006_000_@@@@.GIF?format=webp&type=responsiveimage&channelToken=98b13e8e1bae4b9baf957b0062164421"
+  "https://www.deskaeronautico.it/swll/SWLL_210000_579c.png",
+  "https://www.deskaeronautico.it/swll/SWLL_200600_b2a6.png",
+  "https://www.deskaeronautico.it/swll/SWLL_201200_a91e.png",
+  "https://www.deskaeronautico.it/swll/SWLL_201800_a622.png"
  ],
  "bounds": []
 }
