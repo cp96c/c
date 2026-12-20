@@ -1458,9 +1458,9 @@ CSS += """
 .brhead{display:flex;align-items:center;gap:10px;margin-bottom:6px}.brhead .pill2{padding:3px 10px;border-radius:999px;font-weight:700;font-size:13px}
 .cons-box{margin:10px 0;padding:10px;border:1px solid var(--bd);border-radius:12px;background:var(--card2,rgba(127,127,127,.08))}
 .cb-h{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline;margin-bottom:6px}
-.cb-grid{display:grid;grid-template-columns:34px repeat(6,1fr);gap:3px;margin:3px 0}.cb-k{font-weight:700;align-self:center}
+.cb-grid{display:grid;grid-template-columns:44px repeat(6,1fr);gap:3px;margin:3px 0}.cb-k{font-weight:700;align-self:center}
 .cb-t{font-size:10px;text-align:center;color:var(--mut)}.cb-c{font-size:10px;text-align:center;border-radius:6px;padding:4px 1px;color:#000;font-weight:600;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
-.cb-c.c0{background:#43a047}.cb-c.c1{background:#e6c200}.cb-c.c3{background:#ef5350}
+.cb-c.c2{background:#f08a24}.cb-c.c0{background:#43a047}.cb-c.c1{background:#e6c200}.cb-c.c3{background:#ef5350}
 .cb-th{margin-top:8px;font-size:13px}.cb-sec{margin:4px 0}.cb-r{display:flex;gap:8px;align-items:center;padding:2px 0 2px 8px}
 .cb-r i.bd{width:10px;height:10px;border-radius:50%;flex:none;background:var(--acc,#7a8794)}.cb-r i.c1{--acc:#e6c200}.cb-r i.c3{--acc:#ef5350}.cb-r i.c0{--acc:#43a047}
 .cb-br{margin-top:8px;font-size:13.5px;line-height:1.5}.cb-br p{margin:3px 0}
@@ -1472,6 +1472,9 @@ CSS += """
 .ct-chips{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:6px;margin-top:8px}
 .ct-c{border:2px solid transparent;border-radius:10px;padding:7px 8px;text-align:left;font:inherit;color:#000;cursor:pointer}
 .ct-c b{display:block;font-size:13px}.ct-c small{font-size:11px;opacity:.85}.ct-c.c0{background:#43a047}.ct-c.c1{background:#e6c200}.ct-c.c3{background:#ef5350}.ct-c.sel{border-color:var(--fg,#fff);box-shadow:0 0 0 2px rgba(255,255,255,.35)}
+.ptd{margin:8px 0;border-radius:14px;padding:0 10px 8px;background:linear-gradient(135deg,rgba(10,115,214,.07),rgba(10,115,214,.02))}
+.ptd>summary{cursor:pointer;display:flex;justify-content:space-between;gap:8px;align-items:center;padding:10px 2px;list-style:none;font-size:15px}.ptd>summary::-webkit-details-marker{display:none}
+.ptd>summary span{font-size:12px;padding:3px 10px;border-radius:999px;color:#000;font-weight:600}.ptd.c0>summary span{background:#43a047}.ptd.c1>summary span{background:#e6c200}.ptd.c3>summary span{background:#ef5350}
 .why{font-size:13px;margin:8px 0 2px;line-height:1.5}
 .mlab{position:absolute;left:8px;bottom:8px;z-index:800;background:rgba(14,18,24,.82);color:#fff;font-size:11px;padding:3px 8px;border-radius:8px;pointer-events:none;max-width:70%}
 """
@@ -1847,6 +1850,32 @@ a{color:var(--sky)}
 """
 
 
+
+CSS += """
+/* ===== Tema v3: tutto sfumato, niente bordi, loghi tenui ===== */
+body{background:radial-gradient(900px 520px at 8% -8%,rgba(42,168,224,.38),transparent 62%),radial-gradient(760px 460px at 100% 6%,rgba(255,159,28,.20),transparent 58%),radial-gradient(900px 600px at 50% 105%,rgba(120,160,255,.22),transparent 60%),linear-gradient(180deg,var(--g1) 0%,var(--g2) 50%,var(--g3) 100%) fixed}
+@media (prefers-color-scheme:dark){body{background:radial-gradient(900px 520px at 8% -8%,rgba(42,140,224,.35),transparent 62%),radial-gradient(760px 460px at 100% 6%,rgba(255,159,28,.10),transparent 58%),radial-gradient(900px 600px at 50% 105%,rgba(90,110,255,.20),transparent 60%),linear-gradient(180deg,var(--g1) 0%,var(--g2) 55%,var(--g3) 100%) fixed}}
+.card,.tile,.tr,.btn,.hb,.chip,select,.ct-c,.cons-box,.cons-top,.ptd,.taf,pre,.mapcard,#map,.banner,.limits,.disc,.cb-c,.pill,.clb,.cl,.rf,#age,.lang,.lang button,.tabbar,.navsel select,.sheet-card,.mrow,.foot>div{border:0!important;outline:0!important}
+.card{border-radius:24px;background:linear-gradient(155deg,rgba(255,255,255,.92),rgba(226,239,255,.70));-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);box-shadow:0 22px 44px -26px rgba(11,79,174,.45),0 2px 10px -4px rgba(11,79,174,.12)}
+@media (prefers-color-scheme:dark){.card{background:linear-gradient(155deg,rgba(28,56,102,.78),rgba(12,26,52,.62));box-shadow:0 22px 44px -26px rgba(0,0,0,.7)}}
+.mapcard,#map{border-radius:22px;box-shadow:0 22px 44px -26px rgba(11,79,174,.5)}
+.tile,.tr{position:relative;overflow:hidden;border-radius:20px;box-shadow:0 16px 30px -22px rgba(11,79,174,.55)}
+.tile::after,.tr::after{content:attr(data-ic);position:absolute;right:6px;bottom:-6px;font-size:80px;line-height:1;opacity:.30;filter:blur(1.6px) saturate(1.5);pointer-events:none;-webkit-mask-image:linear-gradient(135deg,transparent 5%,#000 75%);mask-image:linear-gradient(135deg,transparent 5%,#000 75%)}
+.tr::after{font-size:64px;bottom:-4px}.tile>*,.tr>*{position:relative;z-index:1}
+.tr.sel{box-shadow:0 0 0 3px rgba(42,168,224,.55),0 16px 30px -18px rgba(11,79,174,.7)}
+.banner{border-radius:22px;position:relative;overflow:hidden}.banner::after{content:"⛅";position:absolute;right:6px;top:-6px;font-size:70px;opacity:.14;filter:blur(1.6px);pointer-events:none}
+.btn,.hb,.chip,select,.ct-c,.rf{box-shadow:0 8px 18px -12px rgba(11,79,174,.55)}
+.ct-c.sel{box-shadow:0 0 0 3px rgba(255,255,255,.8),0 10px 22px -10px rgba(0,0,0,.45)}
+.appbar{border-radius:0 0 26px 26px;box-shadow:0 16px 34px -16px rgba(11,79,174,.7)}
+.tabbar{border-radius:26px 26px 0 0;box-shadow:0 -14px 34px -18px rgba(11,79,174,.55)}
+.bl{border-bottom:0;background:linear-gradient(90deg,transparent,rgba(11,79,174,.07),transparent)}.bl:nth-child(odd){background:linear-gradient(90deg,rgba(11,79,174,.06),transparent 85%)}
+pre,.taf{background:linear-gradient(155deg,rgba(10,115,214,.08),rgba(10,115,214,.16))}
+.cons-box,.ptd{background:linear-gradient(155deg,rgba(10,115,214,.10),rgba(255,255,255,0))}
+.limits{background:linear-gradient(135deg,rgba(255,90,90,.14),rgba(255,90,90,.03))}
+.sheet-card{background:linear-gradient(160deg,var(--card),var(--bg))}
+"""
+
+
 MAP_HTML = """<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <div class="card mapcard">
 <div class="viewbar"><label for="ap"><span class="it">Vista</span><span class="en">View</span></label><select id="ap"><option value="" data-it="LIRU · 50 NM" data-en="LIRU · 50 NM">LIRU · 50 NM</option><option value="IT" data-it="Italia intera" data-en="Whole Italy">Italia intera</option>__APOPT__</select></div>
@@ -1904,11 +1933,7 @@ SL[k]=L.marker(s.lab,{interactive:false,icon:L.divIcon({className:"sl",iconSize:
 function secs(F,h){Object.keys(D.sec).forEach(function(k){var s=D.sec[k],c,t,ag=null;
 if(TG&&TGD&&TWD[k]){var jt=F?TGD.t.indexOf(FT[h]):0;if(jt<0)jt=0;var TRq=F&&h>=FT.length,xt=TRq?{l:0,s:[""]}:((TGD.s[k]||[])[jt]||{l:0,s:["OK"]}),ql=xt.l;SW[k].setStyle({fillOpacity:0,opacity:0});SL[k].setIcon(L.divIcon({className:"sl",iconSize:[0,0],html:""}));
 TWD[k].w.setStyle({fillColor:SC[ql],color:SC[ql],fillOpacity:ql?.3:.06,opacity:ql?.95:.5,weight:ql?2:1});TWD[k].l.setIcon(pillIcon(k,ql,xt.s[0]==="OK"?"":xt.s[0],null));return}
-if(CONS&&(CONSD||D.cons)){if(CWD[k]){SW[k].setStyle({fillOpacity:0,opacity:0});SL[k].setIcon(L.divIcon({className:"sl",iconSize:[0,0],html:""}))}if(CONSK.indexOf(k)<0){SW[k].setStyle({fillOpacity:0,opacity:.1});SL[k].setIcon(L.divIcon({className:"sl",iconSize:[0,0],html:""}));return}
-var l=0,tt="OK";
-if(F&&D.tr&&h>=FT.length){var e0=(D.tr.rows[k]||[])[h-FT.length];if(e0&&e0.c){l=(e0.c.indexOf("TS")>=0||e0.c.charAt(0)==="+")?2:1;tt=e0.c}}
-else{var DCm=CONSD||D.cons,j0=F?DCm.t.indexOf(FT[h]):0;if(j0<0)j0=0;var x=(DCm.s[k]||[])[j0];if(x){l=x.l;tt=l===0?"OK":tr2(x.s[0],x.s[1])}}
-var col=l===0?SC[0]:l===1?SC[1]:SC[3];if(CWD[k]){CWD[k].w.setStyle({fillColor:col,color:col,fillOpacity:.32,opacity:.95,weight:2});CWD[k].l.setIcon(pillIcon(k,l===2?3:l,tt,null))}else{SW[k].setStyle({fillColor:col,color:col,fillOpacity:.3,opacity:.95,weight:2});SL[k].setIcon(pillIcon(k,l===2?3:l,tt,null))}return}
+if(CONS){SW[k].setStyle({fillOpacity:0,opacity:0});SL[k].setIcon(L.divIcon({className:"sl",iconSize:[0,0],html:""}));return}
 if(F&&D.tr&&h>=FT.length){var e=(D.tr.rows[k]||[])[h-FT.length];t=e?e.c:null;c=t?cls(t):null;ag=e?e.ag:null}
 else{var j=F?s.t.indexOf(FT[h]):0;if(j<0)j=Math.min(h,s.t.length-1);c=s.k[j];t=s.c[j]}
 SW[k].setStyle({fillColor:c==null?"#888":SC[c],fillOpacity:c==null?0:.14,color:K.ring,opacity:.45,weight:1});SL[k].setIcon(pillIcon(k,c,t,ag))})}
@@ -1930,7 +1955,7 @@ function swllUpd(T){var cfg=D.swll,box=$("swl");if(!cfg||!cfg.c||!cfg.c.length){
 var best=null;cfg.c.forEach(function(q){var dd=Math.abs(q.v-T);if(dd<=3*3600&&(!best||dd<Math.abs(best.v-T)))best=q});
 if(!best){if(SWO){map.removeLayer(SWO);SWO=null}SWK="";return}
 var u=best.u;if(u===SWK)return;SWK=u;if(SWO){map.removeLayer(SWO);SWO=null}
-var im=new Image();im.onload=function(){if(SWK!==u)return;SWO=L.imageOverlay(u,[[cfg.b[0],cfg.b[1]],[cfg.b[2],cfg.b[3]]],{pane:"swll",opacity:.6,interactive:false}).addTo(map);var el=SWO.getElement();if(el&&cfg.k)el.style.clipPath="inset("+cfg.k[0]+"% "+cfg.k[1]+"% "+cfg.k[2]+"% "+cfg.k[3]+"%)"};im.onerror=function(){if(SWK===u)SWK=""};im.src=u}
+var im=new Image();im.onload=function(){if(SWK!==u)return;SWO=L.imageOverlay(u,[[cfg.b[0],cfg.b[1]],[cfg.b[2],cfg.b[3]]],{pane:"swll",opacity:.92,interactive:false}).addTo(map);var el=SWO.getElement();if(el&&cfg.k)el.style.clipPath="inset("+cfg.k[0]+"% "+cfg.k[1]+"% "+cfg.k[2]+"% "+cfg.k[3]+"%)"};im.onerror=function(){if(SWK===u)SWK=""};im.src=u}
 $("cw").onchange=function(){SWK="";if(SWO){map.removeLayer(SWO);SWO=null}swllUpd(fr.length?fr[ix]:Date.now()/1000)};
 var AL=L.layerGroup().addTo(map);$("ca").parentNode.style.display="none";
 fetch("airspace.json").then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(j){AIRD=j.data||[];var AC={4:"#d6336c",13:"#d6336c",7:"#3b82f6",26:"#3b82f6",1:"#ef4444",2:"#ef4444",3:"#ef4444"};
@@ -2066,23 +2091,23 @@ L.marker([q[1][0]+r/60,q[1][1]],{interactive:false,icon:L.divIcon({className:"rl
 fitTo(L.latLng(A).toBounds(104*1852).extend(L.latLng(B).toBounds(104*1852)));L.polyline([[A[0],A[1]],[B[0],B[1]]],{color:"#4da3ff",weight:3,dashArray:"8 6",interactive:false}).addTo(NAV);
 var pts=[0,.25,.5,.75,1].map(function(t){return {lat:+(A[0]+(B[0]-A[0])*t).toFixed(3),lon:+(A[1]+(B[1]-A[1])*t).toFixed(3)}}),
 vars=NVARS;
-function req(mod){return fetch("https://api.open-meteo.com/v1/forecast?latitude="+pts.map(function(p){return p.lat}).join(",")+"&longitude="+pts.map(function(p){return p.lon}).join(",")+"&hourly="+vars+"&models="+mod+"&wind_speed_unit=kn&timezone=UTC&forecast_hours="+(TSEL?20:5))
+function req(mod){return fetch("https://api.open-meteo.com/v1/forecast?latitude="+pts.map(function(p){return p.lat}).join(",")+"&longitude="+pts.map(function(p){return p.lon}).join(",")+"&hourly="+vars+"&models="+mod+"&wind_speed_unit=kn&timezone=UTC&forecast_hours=20")
 .then(function(r){if(!r.ok)throw new Error("HTTP "+r.status);return r.json()})}
 var used=D.br.best||"icon_eu";
 BRR=function(){brFill('<div class="s">'+tr2("Calcolo del briefing…","Computing the briefing…")+'</div>')};BRR();
-req(used).catch(function(){used="icon_eu";return req("icon_eu")}).then(function(d){var ms=(Array.isArray(d)?d:[d]).map(function(x){return navMetrics(x.hourly,TSEL||undefined)}),
+req(used).catch(function(){used="icon_eu";return req("icon_eu")}).then(function(d){var hl=(Array.isArray(d)?d:[d]).map(function(x){return x.hourly}),ms=hl.map(function(x){return navMetrics(x,TSEL||undefined)}),
 route=worstOf(ms.slice(1,4)),rs=[vfrRisk("nav",ms[0]),vfrRisk("nav",route),vfrRisk("nav",ms[4])],lvl=Math.max(rs[0].lvl,rs[1].lvl,rs[2].lvl);
 ms.forEach(function(m,i){var r=vfrRisk("nav",m),isEnd=(i===0||i===4);L.circleMarker([pts[i].lat,pts[i].lon],{radius:isEnd?8:5,color:"#000",weight:1.5,fillColor:SC[r.lvl],fillOpacity:1,interactive:false}).addTo(NAV)
 .bindTooltip(i===0?a:i===4?b:"",{permanent:isEnd,direction:"top"})});
 var nb=document.querySelector('.tr[data-k="nav"]');nb.className="tr c"+lvl+" sel";nb.querySelector(".rk").textContent=tr2("Rischio stimato: ","Estimated risk: ")+lw(lvl);
 BRR=function(){var u=D.models_name||used;brFill(slotNote()+'<div class="brhead"><b>'+a+' → '+b+'</b><span class="pill2 c'+lvl+'">'+tr2("Rischio: ","Risk: ")+lw(lvl)+'</span></div><div class="s">'+tr2("Modello prevalente: ","Prevailing model: ")+esc(D.br.bestName||used)
-+tr2(" · dati delle prossime 3 ore sui punti della rotta.", " · data for the next 3 hours at points along the route.")+'</div>'+briefBlock("nav",ms[0],tr2("Partenza ","Departure ")+a)+briefBlock("nav",route,tr2("Rotta (peggiore tra i punti intermedi)","Route (worst of the intermediate points)"))+briefBlock("nav",ms[4],tr2("Destinazione ","Destination ")+b))};BRR()})
++tr2(" · dati delle prossime 3 ore sui punti della rotta.", " · data for the next 3 hours at points along the route.")+'</div>'+briefBlock("nav",ms[0],tr2("Partenza ","Departure ")+a)+briefBlock("nav",route,tr2("Rotta (peggiore tra i punti intermedi)","Route (worst of the intermediate points)"))+briefBlock("nav",ms[4],tr2("Destinazione ","Destination ")+b)+vfrBox("nav",[["DEP",a,[0]],["RTE",tr2("Rotta","Route"),[1,2,3]],["ARR",b,[4]]],hl,TSEL||new Date().toISOString().slice(0,13)+":00",tr2("Navigation – rischi e briefing","Navigation – risks and briefing")))};BRR()})
 .catch(function(e){BRR=function(){brFill('<div class="s">'+tr2("Dati non disponibili per la rotta: ","Data not available for the route: ")+esc(e&&e.message||e)+'</div>')};BRR()})}
-function consBlock(c0,keys){var DC=c0||D.cons,KS=keys||CONSK;if(!DC||!DC.t||!DC.t.length)return "";var T0=DC.t,N=Math.min(6,T0.length),hz=function(i){return T0[i].slice(11,16)+"Z"},
-LV=[tr2("attività possibile","activity possible"),tr2("limitata","limited"),tr2("non possibile","not possible")],CL=[0,1,3],
+function consBlock(c0,keys,o){o=o||{};var DC=c0||D.cons,KS=keys||CONSK;if(!DC||!DC.t||!DC.t.length)return "";var T0=DC.t,N=Math.min(6,T0.length),hz=function(i){return T0[i].slice(11,16)+"Z"},
+LV=[tr2("attività possibile","activity possible"),tr2("limitata","limited"),tr2("non possibile","not possible")],CL=DC.cl||[0,1,3],
 secWorst=function(k,n){var a=(DC.s[k]||[]).slice(0,n);return a.reduce(function(m,x){return x.l>m?x.l:m},0)},
 at=function(k,i){return (DC.s[k]||[])[i]||{l:0,s:["OK","OK"],w:["",""],th:[]}};
-var h='<div class="cons-box"><div class="cb-h"><b>'+tr2("Consolidation – minacce e briefing","Consolidation – threats and briefing")+'</b><span class="s">'+tr2("blocco 2000–4000 ft · ","block 2000–4000 ft · ")+(keys?pname(keys[0]):"N, NE, E")+tr2(" · prossime "," · next ")+N+" h</span></div>";
+var h='<div class="cons-box"><div class="cb-h"><b>'+(o.title||tr2("Consolidation – minacce e briefing","Consolidation – threats and briefing"))+'</b><span class="s">'+(o.sub||tr2("blocco 2000–4000 ft · ","block 2000–4000 ft · ")+(keys?pname(keys[0]):"N, NE, E"))+tr2(" · prossime "," · next ")+N+" h</span></div>";
 /* griglia ore x settori */
 h+='<div class="cb-grid"><span></span>';for(var i=0;i<N;i++)h+='<span class="cb-t">'+hz(i)+'</span>';h+='</div>';
 KS.forEach(function(k){h+='<div class="cb-grid"><span class="cb-k">'+k+'</span>';for(var i=0;i<N;i++){var x=at(k,i);h+='<span class="cb-c c'+CL[x.l]+'" title="'+esc(tr2(x.w[0],x.w[1]))+'">'+(x.l?esc(tr2(x.s[0],x.s[1])):"OK")+'</span>'}h+='</div>'});
@@ -2090,8 +2115,17 @@ KS.forEach(function(k){h+='<div class="cb-grid"><span class="cb-k">'+k+'</span>'
 var any=false,th='<div class="cb-th"><b>'+tr2("Minacce","Threats")+'</b>';
 KS.forEach(function(k){var seen={},rows="";for(var i=0;i<N;i++){(at(k,i).th||[]).forEach(function(t){var key=t[1][1].replace(/[\\d.]+/g,"");if(!seen[key]){seen[key]={l:t[0],f:i,e:i,w:t[2],s:t[1]}}else{if(t[0]>seen[key].l){seen[key].l=t[0];seen[key].w=t[2];seen[key].s=t[1]}seen[key].e=i}})}
 Object.keys(seen).sort(function(a,b){return seen[b].l-seen[a].l||seen[a].f-seen[b].f}).forEach(function(q){var t=seen[q];any=true;rows+='<div class="cb-r"><i class="bd c'+CL[t.l]+'"></i><span><b>'+esc(tr2(t.w[0],t.w[1]))+'</b> <span class="s">'+(t.f===t.e?hz(t.f):hz(t.f)+"–"+hz(t.e))+'</span></span></div>'});
-if(rows)th+='<div class="cb-sec"><b>'+k+'</b>'+rows+'</div>'});
+if(rows)th+='<div class="cb-sec"><b>'+pname(k)+'</b>'+rows+'</div>'});
 th+=any?'':'<div class="s">'+tr2("Nessuna minaccia rilevata in "+KS.map(pname).join(", ")+".","No threats detected in "+KS.map(pname).join(", ")+".")+'</div>';h+=th+'</div>';
+if(o.vfr){var lvAt=function(i){return Math.max.apply(null,KS.map(function(k){return at(k,i).l}))},wr=function(i){var bk=KS[0];KS.forEach(function(k){if(at(k,i).l>at(bk,i).l)bk=k});var x=at(bk,i);return tr2(x.w[0],x.w[1])},l0=lvAt(0),vt=[];
+vt.push(tr2("Ora: rischio ","Now: risk ")+lw(l0)+(l0>0?" ("+wr(0)+")":"")+".");var fd=-1;for(var i=1;i<N;i++){if(lvAt(i)>l0){fd=i;break}}
+if(fd>=0)vt.push(tr2("Peggioramento alle ","Deterioration at ")+hz(fd)+": "+tr2("rischio ","risk ")+lw(lvAt(fd))+" ("+wr(fd)+").");
+else if(l0>0){var fb=-1;for(var i=1;i<N;i++){if(lvAt(i)<l0){fb=i;break}}vt.push(fb>=0?tr2("Miglioramento alle ","Improvement at ")+hz(fb)+": "+tr2("rischio ","risk ")+lw(lvAt(fb))+".":tr2("Nessun miglioramento nelle prossime ","No improvement in the next ")+N+" h.")}
+else vt.push(tr2("Nessun peggioramento significativo nelle prossime ","No significant deterioration in the next ")+N+" h.");
+var bs=-1,bl=0,cs0=-1;for(var i=0;i<=N;i++){if(i<N&&lvAt(i)<=1){if(cs0<0)cs0=i}else{if(cs0>=0&&i-cs0>bl){bl=i-cs0;bs=cs0}cs0=-1}}
+vt.push(bl>0?tr2("Finestra più favorevole (rischio al massimo moderato): ","Best window (risk at most moderate): ")+hz(bs)+(bl>1?"–"+hz(bs+bl-1):"")+".":tr2("Nessuna finestra con rischio moderato o inferiore nelle prossime ","No window with moderate or lower risk in the next ")+N+" h.");
+vt.push(tr2("Decisione finale al pilota/istruttore: verificare meteo reale, spazi aerei e briefing ufficiale.","Final decision rests with the pilot/instructor: check actual weather, airspace and official briefing."));
+h+='<div class="cb-br"><b>'+tr2("Briefing","Briefing")+'</b><p>'+vt.map(esc).join(" ")+'</p></div>';return h+'</div>'}
 /* briefing testuale */
 var worst0=Math.max.apply(null,KS.map(function(k){return at(k,0).l})),ok=KS.filter(function(k){return secWorst(k,N)===0}),
 lim=KS.filter(function(k){var w=secWorst(k,N);return w>0&&w<2}),no=KS.filter(function(k){return secWorst(k,N)===2}),
@@ -2134,7 +2168,7 @@ var pts=o.pts,key=TSEL||nowK;
 function rq(mod){return fetch("https://api.open-meteo.com/v1/forecast?latitude="+pts.map(function(p){return p.lat.toFixed(3)}).join(",")+"&longitude="+pts.map(function(p){return p.lon.toFixed(3)}).join(",")+"&hourly="+NVARS+"&models="+mod+"&wind_speed_unit=kn&timezone=UTC&forecast_hours=20")
 .then(function(r){if(!r.ok)throw new Error("HTTP "+r.status);return r.json()})}
 rq(D.br.best||"icon_eu").catch(function(){return rq("icon_eu")}).then(function(d){var arr=Array.isArray(d)?d:[d],ms=arr.map(function(x){return navMetrics(x.hourly,key)});
-var area=worstOf(ms.filter(function(m,i){return o.area(pts[i])})),all=worstOf(ms),res={liru:ms[0],area:area,all:all,cons:null};
+var area=worstOf(ms.filter(function(m,i){return o.area(pts[i])})),all=worstOf(ms),res={liru:ms[0],area:area,all:all,cons:null,pm:{},hs:arr.map(function(x){return x.hourly}),key:key};pts.forEach(function(p,i){if(p.s&&p.r===99)res.pm[p.s]=ms[i]});
 var KS=o.keys||CONSK,T0=[],S={};KS.forEach(function(k){S[k]=[]});var h0=arr[0].hourly,st=h0.time.indexOf(key);
 if(st>=0)for(var j=st;j<Math.min(st+6,h0.time.length);j++){T0.push(h0.time[j]);KS.forEach(function(k){var best=null,ths={},wc=null;pts.forEach(function(p,i){if(p.s!==k||o.rings.indexOf(p.r)<0)return;var h=arr[i].hourly,g=function(n){return h[n]?h[n][j]:null},
 code=phen(g("precipitation"),null,g("weather_code"),g("cape"),g("temperature_2m")),fz=g("freezing_level_height"),th=blockTh(g("temperature_2m"),g("dew_point_2m"),g("cloud_cover_low"),g("wind_gusts_10m"),code,fz==null?null:fz*3.281,g("cape"));if(o.tg&&code&&(!wc||D.rk[code]>D.rk[wc]))wc=code;
@@ -2162,13 +2196,24 @@ var why=best.mx===0?tr2("Attività possibile nel blocco 2000–4000 ft per tutte
 tr2("È la meno penalizzata nelle prossime "+N+" h","It is the least affected in the next "+N+" h")+(nl.length?" ("+nl.slice(0,3).join(", ")+")":"")+".";
 var h='<div class="ct-h"><b>★ '+tr2("Posizione consigliata: ","Recommended position: ")+esc(best.p.n)+'</b></div><div class="s">'+why+'</div><div class="ct-chips">';
 rk.forEach(function(r,n){var lv=CLq[r.mx],sel=CSEL===r.p.id;h+='<button class="ct-c c'+lv+(sel?" sel":"")+'" data-id="'+r.p.id+'"><b>'+(n===0?"★ ":"")+esc(r.p.n)+'</b><small>'+r.p.d+" NM "+r.p.b+" · "+[tr2("attività possibile","activity possible"),tr2("limitata","limited"),tr2("non possibile","not possible")][r.mx]+'</small></button>'});
-h+='</div><div class="s tip">'+tr2("Tocca un punto per vederne minacce e briefing; tocca di nuovo per tornare alla vista dei settori N, NE, E. Posizioni approssimate, stima del modello.","Tap a point to see its threats and briefing; tap again to go back to the N, NE, E sectors view. Approximate positions, model estimate.")+'</div>';
+h+='</div><div class="s tip">'+tr2("Tocca un punto per vederne minacce e briefing; tocca di nuovo per chiudere. Posizioni approssimate, stima del modello.","Tap a point to see its threats and briefing; tap again to close. Approximate positions, model estimate.")+'</div>';
 CT.innerHTML=h;CT.hidden=false;CT.querySelectorAll(".ct-c").forEach(function(b){b.onclick=function(){CSEL=(CSEL===b.dataset.id)?"ALL":b.dataset.id;consTop(CSD);if(BRR)BRR();drawPts(CSD);fitSel()}})}
-function fitSel(){var q=(D.cpt||[]).filter(function(x){return x.id===CSEL})[0];if(q)fitTo(L.latLng([q.lat,q.lon]).toBounds(22000));else fitTo(L.latLngBounds([C]).extend(L.latLng(C).toBounds(12*1852*2.3)).extend((D.cpt||[]).map(function(x){return [x.lat,x.lon]})).pad(.12))}
+function fitSel(){var q=(D.cpt||[]).filter(function(x){return x.id===CSEL})[0];if(q)fitTo(L.latLng([q.lat,q.lon]).toBounds(22000));else fitTo(L.latLngBounds([C]).extend((D.cpt||[]).map(function(x){return [x.lat,x.lon]})).pad(.15))}
 function drawPts(sd){PTL.clearLayers();var CLq=[0,1,3];(D.cpt||[]).forEach(function(q){var lv=sd?CLq[ptLvl(sd,q.id)]:0,sel=CSEL===q.id;
 if(sel)L.circle([q.lat,q.lon],{radius:3*1852,color:"#fff",weight:2,dashArray:"4 4",fill:false,interactive:false}).addTo(PTL);
 L.circleMarker([q.lat,q.lon],{radius:sel?9:7,color:"#000",weight:2,fillColor:SC[lv],fillOpacity:1,interactive:false}).addTo(PTL);
 L.marker([q.lat,q.lon],{interactive:false,icon:L.divIcon({className:"",iconSize:[0,0],html:'<div class="cl" style="margin-top:18px">'+esc(q.n)+'</div>'})}).addTo(PTL)})}
+function hourM(h,j){var g=function(n){return h[n]?h[n][j]:null},T=g("temperature_2m"),Td=g("dew_point_2m"),fz=g("freezing_level_height");
+return {cape:g("cape"),wind:g("wind_speed_10m"),gust:g("wind_gusts_10m"),temp:T,lo:g("cloud_cover_low"),mi:g("cloud_cover_mid"),hi:g("cloud_cover_high"),base:(T==null||Td==null)?null:Math.max(0,Math.round((T-Td)*4)*100),
+precip:g("precipitation"),code:phen(g("precipitation"),null,g("weather_code"),g("cape"),T),ag:null,frz:fz==null?null:Math.round(fz*3.281)}}
+function vfrRow(kind,hs,t0,n){var out=[];for(var j=t0;j<t0+n;j++){var m=worstOf(hs.map(function(h){return hourM(h,j)})),r=vfrRisk(kind,m),th=r.why.map(function(x){return [x[0]>=3?3:x[0],[x[1].split(" ")[0],x[2].split(" ")[0]],[x[1],x[2]]]});
+out.push({l:r.lvl==null?0:r.lvl,s:th.length?th[0][1]:["OK","OK"],w:th.length?th[0][2]:["rischio basso","low risk"],th:th})}return out}
+function vfrBox(kind,defs,hs,key,title){var t=hs[0].time,st=t.indexOf(key);if(st<0)return "";var n=Math.min(6,t.length-st),DC={t:t.slice(st,st+n),s:{},cl:[0,1,2,3]},ks=[];
+defs.forEach(function(d){PN[d[0]]=d[1];ks.push(d[0]);DC.s[d[0]]=vfrRow(kind,d[2].map(function(i){return hs[i]}),st,n)});return consBlock(DC,ks,{title:title,vfr:true,sub:tr2("rischio VFR","VFR risk")})}
+function ptCards(sd){var rk=ptRank(sd),LVt=[tr2("attività possibile","activity possible"),tr2("limitata","limited"),tr2("non possibile","not possible")],ord=rk.slice();
+var h='<div class="s">'+tr2("Briefing per ogni punto di lavoro. Tocca un punto nel riquadro in alto per aprirlo.","Briefing for each work point. Tap a point in the box above to open it.")+'</div>';
+ord.forEach(function(r,n){var id=r.p.id,open=CSEL===id;h+='<details class="ptd c'+[0,1,3][r.mx]+'"'+(open?" open":"")+' data-id="'+id+'"><summary><b>'+(n===0?"★ ":"")+esc(r.p.n)+'</b><span>'+r.p.d+" NM "+r.p.b+" · "+LVt[r.mx]+'</span></summary>'
++briefBlock("cons",sd.pm[id],esc(r.p.n))+consBlock(sd.cons,[id],{title:r.p.n,sub:tr2("blocco 2000–4000 ft","block 2000–4000 ft")})+'</details>'});return h}
 function gotoSlot(){if(!TSEL||!fr.length||typeof FT==="undefined")return;var j=FT.indexOf(TSEL);if(j>=0&&nr+j<fr.length)ix=nr+j}
 function openBr(k){openBr0(k);gotoSlot();if(fr.length)show(ix)}
 function openBr0(k){if(k!=="nav"&&APM){$("ap").value="";$("ap").onchange()}BRK=k;CONS=(k==="cons");TG=(k==="tg");TGD=null;TWD={};CONSD=null;CWD={};CSEL=null;CT.hidden=true;MC.classList.toggle("big",k==="tg");fillTimes();document.getElementById("nav-sel").hidden=k!=="nav";document.getElementById("brief-host").appendChild(MC);if(k==="cons")MC.parentNode.insertBefore(CT,MC);NAV.clearLayers();brBtns();
@@ -2177,17 +2222,12 @@ Object.keys(D.sb).forEach(function(kk){var bb=D.sb[kk],poly=[C];for(var q=0;q<11
 TWD[kk]={w:L.polygon(poly,{color:"#888",weight:1,fillOpacity:.06,interactive:false}).addTo(NAV),l:L.marker(destp(C[0],C[1],bb,4.1),{interactive:false,icon:pillIcon(kk,null,"")}).addTo(NAV)};
 [2.5,5].forEach(function(r){var pp=destp(C[0],C[1],bb,r);cpT.push({lat:pp[0],lon:pp[1],s:kk,r:r})})});
 fitTo(L.latLng(C).toBounds(R5*1852*2.5));drawCircuit();
-slotData(function(sd){TGD=sd.cons;BRR=function(){brFill(slotNote()+'<div class="s">'+tr2("Fenomeni calcolati entro 5 NM da LIRU (8 settori, punti a 2,5 e 5 NM), visibili nella mappa. Circuito: pista 34 mano sinistra, pista 16 mano destra. Modello: ","Phenomena computed within 5 NM of LIRU (8 sectors, points at 2.5 and 5 NM), shown on the map. Circuit: runway 34 left-hand, runway 16 right-hand. Model: ")+esc(D.mi.name)+'.</div>'+briefBlock("tg",sd.area,"Touch and go training"))};BRR();if(fr.length)show(ix)},
+slotData(function(sd){TGD=sd.cons;BRR=function(){brFill(slotNote()+'<div class="s">'+tr2("Fenomeni calcolati entro 5 NM da LIRU (8 settori, punti a 2,5 e 5 NM), visibili nella mappa. Circuito: pista 34 mano sinistra, pista 16 mano destra. Modello: ","Phenomena computed within 5 NM of LIRU (8 sectors, points at 2.5 and 5 NM), shown on the map. Circuit: runway 34 left-hand, runway 16 right-hand. Model: ")+esc(D.mi.name)+'.</div>'+briefBlock("tg",sd.area,"Touch and go training")+vfrBox("tg",[["LIRU","LIRU",sd.hs.map(function(x,i){return i})]],sd.hs,sd.key,tr2("Touch and go – rischi e briefing","Touch and go – risks and briefing")))};BRR();if(fr.length)show(ix)},
 {pts:cpT,rings:[2.5,5],area:function(){return true},tag:"tg5",tg:true,keys:Object.keys(D.sb)})}
-else if(k==="cons"){var R12=12;L.circle(C,{radius:R12*1852,color:"#4da3ff",weight:2,dashArray:"6 4",fill:false,interactive:false}).addTo(NAV);
-var cp=[{lat:C[0],lon:C[1],s:null,r:0}];CONSK.forEach(function(kk){var bb=D.sb[kk],poly=[C];for(var q=0;q<11;q++)poly.push(destp(C[0],C[1],bb-22.5+4.5*q,R12));
-CWD[kk]={w:L.polygon(poly,{color:"#888",weight:2,fillOpacity:.2,interactive:false}).addTo(NAV),l:L.marker(destp(C[0],C[1],bb,8),{interactive:false,icon:pillIcon(kk,null,"")}).addTo(NAV)};
-[6,12].forEach(function(r){var pp=destp(C[0],C[1],bb,r);cp.push({lat:pp[0],lon:pp[1],s:kk,r:r})})});
-(D.cpt||[]).forEach(function(q){cp.push({lat:q.lat,lon:q.lon,s:q.id,r:99})});PTL=L.layerGroup().addTo(NAV);fitSel();
+else if(k==="cons"){var cp=[{lat:C[0],lon:C[1],s:null,r:0}];(D.cpt||[]).forEach(function(q){cp.push({lat:q.lat,lon:q.lon,s:q.id,r:99})});PTL=L.layerGroup().addTo(NAV);fitSel();
 var ca=document.getElementById("ca");if(ca&&!AL.getLayers().length===false){ca.checked=true;AL.addTo(map)}
-slotData(function(sd){BRR=function(){var z=zones();brFill(slotNote()+'<div class="s">'+tr2("Aree di lavoro entro 12 NM da LIRU (settori N, NE, E): caso peggiore tra i punti a 6 e 12 NM. I punti di lavoro (Passo Corese, Nord Soratte, La Giustiniana, Colleverde) sono valutati a parte.","Work areas within 12 NM of LIRU (sectors N, NE, E): worst case between the 6 and 12 NM points. The work points (Passo Corese, Nord Soratte, La Giustiniana, Colleverde) are evaluated separately.")+'</div>'
-+briefBlock("cons",sd.area,"Consolidation training")+consBlock(sd.cons,(CSEL&&CSEL!=="ALL")?[CSEL]:null)+'<div class="why">'+(AIRD.length?tr2("Zone vicine (OpenAIP, indicative): ","Nearby zones (OpenAIP, indicative): ")+(z.length?esc(z.join(" · ")):tr2("nessuna entro 25 NM.","none within 25 NM.")):tr2("Zone non disponibili: servono i dati OpenAIP (vedi Info).","Zones not available: OpenAIP data needed (see Info)."))+'</div>')};consTop(sd);drawPts(sd);BRR();if(fr.length)show(ix)},
-{pts:cp,rings:[6,12,99],area:function(p){return p.r<99},tag:"c12",keys:CONSK.concat((D.cpt||[]).map(function(q){return q.id}))})}
+slotData(function(sd){BRR=function(){var z=zones();brFill(slotNote()+ptCards(sd)+'<div class="why">'+(AIRD.length?tr2("Zone vicine (OpenAIP, indicative): ","Nearby zones (OpenAIP, indicative): ")+(z.length?esc(z.join(" · ")):tr2("nessuna entro 25 NM.","none within 25 NM.")):tr2("Zone non disponibili: servono i dati OpenAIP (vedi Info).","Zones not available: OpenAIP data needed (see Info)."))+'</div>')};consTop(sd);drawPts(sd);BRR();if(fr.length)show(ix)},
+{pts:cp,rings:[99],area:function(){return true},tag:"c99",keys:(D.cpt||[]).map(function(q){return q.id})})}
 else{var nb=document.getElementById("nv-b");if(nb.selectedIndex===0)nb.selectedIndex=1;navGo()}}
 function initBr(){document.querySelectorAll(".tr").forEach(function(b){b.onclick=function(){openBr(b.dataset.k)}});fillTimes();var bt=document.getElementById("br-t");if(bt)bt.onchange=function(){TSEL=this.value;if(BRK)openBr(BRK)};
 var na=document.getElementById("nv-a"),nb2=document.getElementById("nv-b");if(na&&nb2)na.onchange=nb2.onchange=function(){if(BRK==="nav")navGo()};brBtns()}
@@ -2322,7 +2362,7 @@ def tile(label, val, unit, lvl, icon="", sub="", key=""):
     bars = "".join(f'<i class="{"on" if lvl is not None and k <= lvl else ""}"></i>' for k in range(4))
     cap = sub or (lab(lvl) if lvl is not None else "n/d")
     inf = f' data-info="{key}"' if key else ""
-    return (f'<div class="tile c{"n" if lvl is None else lvl}"{inf}><div class="tt"><span class="ti">{icon}</span><span class="tl">{label}</span></div>'
+    return (f'<div class="tile c{"n" if lvl is None else lvl}"{inf} data-ic="{icon}"><div class="tt"><span class="ti">{icon}</span><span class="tl">{label}</span></div>'
             f'<div class="tv"><b>{val}</b> <span class="tu">{unit}</span></div><div class="lvl">{bars}</div><div class="tc">{cap}</div></div>')
 
 
@@ -2477,7 +2517,7 @@ def map_data(points, sat, grid=None, apdata=None, extra=None):
 def briefing_html():
     opts = "".join(f'<option value="{k}">{k}</option>' for k in ["LIRU"] + sorted(AIRPORT_MENU))
     names = [("tg", "Touch and go training"), ("cons", "Consolidation training"), ("nav", "Navigation training")]
-    btns = "".join(f'<button class="tr cn" data-k="{k}"><b>{n}</b><span class="rk">…</span></button>' for k, n in names)
+    btns = "".join(f'<button class="tr cn" data-k="{k}" data-ic="{ic}"><b>{n}</b><span class="rk">…</span></button>' for (k, n), ic in zip(names, ("🛫", "🎯", "🧭")))
     intro = T("Scegli il tipo di attività: il colore indica il rischio stimato per un volo VFR di quel tipo (verde basso, giallo moderato, arancio alto, rosso molto alto). È una stima automatica del modello: la decisione spetta sempre all'istruttore e al pilota.",
               "Choose the type of activity: the colour shows the estimated risk for a VFR flight of that kind (green low, yellow moderate, orange high, red very high). It is an automatic model estimate: the decision always rests with the instructor and the pilot.")
     return (f'<div class="card" data-info="brief"><h2>Meteo briefing</h2><div class="s">{intro}</div><div class="trs">{btns}</div>'
@@ -2492,7 +2532,11 @@ CONS_SECTORS = ["N", "NE", "E"]
 CONS_POINTS = [("PC", "Passo Corese", 42.1569, 12.6528),
                ("NS", "Nord Soratte", 42.3167, 12.5000),          # 4 NM a nord della vetta del Monte Soratte (42.250 N, 12.500 E)
                ("LG", "La Giustiniana", 41.9823, 12.4116),
-               ("CV", "Colleverde", 41.9807, 12.6269)]
+               ("CV", "Colleverde", 41.9807, 12.6269),
+               ("PM", "Poggio Moiano", 42.2000, 12.8830),
+               ("CC", "Civita Castellana", 42.2830, 12.4000),
+               ("NP", "Nepi", 42.2224, 12.3367),
+               ("VM", "Valmontone", 41.7762, 12.9161)]
 
 
 def cons_points_data():
@@ -2874,7 +2918,7 @@ def render(points, metars, now, missing=(), sat=None, grid=None, apdata=None, da
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Cruscotto LIRU</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet"><style>{CSS}</style></head><body>
 {LANG_JS}
-<header class="appbar"><div class="ttl"><span class="sweep"></span><div><h1>Cruscotto LIRU</h1><div class="mut sub">50 NM · {MODEL} · {now:%H:%M}Z · v2.9</div></div></div>
+<header class="appbar"><div class="ttl"><span class="sweep"></span><div><h1>Cruscotto LIRU</h1><div class="mut sub">50 NM · {MODEL} · {now:%H:%M}Z · v3.1</div></div></div>
 <div class="rt">{age_js}<button id="rf" class="rf" aria-label="Aggiorna / Refresh" title="Aggiorna / Refresh">⟳</button><div class="lang"><button data-l="it">IT</button><button data-l="en">EN</button></div></div></header>
 {banner_html(points, now)}
 <main>
