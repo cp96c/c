@@ -533,8 +533,8 @@ def fetch_airports():
     return out
 
 
-LEVEL_VARS = ["temperature_925hPa", "temperature_850hPa", "temperature_700hPa", "relative_humidity_925hPa", "relative_humidity_850hPa",
-              "relative_humidity_700hPa", "wind_speed_925hPa", "wind_speed_850hPa", "wind_speed_700hPa"]
+LEVEL_VARS = ["temperature_925hPa", "temperature_850hPa", "relative_humidity_925hPa", "relative_humidity_850hPa",
+              "wind_speed_925hPa", "wind_speed_850hPa"]
 ALT_FT = {925: 2500, 850: 5000, 700: 10000}
 RISK = ["NIL", "LGT", "MOD", "SEV"]
 RISK_IT = ["Assente", "Leggero", "Moderato", "Forte"]
@@ -686,8 +686,8 @@ def info_dict():
                              (N_, "SKC · cielo sereno", "SKC · clear sky")])
                    + P("È una stima del modello, non un'osservazione: confrontala con il cielo reale.", "This is a model estimate, not an observation: compare it with the real sky.")],
         "ice": [T("Ghiaccio (stima)", "Icing (estimate)"),
-                P("Stima del rischio di ghiaccio sul velivolo nelle prossime ore, da temperatura e umidità a 925, 850 e 700 hPa (circa 2500, 5000 e 10000 ft) e dalle precipitazioni a temperature vicine a zero. Il ghiaccio si forma in nube o pioggia con acqua sottoraffreddata, tra 0 e −20 °C.",
-                  "Estimated risk of airframe icing in the next hours, from temperature and humidity at 925, 850 and 700 hPa (about 2500, 5000 and 10000 ft) and from precipitation near freezing. Ice forms in cloud or rain with supercooled water, between 0 and −20 °C.")
+                P("Stima del rischio di ghiaccio sul velivolo nelle prossime ore, da temperatura e umidità a 925 e 850 hPa (circa 2500 e 5000 ft), nel caso peggiore entro 50 NM da LIRU, e dalle precipitazioni a temperature vicine a zero. Il ghiaccio si forma in nube o pioggia con acqua sottoraffreddata, tra 0 e −20 °C.",
+                  "Estimated risk of airframe icing in the next hours, from temperature and humidity at 925 and 850 hPa (about 2500 and 5000 ft), worst case within 50 NM of LIRU, and from precipitation near freezing. Ice forms in cloud or rain with supercooled water, between 0 and −20 °C.")
                 + _scale([(G_, "NIL · assente", "NIL · none"), (Y_, "LGT · leggero: accumulo lento", "LGT · light: slow accretion"),
                           (O_, "MOD · moderato: accumulo rapido, uscire dalla zona", "MOD · moderate: rapid accretion, leave the area"),
                           (R_, "SEV · forte: accumulo rapidissimo, uscire subito", "SEV · severe: very rapid accretion, leave immediately"), (N_, "n/d · dati in quota non disponibili", "n/a · upper-air data not available")])
@@ -695,8 +695,8 @@ def info_dict():
                     "The carburettor icing risk (possible, likely, serious) is also shown: it can form even in clear sky when the temperature is between −5 and +25 °C and humidity is high.")
                 + P("Stima da modello a bassa risoluzione: non sostituisce AIRMET, SIGMET e GAMET ufficiali.", "Low-resolution model estimate: it does not replace official AIRMET, SIGMET and GAMET.")],
         "turb": [T("Turbolenza (stima)", "Turbulence (estimate)"),
-                 P("Stima del livello di turbolenza nelle prossime ore, dal massimo fra: raffiche al suolo, gradiente di vento tra suolo e 925/850 hPa, vento forte a 700 hPa (onde orografiche sull'Appennino) e convezione (CAPE, rovesci, temporali).",
-                   "Estimated turbulence level in the next hours, as the maximum of: surface gusts, wind gradient between the surface and 925/850 hPa, strong 700 hPa wind (mountain waves over the Apennines) and convection (CAPE, showers, thunderstorms).")
+                 P("Stima del livello di turbolenza nelle prossime ore, dal massimo fra: raffiche al suolo, gradiente di vento tra suolo e 925/850 hPa (fino a circa 5000 ft) e convezione (CAPE, rovesci, temporali).",
+                   "Estimated turbulence level in the next hours, as the maximum of: surface gusts, wind gradient between the surface and 925/850 hPa (up to about 5000 ft) and convection (CAPE, showers, thunderstorms).")
                  + _scale([(G_, "NIL · assente o trascurabile", "NIL · none or negligible"), (Y_, "LGT · leggera: lievi sobbalzi", "LGT · light: slight bumps"),
                            (O_, "MOD · moderata: scosse evidenti, difficile mantenere quota e assetto", "MOD · moderate: noticeable jolts, hard to hold altitude and attitude"),
                            (R_, "SEV · forte: il velivolo può essere sbalzato fuori controllo", "SEV · severe: the aircraft may be thrown out of control")])
@@ -1806,33 +1806,44 @@ def sector_card(sec, by, now):
 
 
 CSS += """
-/* ===== Tema "scuola di volo": pannello strumenti, carta aeronautica, segnaletica di pista ===== */
-:root{--bg:#e9eef4;--fg:#0b1f33;--mut:#4a5d72;--card:#ffffff;--bd:#c5d0dc;--bar:rgba(11,37,69,.97);--navy:#0b2545;--navy2:#13315c;--amber:#ffb703;--sky:#0b6bcb;
---c0:#d9f0dc;--c1:#fff3bf;--c2:#ffe0b8;--c3:#ffd1d1;--cn:#dfe6ee}
-@media (prefers-color-scheme:dark){:root{--bg:#070d16;--fg:#e6edf5;--mut:#8da2b8;--card:#0f1826;--bd:#22344b;--bar:rgba(7,13,22,.97);--sky:#4cc2ff;
---c0:#123a22;--c1:#473f0a;--c2:#4d2d0c;--c3:#4d1414;--cn:#172538}}
-body{font-family:"Inter","Segoe UI",system-ui,-apple-system,Roboto,sans-serif;letter-spacing:.005em;background:var(--bg)}
-.appbar{background:linear-gradient(180deg,var(--navy2),var(--navy));color:#fff;border-bottom:0;box-shadow:0 2px 0 var(--amber),0 6px 16px rgba(0,0,0,.25);position:sticky}
-.appbar::after{content:"";position:absolute;left:0;right:0;bottom:-6px;height:3px;background:repeating-linear-gradient(90deg,#fff 0 14px,transparent 14px 28px);opacity:.55}
-.ttl h1{font-size:15px;text-transform:uppercase;letter-spacing:.1em;font-weight:800;color:#fff;white-space:nowrap}.appbar .sub,.appbar .mut{color:#b8c9dd}
-.appbar #age{background:rgba(255,255,255,.12);color:#e8f0fa;border:1px solid rgba(255,255,255,.2);font-variant-numeric:tabular-nums}
-.appbar .rf{background:rgba(255,255,255,.1);color:#fff;border:1px solid rgba(255,255,255,.28)}.appbar .lang{border-color:rgba(255,255,255,.3);border-radius:6px}.appbar .lang button{background:none;color:#cfe0f3}.appbar .lang button.on{background:var(--amber);color:#0b2545}
-.card{border-radius:6px;border:1px solid var(--bd);border-left:4px solid var(--sky);box-shadow:0 1px 2px rgba(11,37,69,.12)}
-.card h2,h2{font-size:12px;text-transform:uppercase;letter-spacing:.14em;font-weight:800;color:var(--sky)}
-.banner{border-radius:6px;border-left-width:8px;box-shadow:0 1px 2px rgba(11,37,69,.18)}
-.tile{border-radius:6px;font-variant-numeric:tabular-nums}.tile .tv b{font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;letter-spacing:-.02em}
-pre,.taf,.metar,code{font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;border-radius:4px}
-.tabbar{background:linear-gradient(0deg,var(--navy),var(--navy2));border-top:2px solid var(--amber);border-radius:0;backdrop-filter:none}
-.tabbar button{color:#a9bdd3;border-radius:6px}.tabbar button.on{background:rgba(255,183,3,.16);color:#ffd166;box-shadow:inset 0 -3px 0 var(--amber)}
-.btn,.hb,.chip,select,.tr,.ct-c{border-radius:6px}.tr{border-left-width:6px}
-.chip{background:var(--card);border:1px solid var(--bd);border-bottom:3px solid var(--sky)}
-.mapcard,#map{border-radius:6px}.mapcard{border-left:4px solid var(--amber)}
-.cons-box,.cons-top{border-radius:6px;background:var(--card)}
-.cb-c{border-radius:3px;font-family:ui-monospace,Menlo,Consolas,monospace}
-.pill,.clb,.cl{border-radius:4px}
-.limits,.disc{border-radius:6px}
+/* ===== Tema "cielo e quadrante": sfumature, Barlow + IBM Plex Mono ===== */
+:root{--bg:#dbeafe;--fg:#0c2340;--mut:#51657d;--card:#ffffff;--bd:rgba(12,35,64,.12);--bar:rgba(255,255,255,.8);--sky:#0a73d6;--sky2:#2aa8e0;--amber:#ff9f1c;
+--c0:#e1f5e6;--c1:#fff2c2;--c2:#ffe1c2;--c3:#ffd6d6;--cn:#e6eef8;--g1:#cfe6ff;--g2:#eef5ff;--g3:#fff1de}
+@media (prefers-color-scheme:dark){:root{--bg:#07142b;--fg:#e8f1ff;--mut:#9db4d0;--card:#10223f;--bd:rgba(160,200,255,.16);--bar:rgba(9,22,46,.85);--sky:#58b8ff;--sky2:#7fd6ff;
+--c0:#12402a;--c1:#473f0a;--c2:#4d2d0c;--c3:#4d1414;--cn:#172b4a;--g1:#081a38;--g2:#0b2750;--g3:#16345a}}
+html{background:var(--g2)}
+body{font-family:"Barlow","Segoe UI",system-ui,-apple-system,Roboto,sans-serif;font-size:16px;background:linear-gradient(180deg,var(--g1) 0%,var(--g2) 45%,var(--g3) 100%) fixed;color:var(--fg)}
+.appbar{background:linear-gradient(110deg,#0b4fae 0%,#1685d8 55%,#2fc4da 100%);color:#fff;border-bottom:0;box-shadow:0 10px 26px -10px rgba(11,79,174,.6)}
+.appbar::after{display:none}
+.ttl h1{font-family:"Barlow Condensed","Barlow",sans-serif;font-size:22px;text-transform:uppercase;letter-spacing:.09em;font-weight:700;color:#fff;white-space:nowrap}
+.appbar .sub,.appbar .mut{color:#d6ecff}
+.appbar #age{background:rgba(255,255,255,.18);color:#fff;border:1px solid rgba(255,255,255,.28)}
+.appbar .rf{background:rgba(255,255,255,.18);color:#fff;border:1px solid rgba(255,255,255,.35)}.appbar .lang{border-color:rgba(255,255,255,.4);border-radius:999px}
+.appbar .lang button{background:none;color:#e8f4ff}.appbar .lang button.on{background:#fff;color:#0b4fae}
+.card{background:linear-gradient(160deg,rgba(255,255,255,.98),rgba(236,245,255,.94));border:1px solid var(--bd);border-left:1px solid var(--bd);border-radius:18px;box-shadow:0 14px 30px -18px rgba(10,60,130,.5)}
+@media (prefers-color-scheme:dark){.card{background:linear-gradient(160deg,#152c50,#0d1d38)}}
+.card h2,h2{font-family:"Barlow Condensed","Barlow",sans-serif;font-size:17px;text-transform:uppercase;letter-spacing:.1em;font-weight:700;color:var(--sky)}
+.banner{border-radius:16px;box-shadow:0 12px 26px -16px rgba(10,60,130,.55);background:linear-gradient(120deg,#e4f7e8,#c9efd3)}
+.banner.b1{background:linear-gradient(120deg,#fff7d6,#ffeaa0)}.banner.b2{background:linear-gradient(120deg,#fff0dc,#ffd2a0)}.banner.b3{background:linear-gradient(120deg,#ffe8e8,#ffb8b8)}
+.tile{border-radius:16px;box-shadow:0 10px 22px -16px rgba(10,60,130,.5)}
+.tile.c0{background:linear-gradient(150deg,#f1fbf3,#cdeed6)}.tile.c1{background:linear-gradient(150deg,#fffbe6,#ffeeae)}.tile.c2{background:linear-gradient(150deg,#fff3e3,#ffd3a0)}.tile.c3{background:linear-gradient(150deg,#ffecec,#ffbcbc)}.tile.cn{background:linear-gradient(150deg,#f3f7fb,#dde7f2)}
+.tr.c0{background:linear-gradient(135deg,#f1fbf3,#cdeed6)}.tr.c1{background:linear-gradient(135deg,#fffbe6,#ffeeae)}.tr.c2{background:linear-gradient(135deg,#fff3e3,#ffd3a0)}.tr.c3{background:linear-gradient(135deg,#ffecec,#ffbcbc)}.tr.cn{background:linear-gradient(135deg,#f3f7fb,#dde7f2)}
+@media (prefers-color-scheme:dark){.banner{background:linear-gradient(120deg,#12402a,#0d2b1e)}.banner.b1{background:linear-gradient(120deg,#4d4410,#2f2a09)}.banner.b2{background:linear-gradient(120deg,#573410,#35200a)}.banner.b3{background:linear-gradient(120deg,#5a1616,#361010)}
+.tile.c0,.tr.c0{background:linear-gradient(150deg,#165033,#0f3a25)}.tile.c1,.tr.c1{background:linear-gradient(150deg,#524a12,#383208)}.tile.c2,.tr.c2{background:linear-gradient(150deg,#5c3811,#3d240a)}.tile.c3,.tr.c3{background:linear-gradient(150deg,#661919,#431010)}.tile.cn,.tr.cn{background:linear-gradient(150deg,#1b3157,#132645)}}
+.tile .tv b{font-family:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;font-weight:600;letter-spacing:-.03em}.tile .tl,.tile .tc,.tr .rk{font-weight:500}
+pre,.taf,.metar,code{font-family:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;border-radius:10px;background:linear-gradient(160deg,rgba(10,115,214,.06),rgba(10,115,214,.12))}
+.tabbar{background:linear-gradient(180deg,rgba(255,255,255,.78),rgba(214,232,255,.94));-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);border-top:1px solid var(--bd);border-radius:20px 20px 0 0;box-shadow:0 -10px 30px -16px rgba(10,60,130,.45)}
+@media (prefers-color-scheme:dark){.tabbar{background:linear-gradient(180deg,rgba(14,34,66,.86),rgba(7,20,43,.96))}}
+.tabbar button{color:var(--mut);border-radius:14px;font-weight:600}.tabbar button.on{background:linear-gradient(135deg,#0a73d6,#2aa8e0);color:#fff;box-shadow:0 8px 18px -8px rgba(10,115,214,.8)}.tabbar button.on .ic{filter:none}
+.btn,.hb,.chip,select,.ct-c{border-radius:12px;background:linear-gradient(180deg,#ffffff,#e8f1fc);border:1px solid var(--bd)}
+@media (prefers-color-scheme:dark){.btn,.hb,.chip,select{background:linear-gradient(180deg,#1b3560,#132a4d);color:var(--fg)}}
+.chip{border-bottom:1px solid var(--bd)}.hb.on{background:linear-gradient(135deg,#0a73d6,#2aa8e0);color:#fff}
+.tr{border-left-width:1px;border-radius:14px}.mapcard{border-left:1px solid var(--bd)}.mapcard,#map{border-radius:16px}
+.cons-box,.cons-top{border-radius:14px}.cb-c,.pill,.clb,.cl{border-radius:8px}
+.limits,.disc{border-radius:12px}
+.cons-top .ct-c.c0{background:linear-gradient(135deg,#5fbf6f,#2e9b50)}.cons-top .ct-c.c1{background:linear-gradient(135deg,#f6d84a,#e0b800)}.cons-top .ct-c.c3{background:linear-gradient(135deg,#f46a6a,#d23a3a)}
 a{color:var(--sky)}
-::selection{background:var(--amber);color:#0b2545}
+::selection{background:var(--sky2);color:#fff}
 """
 
 
@@ -1914,12 +1925,12 @@ x.putImageData(d,0,0)}catch(e){}done(null,t)};im.onerror=function(){done(null,t)
 im.src="https://s3.amazonaws.com/elevation-tiles-prod/terrarium/"+c.z+"/"+c.x+"/"+c.y+".png";return t}});
 var ORL=new OROG({pane:"orog",maxNativeZoom:11,minZoom:5,opacity:.6,attribution:"Terrain: Mapzen/AWS Terrain Tiles"});ORL.addTo(map);
 $("co").onchange=function(){this.checked?ORL.addTo(map):map.removeLayer(ORL)};
-var SWO=null,SWK="";
+var SWO=null,SWK="";(function(){var pn=map.getPane("swll"),dk=false;try{dk=matchMedia("(prefers-color-scheme:dark)").matches}catch(e){}pn.style.mixBlendMode=dk?"screen":"multiply";if(dk)pn.style.filter="invert(1) hue-rotate(180deg)"})();
 function swllUpd(T){var cfg=D.swll,box=$("swl");if(!cfg||!cfg.c||!cfg.c.length){return}box.style.display="";if(!$("cw").checked){if(SWO){map.removeLayer(SWO);SWO=null;SWK=""}return}
 var best=null;cfg.c.forEach(function(q){var dd=Math.abs(q.v-T);if(dd<=3*3600&&(!best||dd<Math.abs(best.v-T)))best=q});
 if(!best){if(SWO){map.removeLayer(SWO);SWO=null}SWK="";return}
 var u=best.u;if(u===SWK)return;SWK=u;if(SWO){map.removeLayer(SWO);SWO=null}
-var im=new Image();im.onload=function(){if(SWK!==u)return;SWO=L.imageOverlay(u,[[cfg.b[0],cfg.b[1]],[cfg.b[2],cfg.b[3]]],{pane:"swll",opacity:.4,interactive:false}).addTo(map)};im.onerror=function(){if(SWK===u)SWK=""};im.src=u}
+var im=new Image();im.onload=function(){if(SWK!==u)return;SWO=L.imageOverlay(u,[[cfg.b[0],cfg.b[1]],[cfg.b[2],cfg.b[3]]],{pane:"swll",opacity:.6,interactive:false}).addTo(map);var el=SWO.getElement();if(el&&cfg.k)el.style.clipPath="inset("+cfg.k[0]+"% "+cfg.k[1]+"% "+cfg.k[2]+"% "+cfg.k[3]+"%)"};im.onerror=function(){if(SWK===u)SWK=""};im.src=u}
 $("cw").onchange=function(){SWK="";if(SWO){map.removeLayer(SWO);SWO=null}swllUpd(fr.length?fr[ix]:Date.now()/1000)};
 var AL=L.layerGroup().addTo(map);$("ca").parentNode.style.display="none";
 fetch("airspace.json").then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(j){AIRD=j.data||[];var AC={4:"#d6336c",13:"#d6336c",7:"#3b82f6",26:"#3b82f6",1:"#ef4444",2:"#ef4444",3:"#ef4444"};
@@ -2198,7 +2209,8 @@ for(k=0;k<2;k++){for(y=0;y<M;y++)for(x=0;x<M;x++){var s=0,n=0;for(j=-2;j<=2;j++)
 var ST=[[.1,110,185,255],[.5,40,130,255],[1,60,200,90],[2.5,240,220,40],[5,250,150,30],[10,235,50,40],[20,200,40,200]],out=new Uint8ClampedArray(M*M*4);
 for(i=0;i<M*M;i++){var v=A[i];if(v<.06)continue;var r,g,bb,q=0;while(q<ST.length-1&&v>ST[q+1][0])q++;
 if(v<=ST[0][0]){r=ST[0][1];g=ST[0][2];bb=ST[0][3]}else if(q>=ST.length-1){r=ST[q][1];g=ST[q][2];bb=ST[q][3]}else{var u=(v-ST[q][0])/(ST[q+1][0]-ST[q][0]);r=ST[q][1]+(ST[q+1][1]-ST[q][1])*u;g=ST[q][2]+(ST[q+1][2]-ST[q][2])*u;bb=ST[q][3]+(ST[q+1][3]-ST[q][3])*u}
-out[4*i]=r;out[4*i+1]=g;out[4*i+2]=bb;out[4*i+3]=Math.min(1,(v-.06)/.35)*215}
+var px=(i%M)/(M-1)*2-1,py=Math.floor(i/M)/(M-1)*2-1,rr=Math.hypot(px,py)*50,fd=Math.max(0,Math.min(1,(53-rr)/7));
+out[4*i]=r;out[4*i+1]=g;out[4*i+2]=bb;out[4*i+3]=Math.min(1,(v-.06)/.35)*215*fd}
 return {m:M,d:out}}
 function rasterOv(f,N,la,lo){var R=precipRGBA(f,N,10),cv=document.createElement("canvas");cv.width=cv.height=R.m;var cx=cv.getContext("2d"),im=cx.createImageData(R.m,R.m);im.data.set(R.d);cx.putImageData(im,0,0);
 var cs=Math.cos(la*Math.PI/180);return L.imageOverlay(cv.toDataURL("image/png"),[[la-50/60,lo-50/(60*cs)],[la+50/60,lo+50/(60*cs)]],{pane:"rad",opacity:.85,interactive:false})}
@@ -2456,7 +2468,7 @@ def map_data(points, sat, grid=None, apdata=None, extra=None):
     d["gm"] = GRID_MODEL
     bd = swll_conf().get("bounds")
     if bd and len(bd) == 4 and (extra or {}).get("swl"):
-        d["swll"] = {"c": extra["swl"], "b": [float(v) for v in bd]}
+        d["swll"] = {"c": extra["swl"], "b": [float(v) for v in bd], "k": swll_conf().get("clip")}
     if extra:
         d.update(extra)
     return d
@@ -2860,9 +2872,9 @@ def render(points, metars, now, missing=(), sat=None, grid=None, apdata=None, da
     nav = "".join(f'<button data-t="{k}"{on if k == "map" else ""}><span class="ic">{ic}</span>{T(a, b)}</button>' for k, ic, a, b in tabs)
     return f"""<!doctype html><html lang="it"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Cruscotto LIRU</title><style>{CSS}</style></head><body>
+<title>Cruscotto LIRU</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet"><style>{CSS}</style></head><body>
 {LANG_JS}
-<header class="appbar"><div class="ttl"><span class="sweep"></span><div><h1>Cruscotto LIRU</h1><div class="mut sub">50 NM · {MODEL} · {now:%H:%M}Z · v2.8</div></div></div>
+<header class="appbar"><div class="ttl"><span class="sweep"></span><div><h1>Cruscotto LIRU</h1><div class="mut sub">50 NM · {MODEL} · {now:%H:%M}Z · v2.9</div></div></div>
 <div class="rt">{age_js}<button id="rf" class="rf" aria-label="Aggiorna / Refresh" title="Aggiorna / Refresh">⟳</button><div class="lang"><button data-l="it">IT</button><button data-l="en">EN</button></div></div></header>
 {banner_html(points, now)}
 <main>

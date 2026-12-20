@@ -5,5 +5,17 @@
   "https://www.deskaeronautico.it/swll/SWLL_201200_a91e.png",
   "https://www.deskaeronautico.it/swll/SWLL_201800_a622.png"
  ],
- "bounds": []
+ "bounds": [
+  35.486,
+  -3.363,
+  47.696,
+  19.835
+ ],
+ "clip": [
+  0.81,
+  2.38,
+  1.88,
+  38.88
+ ],
+ "_nota": "bounds = [sud, ovest, nord, est] dell'immagine intera (proiezione Mercatore); clip = ritaglio in % [alto, destra, basso, sinistra] per mostrare solo la mappa."
 }
