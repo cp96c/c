@@ -1881,19 +1881,40 @@ CSS += """
 select option{background:#fff;color:#111}
 @media (prefers-color-scheme:dark){select option{background:#14264a;color:#fff}}
 """
+CSS += r"""
+/* Illustrazioni v3.2 */
+.tile::before,.tr::before{content:"";position:absolute;inset:0;background-repeat:no-repeat;background-position:right 8px bottom 6px;background-size:auto 78%;opacity:.16;pointer-events:none;-webkit-mask-image:linear-gradient(135deg,transparent 15%,#000 80%);mask-image:linear-gradient(135deg,transparent 15%,#000 80%)}
+@media (prefers-color-scheme:dark){.tile::before,.tr::before{filter:invert(1);opacity:.14}}
+.tile::after,.tr::after{display:none}
+.tile[data-ic="⚡"]::before,.tr[data-ic="⚡"]::before{background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20120%2092%22%20fill%3D%22none%22%20stroke%3D%22%231e5aa8%22%20stroke-width%3D%225%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M30%2062a16%2016%200%200%201%204-31%2022%2022%200%200%201%2042-4%2018%2018%200%200%201%208%2035z%22%2F%3E%3Cpath%20d%3D%22M62%2050%2052%2068h12l-6%2016%2018-22H64z%22%20fill%3D%22%231e5aa8%22%2F%3E%3C%2Fsvg%3E")}
+.tile[data-ic="💨"]::before,.tr[data-ic="💨"]::before{background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20120%2092%22%20fill%3D%22none%22%20stroke%3D%22%231e5aa8%22%20stroke-width%3D%225%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M10%2030h70a10%2010%200%201%200-10-10%22%2F%3E%3Cpath%20d%3D%22M10%2048h92a10%2010%200%201%201-10%2010%22%2F%3E%3Cpath%20d%3D%22M10%2066h50a8%208%200%201%201-8%208%22%2F%3E%3C%2Fsvg%3E")}
+.tile[data-ic="🌬️"]::before,.tr[data-ic="🌬️"]::before{background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20120%2092%22%20fill%3D%22none%22%20stroke%3D%22%231e5aa8%22%20stroke-width%3D%225%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M10%2028h60c12%200%2014-14%204-16%22%2F%3E%3Cpath%20d%3D%22M10%2046h86c12%200%2014%2014%204%2016%22%2F%3E%3Cpath%20d%3D%22M10%2064h44c10%200%2012%2012%204%2014%22%2F%3E%3C%2Fsvg%3E")}
+.tile[data-ic="❄️"]::before,.tr[data-ic="❄️"]::before{background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20120%2092%22%20fill%3D%22none%22%20stroke%3D%22%231e5aa8%22%20stroke-width%3D%225%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M60%208v74M24%2026l72%2038M96%2026%2024%2064%22%2F%3E%3Cpath%20d%3D%22M50%2014l10%208%2010-8M50%2076l10-8%2010%208%22%2F%3E%3C%2Fsvg%3E")}
+.tile[data-ic="☁️"]::before,.tr[data-ic="☁️"]::before{background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20120%2092%22%20fill%3D%22none%22%20stroke%3D%22%231e5aa8%22%20stroke-width%3D%225%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M30%2062a16%2016%200%200%201%204-31%2022%2022%200%200%201%2042-4%2018%2018%200%200%201%208%2035z%22%2F%3E%3Cpath%20d%3D%22M80%2044a12%2012%200%200%201%2016-6%2014%2014%200%200%201%2014%2014%22%2F%3E%3C%2Fsvg%3E")}
+.tile[data-ic="🧊"]::before,.tr[data-ic="🧊"]::before{background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20120%2092%22%20fill%3D%22none%22%20stroke%3D%22%231e5aa8%22%20stroke-width%3D%225%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M60%208%20100%2030v40L60%2092%2020%2070V30z%22%2F%3E%3Cpath%20d%3D%22M20%2030l40%2022%2040-22M60%2052v40%22%2F%3E%3C%2Fsvg%3E")}
+.tile[data-ic="🌀"]::before,.tr[data-ic="🌀"]::before{background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20120%2092%22%20fill%3D%22none%22%20stroke%3D%22%231e5aa8%22%20stroke-width%3D%225%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M60%2046a8%208%200%201%201%208%208%2018%2018%200%201%201-18-18%2030%2030%200%201%201%2030%2030%22%2F%3E%3C%2Fsvg%3E")}
+.tile[data-ic="🌡️"]::before,.tr[data-ic="🌡️"]::before{background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20120%2092%22%20fill%3D%22none%22%20stroke%3D%22%231e5aa8%22%20stroke-width%3D%225%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M50%2014a10%2010%200%200%201%2020%200v38a20%2020%200%201%201-20%200z%22%2F%3E%3Cpath%20d%3D%22M60%2030v32%22%2F%3E%3Ccircle%20cx%3D%2260%22%20cy%3D%2270%22%20r%3D%227%22%20fill%3D%22%231e5aa8%22%2F%3E%3C%2Fsvg%3E")}
+.tile[data-ic="⚙️"]::before,.tr[data-ic="⚙️"]::before{background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20120%2092%22%20fill%3D%22none%22%20stroke%3D%22%231e5aa8%22%20stroke-width%3D%225%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Ccircle%20cx%3D%2260%22%20cy%3D%2246%22%20r%3D%2214%22%2F%3E%3Ccircle%20cx%3D%2260%22%20cy%3D%2246%22%20r%3D%2230%22%20stroke-dasharray%3D%2210%209%22%20stroke-width%3D%2212%22%2F%3E%3C%2Fsvg%3E")}
+.tile[data-ic="🛫"]::before,.tr[data-ic="🛫"]::before{background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20120%2092%22%20fill%3D%22none%22%20stroke%3D%22%231e5aa8%22%20stroke-width%3D%225%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M12%2074h96M30%2058l56-24%2014%206-52%2026z%22%2F%3E%3Cpath%20d%3D%22M40%2052l-8-18h8l14%2016%22%2F%3E%3C%2Fsvg%3E")}
+.tile[data-ic="🎯"]::before,.tr[data-ic="🎯"]::before{background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20120%2092%22%20fill%3D%22none%22%20stroke%3D%22%231e5aa8%22%20stroke-width%3D%225%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Ccircle%20cx%3D%2260%22%20cy%3D%2246%22%20r%3D%2236%22%2F%3E%3Ccircle%20cx%3D%2260%22%20cy%3D%2246%22%20r%3D%2222%22%2F%3E%3Ccircle%20cx%3D%2260%22%20cy%3D%2246%22%20r%3D%227%22%20fill%3D%22%231e5aa8%22%2F%3E%3C%2Fsvg%3E")}
+.tile[data-ic="🧭"]::before,.tr[data-ic="🧭"]::before{background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20120%2092%22%20fill%3D%22none%22%20stroke%3D%22%231e5aa8%22%20stroke-width%3D%225%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Ccircle%20cx%3D%2260%22%20cy%3D%2246%22%20r%3D%2238%22%2F%3E%3Cpath%20d%3D%22M60%2022l10%2028-10%2022-10-22z%22%20fill%3D%22%231e5aa8%22%2F%3E%3C%2Fsvg%3E")}
+.optg{width:100%;display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;margin-top:4px}.optg>b{width:100%;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--mut)}
+.optd>summary{display:inline-block;padding:8px 14px;border-radius:12px;background:linear-gradient(180deg,rgba(255,255,255,.7),rgba(190,215,250,.6));font-weight:600;color:var(--fg)}
+@media (prefers-color-scheme:dark){.optd>summary{background:linear-gradient(180deg,#1b3560,#132a4d)}}
+.stp{display:flex;align-items:center;gap:8px;margin:14px 0 4px;font-weight:700;font-size:14px}.stp i{font-style:normal;display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;background:linear-gradient(135deg,#1e88e5,#0a5fc4);color:#fff;font-size:12px}
+"""
 MAP_HTML = """<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <div class="card mapcard">
 <div class="viewbar"><label for="ap"><span class="it">Vista</span><span class="en">View</span></label><select id="ap"><option value="" data-it="LIRU · 50 NM" data-en="LIRU · 50 NM">LIRU · 50 NM</option><option value="IT" data-it="Italia intera" data-en="Whole Italy">Italia intera</option>__APOPT__</select></div>
 <div id="map"></div>
 <div class="bar"><button id="pl" class="btn">⏸</button><input type="range" id="sl" min="0" max="0" value="0"><b id="tl" data-info="trend">…</b></div>
 <div class="s" id="lg"></div><div class="s" id="ti"></div>
-<details class="optd"><summary><span class="it">Opzioni della mappa</span><span class="en">Map options</span></summary><div class="bar opts"><label class="opt"><input type="checkbox" id="cr" checked> Radar</label>
+<details class="optd"><summary><span class="it">⚙ Opzioni della mappa</span><span class="en">⚙ Map options</span></summary><div class="bar opts"><div class="optg"><b><span class="it">Livelli sulla mappa</span><span class="en">Map layers</span></b><label class="opt"><input type="checkbox" id="cr" checked> Radar</label>
 <label class="opt"><input type="checkbox" id="ca" checked> <span class="it">Spazi aerei</span><span class="en">Airspaces</span></label>
 <label class="opt"><input type="checkbox" id="co" checked> <span class="it">Orografia</span><span class="en">Terrain</span></label>
 <label class="opt" id="swl" style="display:none"><input type="checkbox" id="cw"> <span class="it">Sovrapposizione SWLL</span><span class="en">SWLL overlay</span></label>
-<label class="opt"><input type="checkbox" id="an" checked> <span class="it">Animazioni</span><span class="en">Animations</span></label>
-<select id="cs"><option value="" data-it="Nuvole · no" data-en="Clouds · none">Nuvole · no</option><option value="ir" data-it="Nuvole · infrarosso" data-en="Clouds · infrared">Nuvole · infrarosso</option><option value="geocolour" data-it="Nuvole · colori" data-en="Clouds · colour">Nuvole · colori</option></select>
-<select id="cv"><option value="1" data-it="Velocità: lenta" data-en="Speed: slow">Velocità: lenta</option><option value="2" data-it="media" data-en="medium">media</option><option value="3" data-it="veloce" data-en="fast">veloce</option></select></div></details>
+</div><div class="optg"><b><span class="it">Nuvole satellite</span><span class="en">Satellite clouds</span></b><select id="cs"><option value="" data-it="Nuvole · no" data-en="Clouds · none">Nuvole · no</option><option value="ir" data-it="Nuvole · infrarosso" data-en="Clouds · infrared">Nuvole · infrarosso</option><option value="geocolour" data-it="Nuvole · colori" data-en="Clouds · colour">Nuvole · colori</option></select>
+</div><div class="optg"><b><span class="it">Animazione</span><span class="en">Animation</span></b><label class="opt"><input type="checkbox" id="an" checked> <span class="it">Animazioni</span><span class="en">Animations</span></label><select id="cv"><option value="1" data-it="Velocità: lenta" data-en="Speed: slow">Velocità: lenta</option><option value="2" data-it="media" data-en="medium">media</option><option value="3" data-it="veloce" data-en="fast">veloce</option></select></div></div></details>
 <div class="s" id="st"></div><div id="apinfo" style="display:none"></div>
 <div class="s">Radar: <a href="https://www.rainviewer.com/">Weather data by RainViewer</a> · <span class="it">Nuvole: dati EUMETSAT modificati · Sfondo: Natural Earth · Altri crediti e avvertenze nella scheda Info.</span><span class="en">Clouds: modified EUMETSAT data · Background: Natural Earth · More credits and warnings in the Info tab.</span></div></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
@@ -2064,7 +2085,7 @@ if((m.lo||0)>=50&&m.base!=null){var mn=kind==="tg"?1500:kind==="cons"?2000:3000;
 if(kind!=="tg"){if(m.turb!=null&&m.turb>=2)add(m.turb,"Turbolenza stimata","Estimated turbulence");if(m.ice!=null&&m.ice>=2)add(m.ice,"Ghiaccio stimato","Estimated icing");
 if(m.frz!=null&&m.frz<=3000)add(1,"Zero termico basso ("+Math.round(m.frz)+" ft)","Low freezing level ("+Math.round(m.frz)+" ft)")}
 why.sort(function(a,b){return b[0]-a[0]});return {lvl:L,why:why}}
-function bline(lbl,val,lvl){return '<div class="bl"><span class="bk">'+lbl+'</span><b>'+val+'</b>'+(lvl==null?'':'<i class="bd c'+lvl+'"></i>')+'</div>'}
+function bline(lbl,val,lvl){if(lvl===0)return '';return '<div class="bl"><span class="bk">'+lbl+'</span><b>'+val+'</b>'+(lvl==null?'':'<i class="bd c'+lvl+'"></i>')+'</div>'}
 function briefBlock(kind,m,title){if(!m)return '<div class="s">'+tr2("Dati non disponibili.","Data not available.")+'</div>';var r=vfrRisk(kind,m),ct=cloudTypes(m),f=function(v){return v==null?"n/d":Math.round(v)+"%"},
 rain=m.code?m.code+" · "+(m.precip!=null?m.precip.toFixed(1):"?")+" mm/h"+(m.ag?" · "+m.ag[0]+"/"+m.ag[1]+tr2(" modelli"," models"):""):tr2("nessuna","none")+(m.precip>0?" ("+m.precip.toFixed(1)+" mm/h)":"");
 var ws=r.why.slice(0,3).map(function(x){return tr2(x[1],x[2])}).join(" · ");
@@ -2072,7 +2093,7 @@ return '<div class="brhead"><b>'+title+'</b><span class="pill2 c'+(r.lvl==null?"
 +bline("CAPE",Math.round(m.cape||0)+" J/kg",lv3(m.cape||0,300,1000,2000))+bline(tr2("Vento","Wind"),Math.round(m.wind||0)+" kt",lv3(m.wind||0,15,25,35))
 +bline(tr2("Raffiche","Gusts"),Math.round(m.gust||0)+" kt",lv3(m.gust||0,20,30,40))+bline(tr2("Temp.","Temp."),m.temp==null?"n/d":Math.round(m.temp)+" °C",null)
 +bline(tr2("Nubi","Clouds"),ct.join(" · ")+" ("+tr2("bassa ","low ")+f(m.lo)+" · "+tr2("media ","mid ")+f(m.mi)+" · "+tr2("alta ","high ")+f(m.hi)+")",ct.indexOf("CB")>=0?3:ct.indexOf("TCU")>=0?2:0)
-+bline(tr2("Pioggia","Rain"),rain,m.code?codeLvl(m.code):0)+(ws?'<div class="why">'+tr2("Fattori principali: ","Main factors: ")+ws+'</div>':'')}
++bline(tr2("Pioggia","Rain"),rain,m.code?codeLvl(m.code):0)+(ws?'<div class="why">'+tr2("Fattori principali: ","Main factors: ")+ws+'</div>':'')+(r.lvl===0?'<div class="s">'+tr2("Tutti i parametri sono nei limiti (verde): niente da segnalare.","All parameters within limits (green): nothing to report.")+'</div>':'')}
 var BRN={tg:"Touch and go training",cons:"Consolidation training",nav:"Navigation training"};
 function brBtns(){["tg","cons","nav"].forEach(function(k){var b=document.querySelector('.tr[data-k="'+k+'"]');if(!b)return;var m=k==="tg"?D.br.liru:k==="cons"?D.br.area:D.br.all,r=vfrRisk(k,m);
 b.className="tr c"+(r.lvl==null?"n":r.lvl)+(BRK===k?" sel":"");b.querySelector(".rk").textContent=tr2("Rischio stimato: ","Estimated risk: ")+lw(r.lvl)})}
@@ -2280,9 +2301,12 @@ return L.layerGroup(g)}
 function mkM(h){var g=[];D.p.forEach(function(p){var i=p.t.indexOf(FT[h]);if(i<0)return;var e=p.h[i];if(!e||!e[0])return;
 g.push(L.circleMarker([p.lat,p.lon],{radius:6,color:"#000",weight:1.5,fillColor:SC[e[3]],fillOpacity:1,interactive:false}));
 if(e[1]!=null&&e[2])arrow(g,p.lat,p.lon,e[1],e[2])});return L.layerGroup(g)}
-function mkT(j){var g=[];D.p.forEach(function(p,pi){var e=D.tr.pts[j][pi];if(!e||!e.c)return;var k=cls(e.c);
-g.push(L.circleMarker([p.lat,p.lon],{radius:6,color:"#000",weight:1.5,fillColor:SC[k],fillOpacity:1,dashArray:"2 2",interactive:false}));
-g.push(L.marker([p.lat,p.lon],{interactive:false,icon:L.divIcon({className:"pl",iconSize:[70,26],iconAnchor:[35,36],html:e.c+(e.ag?"<br><small>"+e.ag[0]+"/"+e.ag[1]+"</small>":"")})}))});return L.layerGroup(g)}
+function mkT(j){var g=[],L2=[];D.p.forEach(function(p,pi){var e=D.tr.pts[j][pi];if(!e||!e.c)return;L2.push({p:p,e:e,k:cls(e.c)})});
+L2.sort(function(a,b){return b.k-a.k});var kept=[];
+L2.forEach(function(o){var p=o.p,e=o.e,col=SC[o.k];
+g.push(L.circle([p.lat,p.lon],{radius:9*1852,stroke:true,color:col,weight:1.5,dashArray:"4 4",fillColor:col,fillOpacity:.32,interactive:false}));
+var dm=.22*Math.pow(2,8-map.getZoom());if(kept.length<6&&kept.every(function(q){return Math.hypot(q[0]-p.lat,(q[1]-p.lon)*.75)>dm})){kept.push([p.lat,p.lon]);
+g.push(L.marker([p.lat,p.lon],{interactive:false,icon:L.divIcon({className:"cl",iconSize:[0,0],html:'<div class="clb k'+o.k+'"><b>'+e.c+'</b><span>'+tr2("tendenza","trend")+(e.ag?" · "+e.ag[0]+"/"+e.ag[1]+tr2(" modelli"," models"):"")+'</span></div>'})}))}});return L.layerGroup(g)}
 function tinfo(TRF,h){var e=document.getElementById("ti");if(!e)return;if(!TRF||!D.tr){e.textContent="";return}var x=D.tr.liru[h-FT.length],n_=function(v){return v==null?"?":v};
 e.textContent=x?tr2("Tendenza a LIRU: vento "+n_(x.w)+"/"+n_(x.g)+" kt · T "+n_(x.t)+"° · nubi "+n_(x.cc)+"%","LIRU trend: wind "+n_(x.w)+"/"+n_(x.g)+" kt · T "+n_(x.t)+"° · clouds "+n_(x.cc)+"%"):""}
 function addF(){if(!FT||!FT.length){addSt(" · previsione non disponibile");return}
@@ -2537,9 +2561,9 @@ def briefing_html():
     btns = "".join(f'<button class="tr cn" data-k="{k}" data-ic="{ic}"><b>{n}</b><span class="rk">…</span></button>' for (k, n), ic in zip(names, ("🛫", "🎯", "🧭")))
     intro = T("Scegli il tipo di attività: il colore indica il rischio stimato per un volo VFR di quel tipo (verde basso, giallo moderato, arancio alto, rosso molto alto). È una stima automatica del modello: la decisione spetta sempre all'istruttore e al pilota.",
               "Choose the type of activity: the colour shows the estimated risk for a VFR flight of that kind (green low, yellow moderate, orange high, red very high). It is an automatic model estimate: the decision always rests with the instructor and the pilot.")
-    return (f'<div class="card" data-info="brief"><h2>Meteo briefing</h2><div class="s">{intro}</div><div class="trs">{btns}</div>'
-            f'<label class="tsel">{T("Orario previsto del training", "Planned training time")}<select id="br-t"></select></label>'
-            f'<div id="nav-sel" class="navsel" hidden><label>{T("Partenza", "Departure")}<select id="nv-a">{opts}</select></label>'
+    return (f'<div class="card" data-info="brief"><h2>Meteo briefing</h2><div class="s">{intro}</div><div class="stp"><i>1</i>{T("Scegli l’attività", "Choose the activity")}</div><div class="trs">{btns}</div>'
+            f'<div class="stp"><i>2</i>{T("Scegli quando", "Choose when")}</div><label class="tsel">{T("Orario previsto del training", "Planned training time")}<select id="br-t"></select></label>'
+            f'<div id="nav-sel" class="navsel" hidden><div class="stp" style="width:100%;margin:6px 0 0"><i>3</i>{T("Scegli la rotta", "Choose the route")}</div><label>{T("Partenza", "Departure")}<select id="nv-a">{opts}</select></label>'
             f'<label>{T("Destinazione", "Destination")}<select id="nv-b">{opts}</select></label></div></div>'
             '<div id="brief-host"></div><div id="brief-txt" class="card" hidden></div>')
 
@@ -2935,7 +2959,7 @@ def render(points, metars, now, missing=(), sat=None, grid=None, apdata=None, da
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Cruscotto LIRU</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet"><style>{CSS}</style></head><body>
 {LANG_JS}
-<header class="appbar"><div class="ttl"><span class="sweep"></span><div><h1>Cruscotto LIRU</h1><div class="mut sub">50 NM · {MODEL} · {now:%H:%M}Z · v3.2</div></div></div>
+<header class="appbar"><div class="ttl"><span class="sweep"></span><div><h1>Cruscotto LIRU</h1><div class="mut sub">50 NM · {MODEL} · {now:%H:%M}Z · v3.3</div></div></div>
 <div class="rt">{age_js}<button id="rf" class="rf" aria-label="Aggiorna / Refresh" title="Aggiorna / Refresh">⟳</button><div class="lang"><button data-l="it">IT</button><button data-l="en">EN</button></div></div></header>
 {banner_html(points, now)}
 <main>
