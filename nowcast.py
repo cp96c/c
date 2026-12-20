@@ -2236,7 +2236,7 @@ a{color:#ffd9d5}
 """
 CSS += r"""
 /* ===== Stile v10: bianco e rosso, contorno nero, vetro + effetti meteo ===== */
-:root{color-scheme:light;--rgb:226,38,48;--ac:#e0242c;--ac2:#b3121b;--acd:#8f0f18;--fg:#16090b;--mut:#6d4b4f;--b0:#fff2f0;--b1:#ffe0dd;--ink:#15090b}
+:root{color-scheme:light;--rgb:226,38,48;--ac:#e0242c;--ac2:#b3121b;--acd:#8f0f18;--fg:#16090b;--mut:#573538;--b0:#fff2f0;--b1:#ffe0dd;--ink:#15090b}
 :root[data-pal="corallo"]{--rgb:255,112,96;--ac:#f2584a;--ac2:#c93a2d;--acd:#9a2a20;--b0:#fff4f1;--b1:#ffe3dc}
 :root[data-pal="rosso"]{--rgb:200,30,40;--ac:#c81e28;--ac2:#9b121a;--acd:#6e0b11}
 :root[data-pal="arancio"]{--rgb:255,140,40;--ac:#f07a14;--ac2:#b85808;--acd:#8a3f05;--b0:#fff6ec;--b1:#ffe6cc}
@@ -2313,6 +2313,25 @@ body{background:radial-gradient(700px 480px at 0% 0%,#fff,transparent 58%),radia
 .chip small{color:var(--mut)}
 .chip{box-shadow:inset 0 0 0 1.5px var(--ink)}
 .banner.b1{--acc:#e6b800}
+"""
+CSS += r"""
+/* v10c: correzioni di contrasto (revisione completa) */
+#tl.fc,#age.stale{color:#a85400}
+#tl.tr3,#ti{color:#5326b8}
+.limits{color:#8f0f18;background:linear-gradient(135deg,rgba(255,255,255,.9),rgba(255,214,210,.85));box-shadow:inset 0 0 0 2px #b3121b}
+.limits b,.limits span{color:#8f0f18}
+#aptop{background:linear-gradient(120deg,#c8141c,#8a0d14)}
+#aptop::after{opacity:.5}
+#aptop .s,#aptop .s b{color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.55)}
+"""
+CSS += r"""
+.tile .tt{color:#46292d}.tile .tc{color:#2e1b1e}
+.chip small{color:#4d3236}
+.chip.on{background:linear-gradient(180deg,#f0414a,#c8141c 50%,#8f0f18)}
+.hb.on,.stp i{background:linear-gradient(180deg,#e8343c,#b3101a 50%,#8f0f18)}
+.ct-c.c3,.ptd.c3>summary span{background:#ff8a84!important;color:#1a0507}
+.ct-c small{color:#2b1316}
+#aptop{background:linear-gradient(120deg,#b3101a,#74090f)}
 """
 MAP_HTML = """<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <div class="card mapcard">
@@ -2720,7 +2739,7 @@ window.__brShow=function(){if(BRK){document.getElementById("brief-host").appendC
 window.__brLang=function(){brBtns();if(BRR)BRR()};
 window.__br={risk:vfrRisk,open:openBr};
 var LAY={geocolour:"mtg_fd:rgb_geocolour",ir:"mtg_fd:ir105_hrfi"},fr=[],rad=[],sat=[],ix=0,tm=null,run=true,nr=0,FG=[];
-function legend(){$("lg").innerHTML=[tr2("pioggia debole","light rain"),tr2("pioggia/neve","rain/snow"),tr2("rovesci","showers"),tr2("temporale","thunderstorm")].map(function(t,i){return '<span class="lgd" style="background:'+SC[i]+'">'+t+'</span>'}).join(" ")}legend();
+function legend(){$("lg").innerHTML=[tr2("pioggia debole","light rain"),tr2("pioggia/neve","rain/snow"),tr2("rovesci","showers"),tr2("temporale","thunderstorm")].map(function(t,i){return '<span class="lgd" style="background:'+SC[i]+';color:'+(i===3?"#fff":"#111")+'">'+t+'</span>'}).join(" ")}legend();
 function arrow(g,lat,lon,m,v){var d=Math.min(v/2,26)*1852,a=m*Math.PI/180,la=lat+d*Math.cos(a)/111320,lo=lon+d*Math.sin(a)/(111320*Math.cos(lat*Math.PI/180));
 g.push(L.polyline([[lat,lon],[la,lo]],{color:K.ar,weight:2.2,interactive:false,className:"flow"}));
 g.push(L.marker([la,lo],{interactive:false,icon:L.divIcon({className:"ar",iconSize:[0,0],html:'<div style="transform:translate(-50%,-50%) rotate('+m+'deg)"><span class="ap">▲</span></div>'})}))}
@@ -3409,7 +3428,7 @@ def render(points, metars, now, missing=(), sat=None, grid=None, apdata=None, da
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Cruscotto LIRU</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet"><style>{CSS}</style></head><body data-wx="{wx}">
 {LANG_JS}
-<header class="appbar"><div class="ttl"><span class="sweep"></span><div><h1>Cruscotto LIRU</h1><div class="mut sub">50 NM · {MODEL} · {now:%H:%M}Z · v8.1</div></div></div>
+<header class="appbar"><div class="ttl"><span class="sweep"></span><div><h1>Cruscotto LIRU</h1><div class="mut sub">50 NM · {MODEL} · {now:%H:%M}Z · v8.2</div></div></div>
 <div class="rt">{age_js}<button id="rf" class="rf" aria-label="Aggiorna / Refresh" title="Aggiorna / Refresh">⟳</button><div class="lang"><button data-l="it">IT</button><button data-l="en">EN</button></div></div></header>
 {banner_html(points, now)}
 <main>
