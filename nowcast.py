@@ -2296,6 +2296,24 @@ body[data-wx="ts"] .card::before{background:rgba(255,255,255,.85);opacity:0;anim
 @media (prefers-reduced-motion:reduce){.card::before{animation:none!important}}
 .mapcard::before,.mapcard::after{display:none!important}
 """
+CSS += r"""
+/* v10b: colori chiari per le etichette, un po' piu' rosso */
+:root{--c0:#c4eed0;--c1:#fff0a0;--c2:#ffd093;--c3:#ff9c96;--cn:#ece3e3;--b0:#ffe9e6;--b1:#ffc9c4}
+body{background:radial-gradient(700px 480px at 0% 0%,#fff,transparent 58%),radial-gradient(900px 640px at 100% 6%,rgba(var(--rgb),.55),transparent 62%),radial-gradient(900px 700px at 25% 105%,rgba(var(--rgb),.40),transparent 62%),linear-gradient(180deg,var(--b0),var(--b1)) fixed}
+.card,.mapcard{background:linear-gradient(120deg,rgba(255,255,255,.90),rgba(255,255,255,.55) 50%,rgba(var(--rgb),.26))}
+.b,.chips .b,.pill,.pill2{color:var(--ink)}
+.b.c0,.chips .b.c0,.pill2.c0{background:linear-gradient(180deg,#fff,#c4eed0)}
+.b.c1,.chips .b.c1,.pill2.c1{background:linear-gradient(180deg,#fff,#fff0a0)}
+.b.c2,.chips .b.c2,.pill2.c2{background:linear-gradient(180deg,#fff,#ffd093)}
+.b.c3,.chips .b.c3,.pill2.c3{background:linear-gradient(180deg,#fff,#ff9c96)}
+.b.cn,.pill2.cn,.pill2.cn{background:linear-gradient(180deg,#fff,#ece3e3)}
+.b,.pill2{box-shadow:inset 0 0 0 1px rgba(0,0,0,.55)}
+.chip.on{background:linear-gradient(180deg,#ff8d85,var(--ac) 50%,var(--acd));color:#fff;border:0;padding:6px 4px}
+.chip.on small,.chip.on b{color:#fff}
+.chip small{color:var(--mut)}
+.chip{box-shadow:inset 0 0 0 1.5px var(--ink)}
+.banner.b1{--acc:#e6b800}
+"""
 MAP_HTML = """<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <div class="card mapcard">
 <div class="viewbar"><label for="ap"><span class="it">Vista</span><span class="en">View</span></label><select id="ap"><option value="" data-it="LIRU · 50 NM" data-en="LIRU · 50 NM">LIRU · 50 NM</option><option value="IT" data-it="Italia intera" data-en="Whole Italy">Italia intera</option>__APOPT__</select></div>
@@ -3391,7 +3409,7 @@ def render(points, metars, now, missing=(), sat=None, grid=None, apdata=None, da
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Cruscotto LIRU</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet"><style>{CSS}</style></head><body data-wx="{wx}">
 {LANG_JS}
-<header class="appbar"><div class="ttl"><span class="sweep"></span><div><h1>Cruscotto LIRU</h1><div class="mut sub">50 NM · {MODEL} · {now:%H:%M}Z · v8.0</div></div></div>
+<header class="appbar"><div class="ttl"><span class="sweep"></span><div><h1>Cruscotto LIRU</h1><div class="mut sub">50 NM · {MODEL} · {now:%H:%M}Z · v8.1</div></div></div>
 <div class="rt">{age_js}<button id="rf" class="rf" aria-label="Aggiorna / Refresh" title="Aggiorna / Refresh">⟳</button><div class="lang"><button data-l="it">IT</button><button data-l="en">EN</button></div></div></header>
 {banner_html(points, now)}
 <main>
