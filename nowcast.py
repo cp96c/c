@@ -407,17 +407,42 @@ AIRPORT_MENU = {"LIRZ": (43.096, 12.513), "LIBP": (42.432, 14.181), "LIPY": (43.
                 "LIRF": (41.800, 12.239), "LIQL": (43.825, 10.578), "LIPE": (44.535, 11.289), "LIAP": (42.370, 13.309), "LIRL": (41.542, 12.909), "LIRE": (41.654, 12.445)}
 AP_OPTS = "".join(f'<option value="{k}">{k}</option>' for k in AIRPORT_MENU)
 ITALY_BB = (6.0, 35.3, 19.0, 47.3)
-# SWLL (carta del tempo significativo a bassa quota): indirizzo dell'immagine e suo riquadro geografico.
-# Si impostano con le variabili SWLL_URL (modello con {Y} {M} {D} {H} = anno, mese, giorno, ora UTC 00/06/12/18)
-# e SWLL_BOUNDS ("sud,ovest,nord,est" in gradi). Se mancano, l'opzione non compare.
-SWLL_URL = os.environ.get("SWLL_URL", "").strip()
-SWLL_BOUNDS = os.environ.get("SWLL_BOUNDS", "").strip()
-try:                                           # in alternativa: file swll.json nel repository {"url": "...", "bounds": [sud, ovest, nord, est]}
-    _sw = json.loads(pathlib.Path("swll.json").read_text(encoding="utf-8"))
-    SWLL_URL = SWLL_URL or str(_sw.get("url", "")).strip()
-    SWLL_BOUNDS = SWLL_BOUNDS or ",".join(str(v) for v in _sw.get("bounds", []))
-except (OSError, ValueError):
-    pass
+# SWLL (carta del tempo significativo a bassa quota, Aeronautica Militare).
+# Gli indirizzi delle immagini contengono un codice diverso per ogni carta: li cerco sulla pagina pubblica; in piu'
+# si possono indicare a mano nel file swll.json del repository: {"urls": [...], "bounds": [sud, ovest, nord, est]}.
+SWLL_PAGE = "https://www.meteoam.it/it/swll"
+SWLL_TOKEN = "98b13e8e1bae4b9baf957b0062164421"
+SWLL_RE = re.compile(r"https://cm\.meteoam\.it/content/published/api/v1\.1/assets/[0-9a-f-]{36}/[^\"'\s\\<>]*?CNMC_FAX_(\d{12})_ITALIA_SW@*_999100@*_(\d{3})_000_@*\.GIF")
+
+
+def swll_conf():
+    try:
+        return json.loads(pathlib.Path("swll.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+
+
+def fetch_swll():
+    """Elenco delle carte SWLL disponibili: [{'v': validita' (epoch s), 'u': indirizzo immagine}]. Vuoto se non raggiungibili."""
+    texts = []
+    try:
+        h = requests.get(SWLL_PAGE, timeout=30, headers={"User-Agent": "Mozilla/5.0"}).text
+        texts.append(h)
+        m = re.search(r'"buildId"\s*:\s*"([^"]+)"', h)
+        if m:
+            texts.append(requests.get(f"https://www.meteoam.it/_next/data/{m.group(1)}/it/swll.json", timeout=30,
+                                      headers={"User-Agent": "Mozilla/5.0"}).text)
+    except Exception as e:  # noqa: BLE001
+        print("SWLL: pagina non raggiungibile:", e)
+    texts.append("\n".join(swll_conf().get("urls", [])))
+    out = {}
+    for t in texts:
+        for m in SWLL_RE.finditer(t.replace("\\/", "/").replace("\\u0026", "&")):
+            run = dt.datetime.strptime(m.group(1), "%Y%m%d%H%M").replace(tzinfo=dt.timezone.utc)
+            v = int((run + dt.timedelta(hours=int(m.group(2)))).timestamp())
+            out[v] = m.group(0) + f"?format=webp&type=responsiveimage&channelToken={SWLL_TOKEN}"
+    print("SWLL: carte trovate:", len(out))
+    return [{"v": v, "u": out[v]} for v in sorted(out)]
 NE_URL = "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson/"
 
 
@@ -1823,11 +1848,10 @@ im.src="https://s3.amazonaws.com/elevation-tiles-prod/terrarium/"+c.z+"/"+c.x+"/
 var ORL=new OROG({pane:"orog",maxNativeZoom:11,minZoom:5,opacity:.6,attribution:"Terrain: Mapzen/AWS Terrain Tiles"});ORL.addTo(map);
 $("co").onchange=function(){this.checked?ORL.addTo(map):map.removeLayer(ORL)};
 var SWO=null,SWK="";
-function swllUpd(T){var cfg=D.swll,box=$("swl");if(!cfg){return}box.style.display="";if(!$("cw").checked){if(SWO){map.removeLayer(SWO);SWO=null;SWK=""}return}
-var d=new Date(T*1000),hh=Math.round((d.getUTCHours()+d.getUTCMinutes()/60)/6)*6;d=new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate(),hh));
-if(Math.abs(d.getTime()-T*1000)>3*3600000){if(SWO){map.removeLayer(SWO);SWO=null}SWK="";return}
-var u=cfg.u.replace("{Y}",d.getUTCFullYear()).replace("{M}",("0"+(d.getUTCMonth()+1)).slice(-2)).replace("{D}",("0"+d.getUTCDate()).slice(-2)).replace("{H}",("0"+d.getUTCHours()).slice(-2));
-if(u===SWK)return;SWK=u;if(SWO){map.removeLayer(SWO);SWO=null}
+function swllUpd(T){var cfg=D.swll,box=$("swl");if(!cfg||!cfg.c||!cfg.c.length){return}box.style.display="";if(!$("cw").checked){if(SWO){map.removeLayer(SWO);SWO=null;SWK=""}return}
+var best=null;cfg.c.forEach(function(q){var dd=Math.abs(q.v-T);if(dd<=3*3600&&(!best||dd<Math.abs(best.v-T)))best=q});
+if(!best){if(SWO){map.removeLayer(SWO);SWO=null}SWK="";return}
+var u=best.u;if(u===SWK)return;SWK=u;if(SWO){map.removeLayer(SWO);SWO=null}
 var im=new Image();im.onload=function(){if(SWK!==u)return;SWO=L.imageOverlay(u,[[cfg.b[0],cfg.b[1]],[cfg.b[2],cfg.b[3]]],{pane:"swll",opacity:.4,interactive:false}).addTo(map)};im.onerror=function(){if(SWK===u)SWK=""};im.src=u}
 $("cw").onchange=function(){SWK="";if(SWO){map.removeLayer(SWO);SWO=null}swllUpd(fr.length?fr[ix]:Date.now()/1000)};
 var AL=L.layerGroup().addTo(map);$("ca").parentNode.style.display="none";
@@ -2328,11 +2352,9 @@ def map_data(points, sat, grid=None, apdata=None, extra=None):
     d["aps"] = {k: [v[0], v[1]] for k, v in {**AIRPORT_MENU, "LIRU": CENTER}.items()}
     d["mi"] = {"name": MODEL_NAMES.get(GRID_MODEL, GRID_MODEL), "n": len(MM.get("ids") or [])}
     d["gm"] = GRID_MODEL
-    try:
-        if SWLL_URL and SWLL_BOUNDS and "{H}" in SWLL_URL:
-            d["swll"] = {"u": SWLL_URL, "b": [float(v) for v in SWLL_BOUNDS.split(",")][:4]}
-    except ValueError:
-        pass
+    bd = swll_conf().get("bounds")
+    if bd and len(bd) == 4 and (extra or {}).get("swl"):
+        d["swll"] = {"c": extra["swl"], "b": [float(v) for v in bd]}
     if extra:
         d.update(extra)
     return d
@@ -2658,10 +2680,16 @@ def render(points, metars, now, missing=(), sat=None, grid=None, apdata=None, da
     pe = point_metrics(center) or {}
     pe.update({"turb": tl_, "ice": il, "frz": ft})
     best_id = max(MM["weights"], key=MM["weights"].get) if MM.get("weights") else MODEL
+    try:
+        swl = cached("swll", 60, fetch_swll, now) or []
+    except Exception as e:  # noqa: BLE001
+        print("SWLL non disponibile:", e)
+        swl = []
     extra = {"br": {"liru": pe, "area": area_metrics([center] + [by[(s_, 25)] for s_ in SECTORS]), "all": area_metrics(points),
                     "best": best_id, "bestName": MODEL_NAMES.get(best_id, best_id)},
              "tr": trend_map(MM.get("trend"), points), "cons": cons_data(points),
-             "bp": [{"lat": p["lat"], "lon": p["lon"], "s": p.get("sector"), "r": p.get("ring")} for p in points]}
+             "bp": [{"lat": p["lat"], "lon": p["lon"], "s": p.get("sector"), "r": p.get("ring")} for p in points],
+             "swl": swl}
     map_card = MAP_HTML.replace("__DATA__", json.dumps(map_data(points, sat, grid, apdata, extra))).replace("__APOPT__", AP_OPTS)
     mm = {k: v for k, v in metars if v.startswith(("METAR", "SPECI"))}
     ap = apdata or {}
@@ -2718,7 +2746,7 @@ def render(points, metars, now, missing=(), sat=None, grid=None, apdata=None, da
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Cruscotto LIRU</title><style>{CSS}</style></head><body>
 {LANG_JS}
-<header class="appbar"><div class="ttl"><span class="sweep"></span><div><h1>Cruscotto LIRU</h1><div class="mut sub">50 NM · {MODEL} · {now:%H:%M}Z · v2.5</div></div></div>
+<header class="appbar"><div class="ttl"><span class="sweep"></span><div><h1>Cruscotto LIRU</h1><div class="mut sub">50 NM · {MODEL} · {now:%H:%M}Z · v2.6</div></div></div>
 <div class="rt">{age_js}<button id="rf" class="rf" aria-label="Aggiorna / Refresh" title="Aggiorna / Refresh">⟳</button><div class="lang"><button data-l="it">IT</button><button data-l="en">EN</button></div></div></header>
 {banner_html(points, now)}
 <main>
