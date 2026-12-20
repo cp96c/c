@@ -2067,7 +2067,7 @@ function setSelects(){document.querySelectorAll("#t-map option[data-it]").forEac
 setSelects();
 window.__applyLang=function(){setSelects();legend();if(window.__brLang)window.__brLang();$("st").textContent=tx(ST);if(fr.length)show(ix);var v=$("ap").value;if(v&&v!=="IT")fillAp(v)};
 map.fitBounds(L.latLng(C).toBounds(190000));$("map").style.background=K.land;
-["land","orog","base","sat","swll","rad"].forEach(function(n,i){map.createPane(n).style.zIndex=[205,207,210,250,265,260][i]});
+["land","orog","base","sat","swll","rad"].forEach(function(n,i){map.createPane(n).style.zIndex=[205,207,210,250,255,260][i]});
 var LC=D.geo.coast.map(function(l){return L.polyline(ll(l),{color:K.ln,weight:1.3,opacity:.9,interactive:false}).addTo(map)});
 D.geo.lakes.forEach(function(r){L.polygon(ll(r),{pane:"base",stroke:false,fillColor:K.lake,fillOpacity:1,interactive:false}).addTo(map)});
 fetch("italia2.json").then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(j){var d=j.data;
@@ -2424,7 +2424,7 @@ else{var nb=document.getElementById("nv-b");if(nb.selectedIndex===0)nb.selectedI
 function initBr(){document.querySelectorAll(".tr").forEach(function(b){b.onclick=function(){openBr(b.dataset.k)}});fillTimes();var bt=document.getElementById("br-t");if(bt)bt.onchange=function(){TSEL=this.value;if(BRK)openBr(BRK)};
 var na=document.getElementById("nv-a"),nb2=document.getElementById("nv-b");if(na&&nb2)na.onchange=nb2.onchange=function(){if(BRK==="nav")navGo()};brBtns()}
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",initBr);else initBr();
-window.__mount=function(host){if(host){host.appendChild(MC)}else{var h=document.getElementById("t-map");if(MC.parentNode!==h){h.insertBefore(MC,h.firstChild);NAV.clearLayers();MC.classList.remove("big");if(APM&&BRK==="nav"){$("ap").value="";$("ap").onchange()}fitTo(L.latLng(C).toBounds(190000));CONS=false;TG=false;CT.hidden=true;CONSD=null;if(fr.length)show(ix)}}setTimeout(function(){map.invalidateSize()},60)};
+window.__mount=function(host){if(host){host.appendChild(MC)}else{var h=document.getElementById("t-map");if(MC.parentNode!==h){h.insertBefore(MC,(document.getElementById("aptiles")||{}).nextSibling||h.firstChild);NAV.clearLayers();MC.classList.remove("big");if(APM&&BRK==="nav"){$("ap").value="";$("ap").onchange()}fitTo(L.latLng(C).toBounds(190000));CONS=false;TG=false;CT.hidden=true;CONSD=null;if(fr.length)show(ix)}}setTimeout(function(){map.invalidateSize()},60)};
 window.__brShow=function(){if(BRK){document.getElementById("brief-host").appendChild(MC);setTimeout(function(){map.invalidateSize()},60)}};
 window.__brLang=function(){brBtns();if(BRR)BRR()};
 window.__br={risk:vfrRisk,open:openBr};
@@ -3114,14 +3114,14 @@ def render(points, metars, now, missing=(), sat=None, grid=None, apdata=None, da
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Cruscotto LIRU</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet"><style>{CSS}</style></head><body>
 {LANG_JS}
-<header class="appbar"><div class="ttl"><span class="sweep"></span><div><h1>Cruscotto LIRU</h1><div class="mut sub">50 NM · {MODEL} · {now:%H:%M}Z · v4.4</div></div></div>
+<header class="appbar"><div class="ttl"><span class="sweep"></span><div><h1>Cruscotto LIRU</h1><div class="mut sub">50 NM · {MODEL} · {now:%H:%M}Z · v4.5</div></div></div>
 <div class="rt">{age_js}<button id="rf" class="rf" aria-label="Aggiorna / Refresh" title="Aggiorna / Refresh">⟳</button><div class="lang"><button data-l="it">IT</button><button data-l="en">EN</button></div></div></header>
 {banner_html(points, now)}
 <main>
-<section id="t-map" class="tab on">{map_card}
-<div class="card" id="aptiles"><h2 id="aptl">LIRU</h2><label class="tsel">{T("Orario", "Time")}<select id="tl-t"></select></label><div class="tiles" id="aptiles-b">{tiles}</div>
+<section id="t-map" class="tab on"><div class="card" id="aptiles"><h2 id="aptl">LIRU</h2><label class="tsel">{T("Orario", "Time")}<select id="tl-t"></select></label><div class="tiles" id="aptiles-b">{tiles}</div>
 <div class="s" id="aptiles-s">{liru_ph} · {T("Regime", "Regime")}: {regime(points)}<br>{top}</div><div id="aptiles-m">{missing_note(missing)}</div>
 <div class="s tip">{T("Tocca una tessera per capire cosa significa.", "Tap a tile to see what it means.")}</div></div>
+{map_card}
 <div class="mut hint">{T("Tocca un settore sulla mappa per METAR/TAF fittizi e immagine prevista.", "Tap a sector on the map for fictitious METAR/TAF and the forecast image.")}</div>{cards}{foot}</section>
 <section id="t-brief" class="tab">{briefing_html()}{foot}</section>
 
