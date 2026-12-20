@@ -3114,12 +3114,12 @@ def render(points, metars, now, missing=(), sat=None, grid=None, apdata=None, da
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Cruscotto LIRU</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet"><style>{CSS}</style></head><body>
 {LANG_JS}
-<header class="appbar"><div class="ttl"><span class="sweep"></span><div><h1>Cruscotto LIRU</h1><div class="mut sub">50 NM · {MODEL} · {now:%H:%M}Z · v4.5</div></div></div>
+<header class="appbar"><div class="ttl"><span class="sweep"></span><div><h1>Cruscotto LIRU</h1><div class="mut sub">50 NM · {MODEL} · {now:%H:%M}Z · v4.6</div></div></div>
 <div class="rt">{age_js}<button id="rf" class="rf" aria-label="Aggiorna / Refresh" title="Aggiorna / Refresh">⟳</button><div class="lang"><button data-l="it">IT</button><button data-l="en">EN</button></div></div></header>
 {banner_html(points, now)}
 <main>
-<section id="t-map" class="tab on"><div class="card" id="aptiles"><h2 id="aptl">LIRU</h2><label class="tsel">{T("Orario", "Time")}<select id="tl-t"></select></label><div class="tiles" id="aptiles-b">{tiles}</div>
-<div class="s" id="aptiles-s">{liru_ph} · {T("Regime", "Regime")}: {regime(points)}<br>{top}</div><div id="aptiles-m">{missing_note(missing)}</div>
+<section id="t-map" class="tab on"><div class="card" id="aptop"><div class="s" id="aptiles-s">{liru_ph} · {T("Regime", "Regime")}: {regime(points)}<br>{top}</div><div id="aptiles-m">{missing_note(missing)}</div></div>
+<div class="card" id="aptiles"><h2 id="aptl">LIRU</h2><label class="tsel">{T("Orario", "Time")}<select id="tl-t"></select></label><div class="tiles" id="aptiles-b">{tiles}</div>
 <div class="s tip">{T("Tocca una tessera per capire cosa significa.", "Tap a tile to see what it means.")}</div></div>
 {map_card}
 <div class="mut hint">{T("Tocca un settore sulla mappa per METAR/TAF fittizi e immagine prevista.", "Tap a sector on the map for fictitious METAR/TAF and the forecast image.")}</div>{cards}{foot}</section>
