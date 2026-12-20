@@ -1459,6 +1459,7 @@ CSS += """
 .cons-box{margin:10px 0;padding:10px;border:1px solid var(--bd);border-radius:12px;background:var(--card2,rgba(127,127,127,.08))}
 .cb-h{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline;margin-bottom:6px}
 .cb-grid{display:grid;grid-template-columns:44px repeat(6,1fr);gap:3px;margin:3px 0}.cb-k{font-weight:700;align-self:center}
+.cb-leg{font-size:11px;color:var(--mut);margin:6px 0 2px;line-height:1.35}
 .cb-t{font-size:10px;text-align:center;color:var(--mut)}.cb-c{font-size:10px;text-align:center;border-radius:6px;padding:4px 1px;color:#000;font-weight:600;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .cb-c.c2{background:#f08a24}.cb-c.c0{background:#43a047}.cb-c.c1{background:#e6c200}.cb-c.c3{background:#ef5350}
 .cb-th{margin-top:8px;font-size:13px}.cb-sec{margin:4px 0}.cb-r{display:flex;gap:8px;align-items:center;padding:2px 0 2px 8px}
@@ -1876,6 +1877,10 @@ pre,.taf{background:linear-gradient(155deg,rgba(10,115,214,.08),rgba(10,115,214,
 """
 
 
+CSS += """
+select option{background:#fff;color:#111}
+@media (prefers-color-scheme:dark){select option{background:#14264a;color:#fff}}
+"""
 MAP_HTML = """<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <div class="card mapcard">
 <div class="viewbar"><label for="ap"><span class="it">Vista</span><span class="en">View</span></label><select id="ap"><option value="" data-it="LIRU · 50 NM" data-en="LIRU · 50 NM">LIRU · 50 NM</option><option value="IT" data-it="Italia intera" data-en="Whole Italy">Italia intera</option>__APOPT__</select></div>
@@ -2111,6 +2116,7 @@ var h='<div class="cons-box"><div class="cb-h"><b>'+(o.title||tr2("Consolidation
 /* griglia ore x settori */
 h+='<div class="cb-grid"><span></span>';for(var i=0;i<N;i++)h+='<span class="cb-t">'+hz(i)+'</span>';h+='</div>';
 KS.forEach(function(k){h+='<div class="cb-grid"><span class="cb-k">'+k+'</span>';for(var i=0;i<N;i++){var x=at(k,i);h+='<span class="cb-c c'+CL[x.l]+'" title="'+esc(tr2(x.w[0],x.w[1]))+'">'+(x.l?esc(tr2(x.s[0],x.s[1])):"OK")+'</span>'}h+='</div>'});
+h+='<div class="cb-leg">'+tr2("Colore = rischio dell'ora: verde nessun problema (OK), giallo moderato, arancio alto, rosso molto alto. Nel riquadro c'è il fattore peggiore (es. TSRA = temporale, Nubi 1500 = base nubi stimata in ft, Raff. 30 = raffiche in kt). Tocca un riquadro per il dettaglio.","Colour = hourly risk: green no issue (OK), yellow moderate, orange high, red very high. The box shows the worst factor (e.g. TSRA = thunderstorm, Cloud 1500 = estimated cloud base in ft, Gust 30 = gusts in kt). Tap a box for details.")+'</div>';
 /* elenco minacce per settore */
 var any=false,th='<div class="cb-th"><b>'+tr2("Minacce","Threats")+'</b>';
 KS.forEach(function(k){var seen={},rows="";for(var i=0;i<N;i++){(at(k,i).th||[]).forEach(function(t){var key=t[1][1].replace(/[\\d.]+/g,"");if(!seen[key]){seen[key]={l:t[0],f:i,e:i,w:t[2],s:t[1]}}else{if(t[0]>seen[key].l){seen[key].l=t[0];seen[key].w=t[2];seen[key].s=t[1]}seen[key].e=i}})}
@@ -2206,7 +2212,16 @@ L.marker([q.lat,q.lon],{interactive:false,icon:L.divIcon({className:"",iconSize:
 function hourM(h,j){var g=function(n){return h[n]?h[n][j]:null},T=g("temperature_2m"),Td=g("dew_point_2m"),fz=g("freezing_level_height");
 return {cape:g("cape"),wind:g("wind_speed_10m"),gust:g("wind_gusts_10m"),temp:T,lo:g("cloud_cover_low"),mi:g("cloud_cover_mid"),hi:g("cloud_cover_high"),base:(T==null||Td==null)?null:Math.max(0,Math.round((T-Td)*4)*100),
 precip:g("precipitation"),code:phen(g("precipitation"),null,g("weather_code"),g("cape"),T),ag:null,frz:fz==null?null:Math.round(fz*3.281)}}
-function vfrRow(kind,hs,t0,n){var out=[];for(var j=t0;j<t0+n;j++){var m=worstOf(hs.map(function(h){return hourM(h,j)})),r=vfrRisk(kind,m),th=r.why.map(function(x){return [x[0]>=3?3:x[0],[x[1].split(" ")[0],x[2].split(" ")[0]],[x[1],x[2]]]});
+function shortWhy(x){var a=x[1],b=x[2],m;
+if(m=a.match(/^Fenomeno previsto: (\\S+)/)){return [m[1],m[1]]}
+if(/^Zero/.test(a))return ["Zero term.","Freez. lvl"];
+if(m=a.match(/~(\\d+) ft/)){if(/^Base nubi/.test(a))return ["Nubi "+m[1],"Cloud "+m[1]];if(/^Zero/.test(a))return ["Zero term.","Freez. lvl"]}
+if(m=a.match(/^Raffiche fino a (\\d+)/))return ["Raff. "+m[1],"Gust "+m[1]];
+if(m=a.match(/^Vento medio (\\d+)/))return ["Vento "+m[1],"Wind "+m[1]];
+if(m=a.match(/^CAPE (\\d+)/))return ["CAPE "+m[1],"CAPE "+m[1]];
+if(/^Turbol/.test(a))return ["Turbol.","Turb."];if(/^Ghiaccio/.test(a))return ["Ghiaccio","Icing"];
+return [a.split(" ")[0],b.split(" ")[0]]}
+function vfrRow(kind,hs,t0,n){var out=[];for(var j=t0;j<t0+n;j++){var m=worstOf(hs.map(function(h){return hourM(h,j)})),r=vfrRisk(kind,m),th=r.why.map(function(x){return [x[0]>=3?3:x[0],shortWhy(x),[x[1],x[2]]]});
 out.push({l:r.lvl==null?0:r.lvl,s:th.length?th[0][1]:["OK","OK"],w:th.length?th[0][2]:["rischio basso","low risk"],th:th})}return out}
 function vfrBox(kind,defs,hs,key,title){var t=hs[0].time,st=t.indexOf(key);if(st<0)return "";var n=Math.min(6,t.length-st),DC={t:t.slice(st,st+n),s:{},cl:[0,1,2,3]},ks=[];
 defs.forEach(function(d){PN[d[0]]=d[1];ks.push(d[0]);DC.s[d[0]]=vfrRow(kind,d[2].map(function(i){return hs[i]}),st,n)});return consBlock(DC,ks,{title:title,vfr:true,sub:tr2("rischio VFR","VFR risk")})}
@@ -2255,9 +2270,11 @@ return {m:M,d:out}}
 function rasterOv(f,N,la,lo){var R=precipRGBA(f,N,10),cv=document.createElement("canvas");cv.width=cv.height=R.m;var cx=cv.getContext("2d"),im=cx.createImageData(R.m,R.m);im.data.set(R.d);cx.putImageData(im,0,0);
 var cs=Math.cos(la*Math.PI/180);return L.imageOverlay(cv.toDataURL("image/png"),[[la-50/60,lo-50/(60*cs)],[la+50/60,lo+50/(60*cs)]],{pane:"rad",opacity:.85,interactive:false})}
 function mkC(h){var g=mkCl(D.cl.c[h]||[]);if(D.cl.pr&&D.cl.pr[h]&&D.cl.n)g.addLayer(rasterOv(D.cl.pr[h],D.cl.n,C[0],C[1]));return g}
-function mkCl(list){var g=[];list.forEach(function(c){var col=SC[c.k];
-if(c.m!=null&&c.v)arrow(g,c.c[0],c.c[1],c.m,c.v);
-if(c.lb){var sz=(c.L-c.W<5)?"ø~"+c.L+" NM":"~"+c.L+"×"+c.W+" NM";
+function mkCl(list){var g=[],kept=[];list=list.slice().sort(function(a,b){return (b.k-a.k)||((b.L||0)*(b.W||0)-(a.L||0)*(a.W||0))});
+list.forEach(function(c){var col=SC[c.k],show=false;
+if(c.lb){var dm=0.22*Math.max(.5,Math.min(1.6,(map.getMaxZoom?1:1)*Math.pow(2,8-map.getZoom())));show=kept.length<5&&kept.every(function(q){return Math.hypot(q[0]-c.c[0],(q[1]-c.c[1])*.75)>dm});if(show)kept.push(c.c)}
+if(c.m!=null&&c.v&&(show||!c.lb))arrow(g,c.c[0],c.c[1],c.m,c.v);
+if(show){var sz=(c.L-c.W<5)?"ø~"+c.L+" NM":"~"+c.L+"×"+c.W+" NM";
 g.push(L.marker(c.c,{interactive:false,icon:L.divIcon({className:"cl",iconSize:[0,0],html:'<div class="clb k'+c.k+'"><b>'+c.x+'</b><span>'+(c.v!=null?c.v+" kt · ":"")+(c.o?"≥":"~")+c.d+" h</span><span>"+sz+"</span></div>"})}))}});
 return L.layerGroup(g)}
 function mkM(h){var g=[];D.p.forEach(function(p){var i=p.t.indexOf(FT[h]);if(i<0)return;var e=p.h[i];if(!e||!e[0])return;
@@ -2918,7 +2935,7 @@ def render(points, metars, now, missing=(), sat=None, grid=None, apdata=None, da
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Cruscotto LIRU</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet"><style>{CSS}</style></head><body>
 {LANG_JS}
-<header class="appbar"><div class="ttl"><span class="sweep"></span><div><h1>Cruscotto LIRU</h1><div class="mut sub">50 NM · {MODEL} · {now:%H:%M}Z · v3.1</div></div></div>
+<header class="appbar"><div class="ttl"><span class="sweep"></span><div><h1>Cruscotto LIRU</h1><div class="mut sub">50 NM · {MODEL} · {now:%H:%M}Z · v3.2</div></div></div>
 <div class="rt">{age_js}<button id="rf" class="rf" aria-label="Aggiorna / Refresh" title="Aggiorna / Refresh">⟳</button><div class="lang"><button data-l="it">IT</button><button data-l="en">EN</button></div></div></header>
 {banner_html(points, now)}
 <main>
