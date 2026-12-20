@@ -365,6 +365,33 @@ def _rdp(pts, eps):
     return _rdp(pts[:ix + 1], eps)[:-1] + _rdp(pts[ix:], eps) if dm > eps else [pts[0], pts[-1]]
 
 
+def _ring_out(ring):
+    """Contorno semplificato (il contorno e' chiuso: va semplificato a meta' per non ridurlo a un punto)."""
+    if len(ring) > 3 and ring[0] == ring[-1]:
+        ring = ring[:-1]
+    if len(ring) > 6:
+        ring = _rdp_ring(ring, 0.002)
+    return [[round(x, 3), round(y, 3)] for x, y in ring]
+
+
+def _lim(v):
+    """Limite verticale OpenAIP -> testo breve (SFC, 2000 ft, FL095)."""
+    try:
+        val, unit, ref = v.get("value"), v.get("unit"), v.get("referenceDatum")
+    except AttributeError:
+        return ""
+    if val is None:
+        return ""
+    if unit == 6:
+        return f"FL{int(val):03d}"
+    if val == 0 and ref == 0:
+        return "SFC"
+    return f"{int(val)} ft" + (" AGL" if ref == 0 else "")
+
+
+SKIP_ASP = (10, 11, 12, 15, 16, 28, 29, 33)      # FIR/UIR/ADIZ/aerovie e aree troppo estese o poco utili
+
+
 def fetch_airspace():
     """Prima l'API OpenAIP; se e' bloccata (Cloudflare) usa il file airspace_src.json/.geojson messo nel repository."""
     try:
@@ -392,7 +419,7 @@ def _airspace_file():
         for a in items:
             pr = a.get("properties") or a
             t = pr.get("type")
-            if isinstance(t, int) and t in (10, 11, 12, 15, 16):
+            if isinstance(t, int) and t in SKIP_ASP:
                 continue
             g = a.get("geometry") or {}
             polys = [g["coordinates"]] if g.get("type") == "Polygon" else g.get("coordinates", []) if g.get("type") == "MultiPolygon" else []
@@ -400,9 +427,9 @@ def _airspace_file():
             for pl in polys:
                 ring = [(x[0], x[1]) for x in pl[0]]
                 if any(bb[0] <= x <= bb[2] and bb[1] <= y <= bb[3] for bb in bbs for x, y in ring):
-                    rings.append([[round(x, 3), round(y, 3)] for x, y in _rdp(ring, 0.002)])
+                    rings.append(_ring_out(ring))
             if rings:
-                out.append({"n": pr.get("name", "?"), "t": t if isinstance(t, int) else None, "r": rings})
+                out.append({"n": pr.get("name", "?"), "t": t if isinstance(t, int) else None, "r": rings, "l": _lim(pr.get("lowerLimit")) + "–" + _lim(pr.get("upperLimit"))})
         print(f"spazi aerei da file {fn}:", len(out))
         return out
     return None
@@ -433,7 +460,7 @@ def _airspace_api():
                 break
             page += 1
         for a in items:
-            if a.get("type") in (10, 11, 12, 15, 16):            # FIR/UIR/ADIZ/aerovie: troppo grandi, tolte
+            if a.get("type") in SKIP_ASP:
                 continue
             g = a.get("geometry") or {}
             polys = [g["coordinates"]] if g.get("type") == "Polygon" else g.get("coordinates", []) if g.get("type") == "MultiPolygon" else []
@@ -441,11 +468,11 @@ def _airspace_api():
             for p in polys:
                 ring = [(x[0], x[1]) for x in p[0]]
                 if any(bb[0] <= x <= bb[2] and bb[1] <= y <= bb[3] for x, y in ring):
-                    rings.append([[round(x, 3), round(y, 3)] for x, y in _rdp(ring, 0.002)])
+                    rings.append(_ring_out(ring))
             uid = a.get("_id") or (a.get("name"), a.get("type"))
             if rings and uid not in seen:
                 seen.add(uid)
-                out.append({"n": a.get("name", "?"), "t": a.get("type"), "r": rings})
+                out.append({"n": a.get("name", "?"), "t": a.get("type"), "r": rings, "l": _lim(a.get("lowerLimit")) + "–" + _lim(a.get("upperLimit"))})
     print("spazi aerei:", len(out))
     return out
 
@@ -1961,6 +1988,36 @@ CSS += r"""
 @media (prefers-color-scheme:dark){.optd>summary{background:linear-gradient(180deg,#1b3560,#132a4d)}}
 .stp{display:flex;align-items:center;gap:8px;margin:14px 0 4px;font-weight:700;font-size:14px}.stp i{font-style:normal;display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;background:linear-gradient(135deg,#1e88e5,#0a5fc4);color:#fff;font-size:12px}
 """
+CSS += r"""
+/* ===== Tema v4: rosso e nero, sfumato ===== */
+:root{color-scheme:dark;--bg:#0b0708;--fg:#f6eeee;--mut:#c2a9a9;--card:#1a0e10;--bd:rgba(255,120,110,.16);--bar:rgba(18,8,9,.88);--sky:#ff5a4d;--sky2:#ff8a5c;--amber:#ffb020;--c0:#12402a;--c1:#473f0a;--c2:#4d2d0c;--c3:#5a1616;--cn:#2a1517;--g1:#1a0709;--g2:#120a0b;--g3:#2a0c10;--red:#ff7b78}
+html{background:#120a0b}
+body{color:var(--fg);background:radial-gradient(900px 520px at 8% -8%,rgba(214,40,40,.40),transparent 62%),radial-gradient(760px 460px at 100% 6%,rgba(255,110,40,.15),transparent 58%),radial-gradient(900px 600px at 50% 105%,rgba(160,20,30,.32),transparent 60%),linear-gradient(180deg,var(--g1) 0%,var(--g2) 50%,var(--g3) 100%) fixed}
+.appbar{background:linear-gradient(110deg,#4a070c 0%,#b3121b 58%,#ff4b3a 100%);box-shadow:0 16px 34px -16px rgba(255,40,40,.55)}
+.appbar .sub,.appbar .mut{color:#ffd9d4}.appbar .lang button.on{color:#b3121b}
+.card{background:linear-gradient(155deg,rgba(66,24,28,.84),rgba(20,10,12,.72));box-shadow:0 22px 44px -26px rgba(0,0,0,.85),0 0 0 0 transparent}
+.mapcard,#map{box-shadow:0 22px 44px -26px rgba(0,0,0,.85)}
+.card h2,h2{color:var(--sky)}a{color:#ff9a86}
+.banner{background:linear-gradient(120deg,#12402a,#0d2b1e)}.banner.b1{background:linear-gradient(120deg,#4d4410,#2f2a09)}.banner.b2{background:linear-gradient(120deg,#573410,#35200a)}.banner.b3{background:linear-gradient(120deg,#6a1717,#3a0f10)}
+.tile,.tr{box-shadow:0 16px 30px -22px rgba(0,0,0,.9)}
+.tile.c0,.tr.c0{background:linear-gradient(150deg,#165033,#0f3a25)}.tile.c1,.tr.c1{background:linear-gradient(150deg,#524a12,#383208)}.tile.c2,.tr.c2{background:linear-gradient(150deg,#5c3811,#3d240a)}.tile.c3,.tr.c3{background:linear-gradient(150deg,#7a1c1c,#4a1010)}.tile.cn,.tr.cn{background:linear-gradient(150deg,#3a1d20,#26120f)}
+.tile::before,.tr::before{filter:invert(1);opacity:.14}
+.tr.sel{box-shadow:0 0 0 3px rgba(255,90,70,.7),0 16px 30px -18px rgba(255,60,40,.6)}
+.tabbar{background:linear-gradient(180deg,rgba(44,14,18,.88),rgba(14,6,7,.97));box-shadow:0 -14px 34px -18px rgba(255,40,40,.35)}
+.tabbar button.on{background:linear-gradient(135deg,#c4161f,#ff5a3c);color:#fff;box-shadow:0 8px 18px -8px rgba(255,70,50,.8)}
+.btn,.hb,.chip,select,.ct-c,.rf{background:linear-gradient(180deg,#3d1a1e,#26110f);color:var(--fg);box-shadow:0 8px 18px -12px rgba(0,0,0,.8)}
+.hb.on{background:linear-gradient(135deg,#c4161f,#ff5a3c);color:#fff}
+select option{background:#2a1214;color:#fff}
+.ct-c.sel{box-shadow:0 0 0 3px rgba(255,120,100,.85),0 10px 22px -10px rgba(0,0,0,.6)}
+pre,.taf,.metar,code{background:linear-gradient(160deg,rgba(255,90,80,.08),rgba(255,90,80,.16))}
+.bl{background:linear-gradient(90deg,transparent,rgba(255,90,80,.08),transparent)}.bl:nth-child(odd){background:linear-gradient(90deg,rgba(255,90,80,.07),transparent 85%)}
+.cons-box,.ptd{background:linear-gradient(155deg,rgba(255,90,80,.12),rgba(255,255,255,0))}
+.limits{background:linear-gradient(135deg,rgba(255,60,60,.20),rgba(255,60,60,.04))}
+.optd>summary{background:linear-gradient(180deg,#3d1a1e,#26110f)}
+.stp i{background:linear-gradient(135deg,#d41a24,#ff5a3c)}
+.sheet-card{background:linear-gradient(160deg,#2a1214,#120a0b)}
+.cb-leg{color:var(--mut)}
+"""
 MAP_HTML = """<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <div class="card mapcard">
 <div class="viewbar"><label for="ap"><span class="it">Vista</span><span class="en">View</span></label><select id="ap"><option value="" data-it="LIRU · 50 NM" data-en="LIRU · 50 NM">LIRU · 50 NM</option><option value="IT" data-it="Italia intera" data-en="Whole Italy">Italia intera</option>__APOPT__</select></div>
@@ -2043,7 +2100,7 @@ var im=new Image();im.onload=function(){if(SWK!==u)return;SWO=L.imageOverlay(u,[
 $("cw").onchange=function(){SWK="";if(SWO){map.removeLayer(SWO);SWO=null}swllUpd(fr.length?fr[ix]:Date.now()/1000)};
 var AL=L.layerGroup().addTo(map);$("ca").parentNode.style.display="none";
 fetch("airspace.json").then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(j){AIRD=j.data||[];var AC={4:"#d6336c",13:"#d6336c",7:"#3b82f6",26:"#3b82f6",1:"#ef4444",2:"#ef4444",3:"#ef4444"};
-(j.data||[]).forEach(function(a){a.r.forEach(function(r){L.polygon(ll(r),{color:AC[a.t]||"#8b8f96",weight:1.2,dashArray:"5 3",fill:false}).bindTooltip(a.n,{sticky:true}).addTo(AL)})});
+(j.data||[]).forEach(function(a){a.r.forEach(function(r){L.polygon(ll(r),{color:AC[a.t]||"#8b8f96",weight:1.2,dashArray:"5 3",fill:false}).bindTooltip(a.n+(a.l&&a.l!=="–"?" · "+a.l:""),{sticky:true}).addTo(AL)})});
 if((j.data||[]).length)$("ca").parentNode.style.display=""}).catch(function(){});
 $("ca").onchange=function(){this.checked?AL.addTo(map):map.removeLayer(AL)};
 map.on("zoomend",function(){map.getContainer().classList.toggle("far",map.getZoom()<7.5)});
@@ -2108,13 +2165,18 @@ APW[k].w.setStyle({fillColor:q==null?"#888":SC[q],fillOpacity:q==null?0:.14});AP
 var TL0=null,TLV=0;
 function tileH(lb,val,un,lvl,ic,sub,key){var bars="";for(var k=0;k<4;k++)bars+='<i class="'+(lvl!=null&&k<=lvl?"on":"")+'"></i>';
 var cap=sub||(lvl!=null?lw(lvl):"n/d");return '<div class="tile c'+(lvl==null?"n":lvl)+'" data-info="'+key+'" data-ic="'+ic+'"><div class="tt"><span class="ti">'+ic+'</span><span class="tl">'+lb+'</span></div><div class="tv"><b>'+val+'</b> <span class="tu">'+un+'</span></div><div class="lvl">'+bars+'</div><div class="tc">'+cap+'</div></div>'}
-function apTiles(v){var box=document.getElementById("aptiles-b"),hd=document.getElementById("aptl"),st=document.getElementById("aptiles-s"),ms=document.getElementById("aptiles-m");if(!box)return;
+var TLA="";
+function tlInit(){var s=document.getElementById("tl-t");if(!s||s.dataset.i)return;s.dataset.i=1;var d=new Date();d.setUTCMinutes(0,0,0);var o='<option value="">'+tr2("Adesso (prossime ore)","Now (next hours)")+'</option>';
+for(var i=1;i<=12;i++){var t=new Date(d.getTime()+i*3600000).toISOString().slice(0,13)+":00";o+='<option value="'+t+'">'+t.slice(11,16)+"Z</option>"}s.innerHTML=o;s.onchange=function(){apTiles(TLA)}}
+if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",tlInit);else tlInit();
+function apTiles(v){var box=document.getElementById("aptiles-b"),hd=document.getElementById("aptl"),st=document.getElementById("aptiles-s"),ms=document.getElementById("aptiles-m");if(!box)return;tlInit();
+if(v===undefined)v=TLA;TLA=v;var ap=(v&&v!=="IT"&&D.ap[v])?v:"LIRU",tsel=document.getElementById("tl-t").value;
 if(!TL0)TL0={b:box.innerHTML,h:hd.innerHTML,s:st.innerHTML,m:ms?ms.innerHTML:""};var my=++TLV;
-if(!v||v==="IT"||!D.ap[v]){box.innerHTML=TL0.b;hd.innerHTML=TL0.h;st.innerHTML=TL0.s;if(ms)ms.innerHTML=TL0.m;return}
-var a=D.ap[v];hd.textContent=v+" · "+tr2("prossime ore","next hours");st.textContent=tr2("Calcolo dei riquadri per questo aeroporto…","Computing tiles for this airport…");if(ms)ms.innerHTML="";
+if(ap==="LIRU"&&!tsel){box.innerHTML=TL0.b;hd.innerHTML=TL0.h;st.innerHTML=TL0.s;if(ms)ms.innerHTML=TL0.m;return}
+var a=ap==="LIRU"?{lat:C[0],lon:C[1]}:D.ap[ap],v=ap;hd.textContent=ap+" · "+(tsel?tsel.slice(11,16)+"Z":tr2("prossime ore","next hours"));st.textContent=tr2("Calcolo dei riquadri…","Computing tiles…");if(ms)ms.innerHTML="";
 var vr="cape,wind_speed_10m,wind_gusts_10m,temperature_2m,dew_point_2m,freezing_level_height,cloud_cover_low,cloud_cover_mid,cloud_cover_high,precipitation,showers,weather_code,temperature_925hPa,temperature_850hPa,relative_humidity_925hPa,relative_humidity_850hPa,wind_speed_925hPa,wind_speed_850hPa",mod=D.br.best||"icon_eu";
-function rq(m){return fetch("https://api.open-meteo.com/v1/forecast?latitude="+a.lat+"&longitude="+a.lon+"&hourly="+vr+"&models="+m+"&wind_speed_unit=kn&timezone=UTC&forecast_hours=3").then(function(r){if(!r.ok)throw new Error("HTTP "+r.status);return r.json()})}
-rq(mod).catch(function(){return rq("icon_eu")}).then(function(d){if(my!==TLV)return;var h=d.hourly,g=function(n){return h[n]?h[n][0]:null},R=Math.round,
+function rq(m){return fetch("https://api.open-meteo.com/v1/forecast?latitude="+a.lat+"&longitude="+a.lon+"&hourly="+vr+"&models="+m+"&wind_speed_unit=kn&timezone=UTC&forecast_hours=14").then(function(r){if(!r.ok)throw new Error("HTTP "+r.status);return r.json()})}
+rq(mod).catch(function(){return rq("icon_eu")}).then(function(d){if(my!==TLV)return;var h=d.hourly,ix=tsel?h.time.indexOf(tsel):0;if(ix<0)throw new Error(tr2("ora non disponibile","time not available"));var g=function(n){return h[n]?h[n][ix]:null},R=Math.round,
 cape=g("cape")||0,w=g("wind_speed_10m"),gu=g("wind_gusts_10m"),T=g("temperature_2m"),Td=g("dew_point_2m"),fz=g("freezing_level_height"),ft=fz==null?null:R(fz*3.281/100)*100,
 code=phen(g("precipitation"),g("showers"),g("weather_code"),cape,T),m={lo:g("cloud_cover_low")||0,mi:g("cloud_cover_mid")||0,hi:g("cloud_cover_high")||0,cape:cape,code:code},ct=cloudTypes(m),
 cl=Math.max.apply(null,ct.map(function(t){return {CB:3,TCU:2,CU:1,NS:1}[t]||0})),
@@ -2127,7 +2189,7 @@ box.innerHTML=tileH("CAPE",R(cape),"J/kg",lv3(cape,300,1000,2000),"⚡","","cape
 +tileH(tr2("Zero termico","Freezing level"),ft==null?"n/d":ft,"ft",ft==null?null:ft<=3000?3:ft<=6000?2:ft<=9000?1:0,"❄️","","frz")+tileH(tr2("Nubi (stima)","Clouds (est.)"),ct.join(" · "),"",cl,"☁️",tr2("bassa ","low ")+R(m.lo)+"% · "+tr2("media ","mid ")+R(m.mi)+"% · "+tr2("alta ","high ")+R(m.hi)+"%","clouds")
 +tileH(tr2("Ghiaccio (stima)","Icing (est.)"),RK[ice],"",ice,"🧊",est,"ice")+tileH(tr2("Turbolenza (stima)","Turbulence (est.)"),RK[tb],"",tb,"🌀",est,"turb")
 +tileH("Temp / Dew point",(T==null?"n/d":R(T))+"° / "+(Td==null?"n/d":R(Td))+"°","",spl,"🌡️",sp==null?"":tr2("spread ","spread ")+R(sp)+"°","temp")+tileH(tr2("Ghiaccio carburatore","Carb ice"),RK[cb],"",cb,"⚙️",est,"carb");
-st.innerHTML=tr2("Calcolato dal modello "+esc(mod)+" per questo aeroporto (adesso). Ghiaccio, turbolenza e carburatore sono stime semplificate.","Computed from model "+esc(mod)+" for this airport (now). Icing, turbulence and carb ice are simplified estimates.")})
+st.innerHTML=tr2("Calcolato dal modello "+esc(mod)+(tsel?" per le "+tsel.slice(11,16)+"Z":" (adesso)")+". Ghiaccio, turbolenza e carburatore sono stime semplificate.","Computed from model "+esc(mod)+(tsel?" for "+tsel.slice(11,16)+"Z":" (now)")+". Icing, turbulence and carb ice are simplified estimates.")})
 .catch(function(e){if(my!==TLV)return;st.textContent=tr2("Dati non disponibili per questo aeroporto: ","Data not available for this airport: ")+(e&&e.message||e)})}
 function fillAp(v){var a=D.ap[v]||{};$("apinfo").innerHTML="<b>"+v+"</b> "+tx("(METAR e TAF ufficiali)")+'<pre class="taf">'+esc(a.metar||tx("nessun METAR ufficiale ricevuto"))+String.fromCharCode(10,10)+esc(a.taf||tx("nessun TAF ufficiale ricevuto"))+"</pre>"}
 $("ap").onchange=function(){var v=this.value,b=$("apinfo");b.style.display="none";clearAp();CONS=false;TG=false;apTiles(v);
@@ -2643,7 +2705,7 @@ def briefing_html():
     btns = "".join(f'<button class="tr cn" data-k="{k}" data-ic="{ic}"><b>{n}</b><span class="rk">…</span></button>' for (k, n), ic in zip(names, ("🛫", "🎯", "🧭")))
     intro = T("Scegli il tipo di attività: il colore indica il rischio stimato per un volo VFR di quel tipo (verde basso, giallo moderato, arancio alto, rosso molto alto). È una stima automatica del modello: la decisione spetta sempre all'istruttore e al pilota.",
               "Choose the type of activity: the colour shows the estimated risk for a VFR flight of that kind (green low, yellow moderate, orange high, red very high). It is an automatic model estimate: the decision always rests with the instructor and the pilot.")
-    return (f'<div class="card" data-info="brief"><h2>Meteo briefing</h2><div class="s">{intro}</div><div class="stp"><i>1</i>{T("Scegli l’attività", "Choose the activity")}</div><div class="trs">{btns}</div>'
+    return (f'<div class="card" data-info="brief"><h2>Training activities</h2><div class="s">{intro}</div><div class="stp"><i>1</i>{T("Scegli l’attività", "Choose the activity")}</div><div class="trs">{btns}</div>'
             f'<div class="stp"><i>2</i>{T("Scegli quando", "Choose when")}</div><label class="tsel">{T("Orario previsto del training", "Planned training time")}<select id="br-t"></select></label>'
             f'<div id="nav-sel" class="navsel" hidden><div class="stp" style="width:100%;margin:6px 0 0"><i>3</i>{T("Scegli la rotta", "Choose the route")}</div><label>{T("Partenza", "Departure")}<select id="nv-a">{opts}</select></label>'
             f'<label>{T("Destinazione", "Destination")}<select id="nv-b">{opts}</select></label></div></div>'
@@ -3033,19 +3095,19 @@ def render(points, metars, now, missing=(), sat=None, grid=None, apdata=None, da
               + '<a id="actl" href="https://github.com" target="_blank" rel="noopener">GitHub Actions</a>')
     foot = footer_html()
     panel_js = PANEL_JS.replace("__INFO__", json.dumps(info_dict(), ensure_ascii=False))
-    tabs = [("map", "🗺️", "Mappa", "Map"), ("brief", "🧭", "Briefing", "Briefing"), ("wx", "📄", "METAR/TAF", "METAR/TAF"), ("info", "ℹ️", "Info", "Info")]
+    tabs = [("map", "🗺️", "Aeroporti", "Airports"), ("brief", "🧭", "Training activities", "Training activities"), ("wx", "📄", "METAR/TAF", "METAR/TAF"), ("info", "ℹ️", "Info", "Info")]
     on = ' class="on"'
     nav = "".join(f'<button data-t="{k}"{on if k == "map" else ""}><span class="ic">{ic}</span>{T(a, b)}</button>' for k, ic, a, b in tabs)
     return f"""<!doctype html><html lang="it"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Cruscotto LIRU</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet"><style>{CSS}</style></head><body>
 {LANG_JS}
-<header class="appbar"><div class="ttl"><span class="sweep"></span><div><h1>Cruscotto LIRU</h1><div class="mut sub">50 NM · {MODEL} · {now:%H:%M}Z · v3.6</div></div></div>
+<header class="appbar"><div class="ttl"><span class="sweep"></span><div><h1>Cruscotto LIRU</h1><div class="mut sub">50 NM · {MODEL} · {now:%H:%M}Z · v4.0</div></div></div>
 <div class="rt">{age_js}<button id="rf" class="rf" aria-label="Aggiorna / Refresh" title="Aggiorna / Refresh">⟳</button><div class="lang"><button data-l="it">IT</button><button data-l="en">EN</button></div></div></header>
 {banner_html(points, now)}
 <main>
 <section id="t-map" class="tab on">{map_card}
-<div class="card" id="aptiles"><h2 id="aptl">{T("LIRU · prossime ore", "LIRU · next hours")}</h2><div class="tiles" id="aptiles-b">{tiles}</div>
+<div class="card" id="aptiles"><h2 id="aptl">{T("LIRU · prossime ore", "LIRU · next hours")}</h2><label class="tsel">{T("Orario", "Time")}<select id="tl-t"></select></label><div class="tiles" id="aptiles-b">{tiles}</div>
 <div class="s" id="aptiles-s">{liru_ph} · {T("Regime", "Regime")}: {regime(points)}<br>{top}</div><div id="aptiles-m">{missing_note(missing)}</div>
 <div class="s tip">{T("Tocca una tessera per capire cosa significa.", "Tap a tile to see what it means.")}</div></div>
 <div class="mut hint">{T("Tocca un settore sulla mappa per METAR/TAF fittizi e immagine prevista.", "Tap a sector on the map for fictitious METAR/TAF and the forecast image.")}</div>{cards}{foot}</section>
