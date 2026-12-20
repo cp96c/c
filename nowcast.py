@@ -367,9 +367,10 @@ def _rdp(pts, eps):
 
 def fetch_airspace():
     """Spazi aerei da OpenAIP (serve OPENAIP_API_KEY): attorno a LIRU e a tutti gli aeroporti del menu. Solo contorni, indicativi."""
-    key = os.environ.get("OPENAIP_API_KEY")
+    key = (os.environ.get("OPENAIP_API_KEY") or "").strip().strip('"').strip("'")
     if not key:
         return None
+    print(f"OpenAIP: chiave letta, {len(key)} caratteri")
     bbs = []
     for (la0, lo0) in [CENTER] + [(v[0], v[1]) for v in AIRPORT_MENU.values()]:
         la, lo = 55 / 60, 55 / (60 * math.cos(math.radians(la0)))
@@ -378,8 +379,10 @@ def fetch_airspace():
     for bb in bbs:
         items, page = [], 1
         while page <= 4:
-            r = requests.get("https://api.core.openaip.net/api/airspaces", timeout=60, headers={"x-openaip-api-key": key},
+            r = requests.get("https://api.core.openaip.net/api/airspaces", timeout=60, headers={"x-openaip-api-key": key, "User-Agent": UA, "Accept": "application/json"},
                              params={"bbox": ",".join(f"{v:.3f}" for v in bb), "limit": 500, "page": page})
+            if not r.ok:
+                print("OpenAIP risposta:", r.status_code, r.text[:300].replace(key, "***"))
             r.raise_for_status()
             d = r.json()
             items += d.get("items", [])
@@ -514,15 +517,27 @@ def fetch_italy():
     return out
 
 
+UA = "Mozilla/5.0 (compatible; CruscottoLIRU/3.4; +https://github.com/cp96c/c)"
+
+
 def fetch_airports():
     """METAR e TAF ufficiali dei campi del menu (aviationweather.gov)."""
     out = {k: {"lat": v[0], "lon": v[1], "metar": "", "taf": ""} for k, v in {**AIRPORT_MENU, "LIRU": CENTER}.items()}
     ids = ",".join(list(AIRPORT_MENU) + ["LIRU"])
     for kind, key, raw, stamp in (("metar", "metar", "rawOb", "obsTime"), ("taf", "taf", "rawTAF", "issueTime")):
         try:
-            r = requests.get(f"https://aviationweather.gov/api/data/{kind}", params={"ids": ids, "format": "json", "hours": 4}, timeout=20)
+            prm = {"ids": ids, "format": "json"}
+            if kind == "metar":
+                prm["hours"] = 4
+            r = requests.get(f"https://aviationweather.gov/api/data/{kind}", params=prm, timeout=20, headers={"User-Agent": UA})
+            try:
+                data = r.json()
+            except ValueError:
+                data = []
             best = {}
-            for m in r.json():
+            for m in (data if isinstance(data, list) else []):
+                if not isinstance(m, dict):
+                    continue
                 c = m.get("icaoId")
                 if c in out and m.get(raw) and str(m.get(stamp, "")) >= str(best.get(c, ("", ""))[0]):
                     best[c] = (m.get(stamp, ""), m[raw])
@@ -2959,7 +2974,7 @@ def render(points, metars, now, missing=(), sat=None, grid=None, apdata=None, da
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Cruscotto LIRU</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet"><style>{CSS}</style></head><body>
 {LANG_JS}
-<header class="appbar"><div class="ttl"><span class="sweep"></span><div><h1>Cruscotto LIRU</h1><div class="mut sub">50 NM · {MODEL} · {now:%H:%M}Z · v3.4</div></div></div>
+<header class="appbar"><div class="ttl"><span class="sweep"></span><div><h1>Cruscotto LIRU</h1><div class="mut sub">50 NM · {MODEL} · {now:%H:%M}Z · v3.5</div></div></div>
 <div class="rt">{age_js}<button id="rf" class="rf" aria-label="Aggiorna / Refresh" title="Aggiorna / Refresh">⟳</button><div class="lang"><button data-l="it">IT</button><button data-l="en">EN</button></div></div></header>
 {banner_html(points, now)}
 <main>
