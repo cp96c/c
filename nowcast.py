@@ -1385,6 +1385,14 @@ CSS += """
 .bl b{flex:1}.bl i.bd{width:12px;height:12px;border-radius:50%;background:var(--acc,#7a8794);flex:none}
 .bl i.c0{--acc:#43a047}.bl i.c1{--acc:#e6c200}.bl i.c2{--acc:#f08a24}.bl i.c3{--acc:#ef5350}
 .brhead{display:flex;align-items:center;gap:10px;margin-bottom:6px}.brhead .pill2{padding:3px 10px;border-radius:999px;font-weight:700;font-size:13px}
+.cons-box{margin:10px 0;padding:10px;border:1px solid var(--bd);border-radius:12px;background:var(--card2,rgba(127,127,127,.08))}
+.cb-h{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline;margin-bottom:6px}
+.cb-grid{display:grid;grid-template-columns:34px repeat(6,1fr);gap:3px;margin:3px 0}.cb-k{font-weight:700;align-self:center}
+.cb-t{font-size:10px;text-align:center;color:var(--mut)}.cb-c{font-size:10px;text-align:center;border-radius:6px;padding:4px 1px;color:#000;font-weight:600;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.cb-c.c0{background:#43a047}.cb-c.c1{background:#e6c200}.cb-c.c3{background:#ef5350}
+.cb-th{margin-top:8px;font-size:13px}.cb-sec{margin:4px 0}.cb-r{display:flex;gap:8px;align-items:center;padding:2px 0 2px 8px}
+.cb-r i.bd{width:10px;height:10px;border-radius:50%;flex:none;background:var(--acc,#7a8794)}.cb-r i.c1{--acc:#e6c200}.cb-r i.c3{--acc:#ef5350}.cb-r i.c0{--acc:#43a047}
+.cb-br{margin-top:8px;font-size:13.5px;line-height:1.5}.cb-br p{margin:3px 0}
 .why{font-size:13px;margin:8px 0 2px;line-height:1.5}
 .mlab{position:absolute;left:8px;bottom:8px;z-index:800;background:rgba(14,18,24,.82);color:#fff;font-size:11px;padding:3px 8px;border-radius:8px;pointer-events:none;max-width:70%}
 """
@@ -1920,9 +1928,41 @@ var nb=document.querySelector('.tr[data-k="nav"]');nb.className="tr c"+lvl+" sel
 BRR=function(){var u=D.models_name||used;brFill('<div class="brhead"><b>'+a+' → '+b+'</b><span class="pill2 c'+lvl+'">'+tr2("Rischio: ","Risk: ")+lw(lvl)+'</span></div><div class="s">'+tr2("Modello prevalente: ","Prevailing model: ")+esc(D.br.bestName||used)
 +tr2(" · dati delle prossime 3 ore sui punti della rotta.", " · data for the next 3 hours at points along the route.")+'</div>'+briefBlock("nav",ms[0],tr2("Partenza ","Departure ")+a)+briefBlock("nav",route,tr2("Rotta (peggiore tra i punti intermedi)","Route (worst of the intermediate points)"))+briefBlock("nav",ms[4],tr2("Destinazione ","Destination ")+b))};BRR()})
 .catch(function(e){BRR=function(){brFill('<div class="s">'+tr2("Dati non disponibili per la rotta: ","Data not available for the route: ")+esc(e&&e.message||e)+'</div>')};BRR()})}
-function consBlock(){if(!D.cons)return "";var h='<div class="why"><b>'+tr2("Blocco 2000–4000 ft, settori di lavoro N, NE, E (prossime ore)","2000–4000 ft block, work sectors N, NE, E (next hours)")+'</b></div>';
-CONSK.forEach(function(k){var a=D.cons.s[k]||[],w=a.reduce(function(m,x){return x.l>m.l?x:m},{l:0,w:["attività possibile","activity possible"]});h+=bline(k,tr2(w.w[0],w.w[1]),w.l===0?0:w.l===1?1:3)});
-return h+'<div class="s tip">'+tr2("Verde: attività possibile. Giallo: limitata. Rosso: non possibile. Stima del modello da nubi, precipitazioni, raffiche, zero termico e CAPE.","Green: activity possible. Yellow: limited. Red: not possible. Model estimate from cloud, precipitation, gusts, freezing level and CAPE.")+'</div>'}
+function consBlock(){if(!D.cons||!D.cons.t||!D.cons.t.length)return "";var T0=D.cons.t,N=Math.min(6,T0.length),hz=function(i){return T0[i].slice(11,16)+"Z"},
+LV=[tr2("attività possibile","activity possible"),tr2("limitata","limited"),tr2("non possibile","not possible")],CL=[0,1,3],
+secWorst=function(k,n){var a=(D.cons.s[k]||[]).slice(0,n);return a.reduce(function(m,x){return x.l>m?x.l:m},0)},
+at=function(k,i){return (D.cons.s[k]||[])[i]||{l:0,s:["OK","OK"],w:["",""],th:[]}};
+var h='<div class="cons-box"><div class="cb-h"><b>'+tr2("Consolidation – minacce e briefing","Consolidation – threats and briefing")+'</b><span class="s">'+tr2("blocco 2000–4000 ft · N, NE, E · prossime ","block 2000–4000 ft · N, NE, E · next ")+N+" h</span></div>";
+/* griglia ore x settori */
+h+='<div class="cb-grid"><span></span>';for(var i=0;i<N;i++)h+='<span class="cb-t">'+hz(i)+'</span>';h+='</div>';
+CONSK.forEach(function(k){h+='<div class="cb-grid"><span class="cb-k">'+k+'</span>';for(var i=0;i<N;i++){var x=at(k,i);h+='<span class="cb-c c'+CL[x.l]+'" title="'+esc(tr2(x.w[0],x.w[1]))+'">'+(x.l?esc(tr2(x.s[0],x.s[1])):"OK")+'</span>'}h+='</div>'});
+/* elenco minacce per settore */
+var any=false,th='<div class="cb-th"><b>'+tr2("Minacce","Threats")+'</b>';
+CONSK.forEach(function(k){var seen={},rows="";for(var i=0;i<N;i++){(at(k,i).th||[]).forEach(function(t){var key=t[1][1].replace(/[\\d.]+/g,"");if(!seen[key]){seen[key]={l:t[0],f:i,e:i,w:t[2],s:t[1]}}else{if(t[0]>seen[key].l){seen[key].l=t[0];seen[key].w=t[2];seen[key].s=t[1]}seen[key].e=i}})}
+Object.keys(seen).sort(function(a,b){return seen[b].l-seen[a].l||seen[a].f-seen[b].f}).forEach(function(q){var t=seen[q];any=true;rows+='<div class="cb-r"><i class="bd c'+CL[t.l]+'"></i><span><b>'+esc(tr2(t.w[0],t.w[1]))+'</b> <span class="s">'+(t.f===t.e?hz(t.f):hz(t.f)+"–"+hz(t.e))+'</span></span></div>'});
+if(rows)th+='<div class="cb-sec"><b>'+k+'</b>'+rows+'</div>'});
+th+=any?'':'<div class="s">'+tr2("Nessuna minaccia rilevata nei settori N, NE, E.","No threats detected in sectors N, NE, E.")+'</div>';h+=th+'</div>';
+/* briefing testuale */
+var worst0=Math.max.apply(null,CONSK.map(function(k){return at(k,0).l})),ok=CONSK.filter(function(k){return secWorst(k,N)===0}),
+lim=CONSK.filter(function(k){var w=secWorst(k,N);return w>0&&w<2}),no=CONSK.filter(function(k){return secWorst(k,N)===2}),
+best=CONSK.slice().sort(function(a,b){var ca=0,cb=0;for(var i=0;i<N;i++){ca+=at(a,i).l;cb+=at(b,i).l}return ca-cb})[0],
+txt=[];
+var all0=CONSK.every(function(k){return at(k,0).l===0});
+txt.push(all0?tr2("Ora: attività possibile in tutti i settori di lavoro (N, NE, E) nel blocco 2000–4000 ft.","Now: activity possible in all work sectors (N, NE, E) in the 2000–4000 ft block."):
+ tr2("Ora: attività ","Now: activity ")+(worst0===2?tr2("non possibile","not possible"):tr2("limitata","limited"))+tr2(" in ",", in ")+CONSK.filter(function(k){return at(k,0).l>0}).join(", ")+".");
+/* primo peggioramento */
+var fi=-1;for(var i=0;i<N;i++){if(CONSK.some(function(k){return at(k,i).l>(all0?0:worst0)})){fi=i;break}}
+if(all0&&fi>=0)txt.push(tr2("Primo peggioramento alle ","First deterioration at ")+hz(fi)+": "+CONSK.filter(function(k){return at(k,fi).l>0}).map(function(k){return k+" ("+tr2(at(k,fi).w[0],at(k,fi).w[1])+")"}).join("; ")+".");
+else if(!all0){var fb=-1;for(var i=1;i<N;i++){if(CONSK.every(function(k){return at(k,i).l===0})){fb=i;break}}
+txt.push(fb>=0?tr2("Miglioramento atteso alle ","Improvement expected at ")+hz(fb)+tr2(": attività possibile in tutti i settori.",": activity possible in all sectors."):tr2("Nessun miglioramento completo nelle prossime ","No full improvement in the next ")+N+" h.")}
+else txt.push(tr2("Nessun peggioramento significativo nelle prossime ","No significant deterioration in the next ")+N+" h.");
+if(ok.length)txt.push(tr2("Settori liberi per tutto il periodo: ","Sectors clear for the whole period: ")+ok.join(", ")+".");
+if(lim.length)txt.push(tr2("Settori con attività limitata: ","Sectors with limited activity: ")+lim.join(", ")+".");
+if(no.length)txt.push(tr2("Settori con attività non possibile in qualche ora: ","Sectors with activity not possible at some hour: ")+no.join(", ")+".");
+if(!ok.length)txt.push(tr2("Settore migliore: ","Best sector: ")+best+".");
+txt.push(tr2("Decisione finale al pilota/istruttore: verificare meteo reale, spazi aerei e briefing ufficiale.","Final decision rests with the pilot/instructor: check actual weather, airspace and official briefing."));
+h+='<div class="cb-br"><b>'+tr2("Briefing","Briefing")+'</b><p>'+txt.map(esc).join(" ")+'</p></div>';
+return h+'<div class="s tip">'+tr2("Verde: attività possibile. Giallo: limitata. Rosso: non possibile. Stima del modello da nubi, precipitazioni, raffiche, zero termico e CAPE.","Green: activity possible. Yellow: limited. Red: not possible. Model estimate from cloud, precipitation, gusts, freezing level and CAPE.")+'</div></div>'}
 function openBr(k){openBr0(k);if(fr.length)show(ix)}
 function openBr0(k){BRK=k;CONS=(k==="cons");document.getElementById("nav-sel").hidden=k!=="nav";document.getElementById("brief-host").appendChild(MC);setTimeout(function(){map.invalidateSize()},60);NAV.clearLayers();brBtns();
 if(k==="tg"){map.fitBounds(L.latLng(C).toBounds(190000));BRR=function(){brFill('<div class="s">'+tr2("Circuito su LIRU. Dati della scheda LIRU: modello di previsione ","Circuit at LIRU. Data from the LIRU tab: forecast model ")+esc(D.mi.name)+'.</div>'+briefBlock("tg",D.br.liru,"Touch and go training"))};BRR()}
@@ -2216,9 +2256,9 @@ def briefing_html():
 CONS_SECTORS = ["N", "NE", "E"]
 
 
-def block_check(h, frz_ft, cape):
-    """Attivita' nel blocco 2000-4000 ft: (livello 0 verde / 1 giallo / 2 rosso, motivo breve (it, en), motivo esteso (it, en))."""
-    c = [(0, ("OK", "OK"), ("attività possibile", "activity possible"))]
+def block_threats(h, frz_ft, cape):
+    """Tutte le minacce per il blocco 2000-4000 ft: lista di (livello 1 giallo / 2 rosso, motivo breve (it, en), motivo esteso (it, en))."""
+    c = []
     code, lo, T_, Td_ = h["ph"], h["cl"] or 0, h["T"], h["Td"]
     base = None if T_ is None or Td_ is None else max(0.0, (T_ - Td_) * 400)
     if code:
@@ -2238,6 +2278,12 @@ def block_check(h, frz_ft, cape):
         c.append((2 if frz_ft <= 2000 else 1, ("ghiaccio", "icing"), (f"zero termico a ~{frz_ft:.0f} ft con nubi o precipitazioni: possibile ghiaccio", f"freezing level at ~{frz_ft:.0f} ft with cloud or precipitation: possible icing")))
     if cape is not None and cape >= 1000:
         c.append((2 if cape >= 2000 else 1, (f"CAPE {cape:.0f}", f"CAPE {cape:.0f}"), (f"energia convettiva elevata (CAPE {cape:.0f} J/kg)", f"high convective energy (CAPE {cape:.0f} J/kg)")))
+    return c
+
+
+def block_check(h, frz_ft, cape):
+    """Attivita' nel blocco 2000-4000 ft: (livello 0 verde / 1 giallo / 2 rosso, motivo breve (it, en), motivo esteso (it, en))."""
+    c = [(0, ("OK", "OK"), ("attività possibile", "activity possible"))] + block_threats(h, frz_ft, cape)
     return max(c, key=lambda x: x[0])
 
 
@@ -2250,14 +2296,20 @@ def cons_data(points):
         times = [h["t"] for h in near["hrs"]]
         arr = []
         for i in range(len(near["hrs"])):
-            best = None
+            best, ths = None, {}
             for p in (near, far):
                 if len(p["hrs"]) <= i:
                     continue
-                r = block_check(p["hrs"][i], None if p["frz"] is None else p["frz"] * 3.281, p["cape"])
+                fz = None if p["frz"] is None else p["frz"] * 3.281
+                r = block_check(p["hrs"][i], fz, p["cape"])
                 if best is None or r[0] > best[0]:
                     best = r
-            arr.append({"l": best[0], "s": list(best[1]), "w": list(best[2])} if best else {"l": 0, "s": ["OK", "OK"], "w": ["", ""]})
+                for lv, sh, lg in block_threats(p["hrs"][i], fz, p["cape"]):
+                    key = re.sub(r"[\d.]+", "", sh[1])
+                    if key not in ths or lv > ths[key][0]:
+                        ths[key] = (lv, list(sh), list(lg))
+            arr.append({"l": best[0], "s": list(best[1]), "w": list(best[2]), "th": sorted(ths.values(), key=lambda x: -x[0])} if best
+                       else {"l": 0, "s": ["OK", "OK"], "w": ["", ""], "th": []})
         out[sec] = arr
     return {"t": times, "s": out}
 
@@ -2567,7 +2619,7 @@ def render(points, metars, now, missing=(), sat=None, grid=None, apdata=None, da
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Cruscotto LIRU</title><style>{CSS}</style></head><body>
 {LANG_JS}
-<header class="appbar"><div class="ttl"><span class="sweep"></span><div><h1>Cruscotto LIRU</h1><div class="mut sub">50 NM · {MODEL} · {now:%H:%M}Z · v2.2</div></div></div>
+<header class="appbar"><div class="ttl"><span class="sweep"></span><div><h1>Cruscotto LIRU</h1><div class="mut sub">50 NM · {MODEL} · {now:%H:%M}Z · v2.3</div></div></div>
 <div class="rt">{age_js}<button id="rf" class="rf" aria-label="Aggiorna / Refresh" title="Aggiorna / Refresh">⟳</button><div class="lang"><button data-l="it">IT</button><button data-l="en">EN</button></div></div></header>
 {banner_html(points, now)}
 <main>
