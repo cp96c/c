@@ -2374,6 +2374,20 @@ CSS += r"""
 .tile .tt,.tile .tc{color:#1a0507}
 .ct-c.c3,.ptd.c3>summary span{background:#e8605a!important}
 """
+CSS += r"""
+/* v10g: pagina bianca e rossa, niente rosa */
+:root,:root[data-pal="corallo"]{--b0:#fff;--b1:#fff}
+html{background:#fff}
+body{background:radial-gradient(900px 520px at 100% 0%,rgba(200,20,28,.13),transparent 62%),radial-gradient(800px 500px at 0% 105%,rgba(200,20,28,.08),transparent 62%),#fff fixed}
+.card:not(#aptop),.mapcard{border:1px solid rgba(179,18,27,.25)!important;box-shadow:0 10px 24px -16px rgba(140,10,20,.5)!important}
+.hint,.disc,.foot,.foot *,main>.mut,main>h2,main>.card>h2,.wx>h2,.wx>.mut,.wx>p{color:#5a1a1f!important;text-shadow:none!important}
+.foot a,.disc a,main>a,main>.mut a{color:#b3121b!important}
+.foot .limits,.foot .limits *{color:#8f0f18!important}
+"""
+CSS += r"""
+.chip:not(.on),.hb:not(.on),select,.optd>summary,.rf{background:#fff!important}
+.card pre,.card code,.mono,.cons-box,.ptd{background:#fff!important;border:1px solid rgba(179,18,27,.22)}
+"""
 MAP_HTML = """<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <div class="card mapcard">
 <div class="viewbar"><label for="ap"><span class="it">Vista</span><span class="en">View</span></label><select id="ap"><option value="" data-it="LIRU · 50 NM" data-en="LIRU · 50 NM">LIRU · 50 NM</option><option value="IT" data-it="Italia intera" data-en="Whole Italy">Italia intera</option>__APOPT__</select></div>
@@ -3469,7 +3483,7 @@ def render(points, metars, now, missing=(), sat=None, grid=None, apdata=None, da
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Cruscotto LIRU</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet"><style>{CSS}</style></head><body data-wx="{wx}">
 {LANG_JS}
-<header class="appbar"><div class="ttl"><span class="sweep"></span><div><h1>Cruscotto LIRU</h1><div class="mut sub">50 NM · {MODEL} · {now:%H:%M}Z · v8.4</div></div></div>
+<header class="appbar"><div class="ttl"><span class="sweep"></span><div><h1>Cruscotto LIRU</h1><div class="mut sub">50 NM · {MODEL} · {now:%H:%M}Z · v8.5</div></div></div>
 <div class="rt">{age_js}<button id="rf" class="rf" aria-label="Aggiorna / Refresh" title="Aggiorna / Refresh">⟳</button><div class="lang"><button data-l="it">IT</button><button data-l="en">EN</button></div></div></header>
 {banner_html(points, now)}
 <main>
