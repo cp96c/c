@@ -841,8 +841,8 @@ def tutorial_html():
                   "È il riassunto: verde = nulla di significativo, giallo = pioggia o neve, arancio = rovesci o vento forte, rosso = temporale o vento molto forte. Dice dove e per quando. Toccala per i dettagli.",
                   "It is the summary: green = nothing significant, yellow = rain or snow, orange = showers or strong wind, red = thunderstorm or very strong wind. It tells you where and by when. Tap it for details.")
             + sec("La mappa", "The map",
-                  "Il radar mostra le ultime immagini (circa ogni 10 minuti). Con ▶/⏸ e il cursore le scorri. Dopo l'ultima immagine radar iniziano i fotogrammi PREVISIONE (in arancio), ricavati dal modello: ogni figura colorata è un'area con un fenomeno, con codice (ad esempio TSRA), velocità in nodi, durata e dimensione stimate; la freccia indica dove va. Gli 8 settori (N, NE, E…) si colorano in base al fenomeno peggiore: toccane uno per vedere METAR e TAF fittizi e l'immagine ora per ora. In «Opzioni della mappa» puoi attivare nuvole da satellite e spazi aerei e cambiare la velocità.",
-                  "The radar shows the latest images (about every 10 minutes). Use ▶/⏸ and the slider to move through them. After the last radar image the FORECAST frames (in orange) start, derived from the model: each coloured shape is an area with a phenomenon, with its code (for example TSRA), speed in knots, estimated duration and size; the arrow shows where it is heading. The 8 sectors (N, NE, E…) are coloured by the worst phenomenon: tap one to see fictitious METAR and TAF and the hour-by-hour image. In “Map options” you can switch on satellite clouds and airspaces and change the speed.")
+                  "Il radar mostra le ultime immagini (circa ogni 10 minuti). Con ▶/⏸ e il cursore le scorri. Dopo l'ultima immagine radar iniziano i fotogrammi PREVISIONE (in arancio), ricavati dal modello: ogni figura colorata è un'area con un fenomeno, con codice (ad esempio TSRA), velocità in nodi, durata e dimensione stimate; la freccia indica dove va. Gli 8 settori (N, NE, E…) si colorano in base al fenomeno peggiore: toccane uno per vedere METAR e TAF fittizi e l'immagine ora per ora. In «Opzioni della mappa» puoi attivare nuvole da satellite e cambiare la velocità.",
+                  "The radar shows the latest images (about every 10 minutes). Use ▶/⏸ and the slider to move through them. After the last radar image the FORECAST frames (in orange) start, derived from the model: each coloured shape is an area with a phenomenon, with its code (for example TSRA), speed in knots, estimated duration and size; the arrow shows where it is heading. The 8 sectors (N, NE, E…) are coloured by the worst phenomenon: tap one to see fictitious METAR and TAF and the hour-by-hour image. In “Map options” you can switch on satellite clouds and change the speed.")
             + sec("Vista: altri aeroporti e Italia", "View: other airports and Italy",
                   "Dal menu «Vista» centri la mappa su altri aeroporti, con cerchi di 25 e 50 NM, settori e fenomeni calcolati sul momento, oppure su tutta l'Italia.",
                   "From the “View” menu you can centre the map on other airports, with 25 and 50 NM circles, sectors and phenomena computed on the spot, or on the whole of Italy.")
@@ -2040,8 +2040,7 @@ MAP_HTML = """<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/lib
 <div id="map"></div>
 <div class="bar"><button id="pl" class="btn">⏸</button><input type="range" id="sl" min="0" max="0" value="0"><b id="tl" data-info="trend">…</b></div>
 <div class="s" id="lg"></div><div class="s" id="ti"></div>
-<details class="optd"><summary><span class="it">⚙ Opzioni della mappa</span><span class="en">⚙ Map options</span></summary><div class="bar opts"><div class="optg"><b><span class="it">Livelli sulla mappa</span><span class="en">Map layers</span></b><label class="opt"><input type="checkbox" id="cr"> <span class="it">Radar e previsione (si attiva toccando un settore)</span><span class="en">Radar and forecast (turns on when a sector is tapped)</span></label>
-<label class="opt"><input type="checkbox" id="ca" checked> <span class="it">Spazi aerei</span><span class="en">Airspaces</span></label>
+<details class="optd"><summary><span class="it">⚙ Opzioni della mappa</span><span class="en">⚙ Map options</span></summary><div class="bar opts"><div class="optg"><b><span class="it">Livelli sulla mappa</span><span class="en">Map layers</span></b><label class="opt"><input type="checkbox" id="cr" checked> Radar</label>
 <label class="opt"><input type="checkbox" id="co" checked> <span class="it">Orografia</span><span class="en">Terrain</span></label>
 <label class="opt" id="swl" style="display:none"><input type="checkbox" id="cw"> <span class="it">Sovrapposizione SWLL</span><span class="en">SWLL overlay</span></label>
 </div><div class="optg"><b><span class="it">Nuvole satellite</span><span class="en">Satellite clouds</span></b><select id="cs"><option value="" data-it="Nuvole · no" data-en="Clouds · none">Nuvole · no</option><option value="ir" data-it="Nuvole · infrarosso" data-en="Clouds · infrared">Nuvole · infrarosso</option><option value="geocolour" data-it="Nuvole · colori" data-en="Clouds · colour">Nuvole · colori</option></select>
@@ -2084,7 +2083,7 @@ D.a.forEach(function(a){L.circleMarker([a[1],a[2]],{radius:3.5,color:K.ar,weight
 L.marker(C,{interactive:false,icon:L.divIcon({className:"liru",iconSize:[0,0],html:'<div class="ping"></div><div class="lm"></div><div class="ll">LIRU</div>'})}).addTo(map);
 var SW={},SL={},CWD={},TG=false,TGD=null,TWD={};
 function openSec(k){var id="sp-"+k;document.querySelectorAll(".sp").forEach(function(p){p.hidden=p.id!=id});
-var cr_=$("cr");if(cr_&&!cr_.checked){cr_.checked=true;show(ix)}var e=document.getElementById(id);if(e)e.scrollIntoView({behavior:"smooth",block:"start"});Object.keys(SW).forEach(function(x){SW[x].setStyle({weight:x==k?3.5:1.8})})}
+var e=document.getElementById(id);if(e)e.scrollIntoView({behavior:"smooth",block:"start"});Object.keys(SW).forEach(function(x){SW[x].setStyle({weight:x==k?3.5:1.8})})}
 Object.keys(D.sec).forEach(function(k){var s=D.sec[k];SW[k]=L.polygon(s.poly,{color:K.ring,weight:1,opacity:.45,fillColor:"#888",fillOpacity:0}).addTo(map);SW[k].on("click",function(){openSec(k)});
 SL[k]=L.marker(s.lab,{interactive:false,icon:L.divIcon({className:"sl",iconSize:[0,0],html:""})}).addTo(map)});
 function secs(F,h){Object.keys(D.sec).forEach(function(k){var s=D.sec[k],c,t,ag=null;
@@ -2114,11 +2113,7 @@ if(!best){if(SWO){map.removeLayer(SWO);SWO=null}SWK="";return}
 var u=best.u;if(u===SWK)return;SWK=u;if(SWO){map.removeLayer(SWO);SWO=null}
 var im=new Image();im.onload=function(){if(SWK!==u)return;SWO=L.imageOverlay(u,[[cfg.b[0],cfg.b[1]],[cfg.b[2],cfg.b[3]]],{pane:"swll",opacity:.92,interactive:false}).addTo(map);var el=SWO.getElement();if(el&&cfg.k)el.style.clipPath="inset("+cfg.k[0]+"% "+cfg.k[1]+"% "+cfg.k[2]+"% "+cfg.k[3]+"%)"};im.onerror=function(){if(SWK===u)SWK=""};im.src=u}
 $("cw").onchange=function(){SWK="";if(SWO){map.removeLayer(SWO);SWO=null}swllUpd(fr.length?fr[ix]:Date.now()/1000)};
-var AL=L.layerGroup().addTo(map);$("ca").parentNode.style.display="none";
-fetch("airspace.json").then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(j){AIRD=j.data||[];var AC={4:"#d6336c",13:"#d6336c",7:"#3b82f6",26:"#3b82f6",1:"#ef4444",2:"#ef4444",3:"#ef4444"};
-(j.data||[]).forEach(function(a){a.r.forEach(function(r){L.polygon(ll(r),{color:AC[a.t]||"#8b8f96",weight:1.2,dashArray:"5 3",fill:false}).bindTooltip(a.n+(a.l&&a.l!=="–"?" · "+a.l:""),{sticky:true}).addTo(AL)})});
-if((j.data||[]).length)$("ca").parentNode.style.display=""}).catch(function(){});
-$("ca").onchange=function(){this.checked?AL.addTo(map):map.removeLayer(AL)};
+
 map.on("zoomend",function(){map.getContainer().classList.toggle("far",map.getZoom()<7.5)});
 var APR=L.layerGroup().addTo(map);
 var setAnim=function(on){document.body.classList.toggle("noanim",!on)};
@@ -2421,7 +2416,6 @@ fitTo(L.latLng(C).toBounds(R5*1852*2.5));drawCircuit();
 slotData(function(sd){TGD=sd.cons;BRR=function(){brFill(slotNote()+'<div class="s">'+tr2("Fenomeni calcolati entro 5 NM da LIRU (8 settori, punti a 2,5 e 5 NM), visibili nella mappa. Circuito: pista 34 mano sinistra, pista 16 mano destra. Modello: ","Phenomena computed within 5 NM of LIRU (8 sectors, points at 2.5 and 5 NM), shown on the map. Circuit: runway 34 left-hand, runway 16 right-hand. Model: ")+esc(D.mi.name)+'.</div>'+briefBlock("tg",sd.area,"Touch and go training")+vfrBox("tg",[["LIRU","LIRU",sd.hs.map(function(x,i){return i})]],sd.hs,sd.key,tr2("Touch and go – rischi e briefing","Touch and go – risks and briefing")))};BRR();if(fr.length)show(ix)},
 {pts:cpT,rings:[2.5,5],area:function(){return true},tag:"tg5",tg:true,keys:Object.keys(D.sb)})}
 else if(k==="cons"){var cp=[{lat:C[0],lon:C[1],s:null,r:0}];(D.cpt||[]).forEach(function(q){cp.push({lat:q.lat,lon:q.lon,s:q.id,r:99})});PTL=L.layerGroup().addTo(NAV);fitSel();
-var ca=document.getElementById("ca");if(ca&&!AL.getLayers().length===false){ca.checked=true;AL.addTo(map)}
 slotData(function(sd){BRR=function(){var z=zones();brFill(slotNote()+ptCards(sd)+'<div class="why">'+(AIRD.length?tr2("Zone vicine (OpenAIP, indicative): ","Nearby zones (OpenAIP, indicative): ")+(z.length?esc(z.join(" · ")):tr2("nessuna entro 25 NM.","none within 25 NM.")):tr2("Zone non disponibili: servono i dati OpenAIP (vedi Info).","Zones not available: OpenAIP data needed (see Info)."))+'</div>')};consTop(sd);drawPts(sd);BRR();if(fr.length)show(ix)},
 {pts:cp,rings:[99],area:function(){return true},tag:"c99",keys:(D.cpt||[]).map(function(q){return q.id})})}
 else{var nb=document.getElementById("nv-b");if(nb.selectedIndex===0)nb.selectedIndex=1;navGo()}}
@@ -2478,7 +2472,7 @@ function mkSat(){sat.forEach(function(l){map.removeLayer(l)});sat=[];var k=$("cs
 function show(i){ix=i;if(!fr.length)return;var T=fr[i],F=i>=nr,h=i-nr;$("sl").value=i;
 var TRF=!!(F&&D.tr&&D.tr.cols&&h>=FT.length);$("tl").textContent=tx((TRF?"TENDENZA · +"+D.tr.cols[h-FT.length].lead+"h · ":F?"PREVISIONE · entro le ":"")+new Date(T*1000).toISOString().substr(11,5)+"Z");$("tl").className=TRF?"tr3":F?"fc":"";
 rad.forEach(function(l,k){l.setOpacity(!F&&k==i&&$("cr").checked?.7:0)});
-var CRN=$("cr").checked;FG.forEach(function(g,k){if(CRN&&F&&k==h&&!APM)g.addTo(map);else map.removeLayer(g)});AFG.forEach(function(g,k){if(CRN&&F&&k==h)g.addTo(map);else map.removeLayer(g)});
+FG.forEach(function(g,k){if(F&&k==h&&!APM)g.addTo(map);else map.removeLayer(g)});AFG.forEach(function(g,k){if(F&&k==h)g.addTo(map);else map.removeLayer(g)});
 var k=$("cs").value,ts=D.s[k]||[],b=-1;ts.forEach(function(t,j){if(Date.parse(t)/1000<=T+300)b=j});if(b<0)b=0;
 sat.forEach(function(l,j){l.setOpacity(!F&&j==b?.8:0)});(APM?asecs:secs)(F,h);mlab(F,TRF);tinfo(TRF,h);swllUpd(T)}
 function step(){if(!run)return;show((ix+1)%fr.length);tm=setTimeout(step,ix==fr.length-1?2500:({1:1500,2:900,3:450})[$("cv").value])}
@@ -3118,7 +3112,7 @@ def render(points, metars, now, missing=(), sat=None, grid=None, apdata=None, da
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Cruscotto LIRU</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet"><style>{CSS}</style></head><body>
 {LANG_JS}
-<header class="appbar"><div class="ttl"><span class="sweep"></span><div><h1>Cruscotto LIRU</h1><div class="mut sub">50 NM · {MODEL} · {now:%H:%M}Z · v4.2</div></div></div>
+<header class="appbar"><div class="ttl"><span class="sweep"></span><div><h1>Cruscotto LIRU</h1><div class="mut sub">50 NM · {MODEL} · {now:%H:%M}Z · v4.3</div></div></div>
 <div class="rt">{age_js}<button id="rf" class="rf" aria-label="Aggiorna / Refresh" title="Aggiorna / Refresh">⟳</button><div class="lang"><button data-l="it">IT</button><button data-l="en">EN</button></div></div></header>
 {banner_html(points, now)}
 <main>
