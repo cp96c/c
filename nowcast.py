@@ -898,7 +898,7 @@ def tutorial_html():
             + "</div>")
 
 
-PAL_HTML = ('''<div class="card" id="palcard"><h2>''' + T("Colori", "Colours") + '''</h2><div class="pal"><button data-p=""><i style="background:#ff7060"></i>Corallo</button><button data-p="rosso"><i style="background:#e0242c"></i>Rosso</button><button data-p="arancio"><i style="background:#ff9a3c"></i>Arancio</button><button data-p="verde"><i style="background:#32c88c"></i>Verde</button><button data-p="blu"><i style="background:#4696ff"></i>Blu</button></div></div><script>document.querySelectorAll("#palcard button").forEach(function(b){b.onclick=function(){var p=b.dataset.p;if(p)document.documentElement.setAttribute("data-pal",p);else document.documentElement.removeAttribute("data-pal");try{localStorage.setItem("pal",p)}catch(e){}}})</script>''')
+PAL_HTML = ('''<div class="card" id="palcard"><h2>''' + T("Colori", "Colours") + '''</h2><div class="pal"><button data-p=""><i style="background:#ea3a42"></i>Aero</button><button data-p="corallo"><i style="background:#ff7060"></i>Corallo</button><button data-p="rosso"><i style="background:#e0242c"></i>Rosso</button><button data-p="arancio"><i style="background:#ff9a3c"></i>Arancio</button><button data-p="verde"><i style="background:#32c88c"></i>Verde</button><button data-p="blu"><i style="background:#4696ff"></i>Blu</button></div></div><script>document.querySelectorAll("#palcard button").forEach(function(b){b.onclick=function(){var p=b.dataset.p;if(p)document.documentElement.setAttribute("data-pal",p);else document.documentElement.removeAttribute("data-pal");try{localStorage.setItem("pal",p)}catch(e){}}})</script>''')
 
 
 def footer_html():
@@ -2207,6 +2207,33 @@ main{padding:14px 0 0;max-width:none}
 }
 @media (min-width:1500px){#t-map.on{grid-template-columns:minmax(420px,30%) 1fr}}
 """
+CSS += r"""
+/* ===== Stile v9: bianco / rosso / nero con effetto vetro Aero ===== */
+:root{--rgb:226,38,48;--ac:#ea3a42;--ac2:#ffd9d5;--acd:#3a070c;--b0:#0b0405;--b1:#1a080b;--surf:rgba(255,255,255,.07)}
+:root[data-pal="corallo"]{--rgb:255,112,96;--ac:#ff7060;--ac2:#ffd2cb;--acd:#4a1a1d;--b0:#0d0708;--b1:#160b0d}
+body{background:radial-gradient(760px 520px at 8% -4%,rgba(255,255,255,.42),transparent 62%),radial-gradient(900px 640px at 96% 14%,rgba(var(--rgb),.70),transparent 62%),radial-gradient(900px 640px at 40% 105%,rgba(var(--rgb),.38),transparent 62%),linear-gradient(180deg,var(--b1),var(--b0) 68%) fixed}
+.appbar{background:linear-gradient(180deg,rgba(255,255,255,.28),rgba(255,255,255,.05) 55%,rgba(var(--rgb),.22));-webkit-backdrop-filter:blur(22px) saturate(1.6);backdrop-filter:blur(22px) saturate(1.6);box-shadow:inset 0 1px 0 rgba(255,255,255,.5),inset 0 -1px 0 rgba(255,255,255,.12),0 14px 30px -18px rgba(0,0,0,.8)}
+.card,.mapcard{background:linear-gradient(118deg,rgba(255,255,255,.26) 0%,rgba(255,255,255,.07) 34%,rgba(255,255,255,.03) 58%,rgba(var(--rgb),.20) 100%);-webkit-backdrop-filter:blur(20px) saturate(1.6);backdrop-filter:blur(20px) saturate(1.6);box-shadow:inset 0 1px 0 rgba(255,255,255,.55),inset 0 0 0 1px rgba(255,255,255,.14),0 24px 44px -26px rgba(0,0,0,.85)}
+.card h2,h2{color:#fff;text-shadow:0 1px 10px rgba(var(--rgb),.7)}
+#aptop{background:linear-gradient(118deg,rgba(255,255,255,.38) 0%,rgba(var(--rgb),.52) 46%,rgba(20,5,8,.55) 100%);box-shadow:inset 0 1px 0 rgba(255,255,255,.6),inset 0 0 0 1px rgba(255,255,255,.18),0 24px 44px -26px rgba(0,0,0,.85)}
+.banner{background:linear-gradient(118deg,rgba(255,255,255,.24),rgba(255,255,255,.05) 60%,rgba(var(--rgb),.16));-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);box-shadow:inset 0 1px 0 rgba(255,255,255,.5),inset 0 0 0 1px rgba(255,255,255,.12),inset 5px 0 0 var(--acc)}
+.tile,.tr{box-shadow:inset 0 1px 0 rgba(255,255,255,.55),inset 0 0 0 1px rgba(255,255,255,.16),0 14px 26px -20px rgba(0,0,0,.8)!important;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+.tile.c0,.tr.c0{background:linear-gradient(150deg,rgba(255,255,255,.24),rgba(52,199,89,.28) 45%,rgba(52,199,89,.10))!important}
+.tile.c1,.tr.c1{background:linear-gradient(150deg,rgba(255,255,255,.24),rgba(255,214,10,.28) 45%,rgba(255,214,10,.10))!important}
+.tile.c2,.tr.c2{background:linear-gradient(150deg,rgba(255,255,255,.22),rgba(255,149,0,.32) 45%,rgba(255,149,0,.12))!important}
+.tile.c3,.tr.c3{background:linear-gradient(150deg,rgba(255,255,255,.22),rgba(255,59,48,.42) 45%,rgba(255,59,48,.14))!important}
+.tile.cn,.tr.cn{background:linear-gradient(150deg,rgba(255,255,255,.22),rgba(255,255,255,.05))!important}
+.tabbar{background:linear-gradient(180deg,rgba(255,255,255,.26),rgba(255,255,255,.05) 55%,rgba(var(--rgb),.22));-webkit-backdrop-filter:blur(22px) saturate(1.6);backdrop-filter:blur(22px) saturate(1.6);box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 -14px 30px -18px rgba(0,0,0,.8)}
+.tabbar button.on{background:linear-gradient(180deg,rgba(255,255,255,.55) 0%,rgba(255,255,255,.16) 49%,rgba(var(--rgb),.55) 50%,rgba(var(--rgb),.32) 100%);box-shadow:inset 0 1px 0 rgba(255,255,255,.7),inset 0 0 0 1px rgba(255,255,255,.3);color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.45)}
+.btn,.hb,.chip,select,.ct-c,.rf,.optd>summary{background:linear-gradient(180deg,rgba(255,255,255,.34) 0%,rgba(255,255,255,.10) 49%,rgba(var(--rgb),.34) 50%,rgba(var(--rgb),.16) 100%);box-shadow:inset 0 1px 0 rgba(255,255,255,.55),inset 0 0 0 1px rgba(255,255,255,.2);color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.4)}
+.hb.on,.stp i{background:linear-gradient(180deg,#fff,#ffb3ad 50%,var(--ac) 51%,#8f0f18);color:#2a0507;text-shadow:none}
+.tr.sel{box-shadow:0 0 0 2px #fff,0 0 22px rgba(var(--rgb),.7)!important}
+.cons-box,.ptd,.cons-top{background:linear-gradient(135deg,rgba(255,255,255,.14),rgba(255,255,255,.03) 60%,rgba(var(--rgb),.10));box-shadow:inset 0 1px 0 rgba(255,255,255,.4),inset 0 0 0 1px rgba(255,255,255,.10)}
+pre,.taf,.metar,code{background:linear-gradient(135deg,rgba(255,255,255,.12),rgba(255,255,255,.03));box-shadow:inset 0 1px 0 rgba(255,255,255,.3),inset 0 0 0 1px rgba(255,255,255,.1)}
+.sheet-card{background:linear-gradient(135deg,rgba(255,255,255,.30),rgba(40,8,12,.82));-webkit-backdrop-filter:blur(26px) saturate(1.6);backdrop-filter:blur(26px) saturate(1.6);box-shadow:inset 0 1px 0 rgba(255,255,255,.55),0 -20px 50px -20px rgba(0,0,0,.7)}
+select option{background:#2a0c10;color:#fff}
+a{color:#ffd9d5}
+"""
 MAP_HTML = """<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <div class="card mapcard">
 <div class="viewbar"><label for="ap"><span class="it">Vista</span><span class="en">View</span></label><select id="ap"><option value="" data-it="LIRU · 50 NM" data-en="LIRU · 50 NM">LIRU · 50 NM</option><option value="IT" data-it="Italia intera" data-en="Whole Italy">Italia intera</option>__APOPT__</select></div>
@@ -2467,7 +2494,7 @@ ms.forEach(function(m,i){var r=vfrRisk("nav",m),isEnd=(i===0||i===4);L.circleMar
 .bindTooltip(i===0?a:i===4?b:"",{permanent:isEnd,direction:"top"})});
 var nb=document.querySelector('.tr[data-k="nav"]');nb.className="tr c"+lvl+" sel";nb.querySelector(".rk").textContent=tr2("Rischio stimato: ","Estimated risk: ")+lw(lvl);
 BRR=function(){var u=D.models_name||used;brFill(slotNote()+'<div class="brhead"><b>'+a+' → '+b+'</b><span class="pill2 c'+lvl+'">'+tr2("Rischio: ","Risk: ")+lw(lvl)+'</span></div><div class="s">'+tr2("Modello prevalente: ","Prevailing model: ")+esc(D.br.bestName||used)
-+tr2(" · dati delle prossime 3 ore sui punti della rotta.", " · data for the next 3 hours at points along the route.")+'</div>'+briefBlock("nav",ms[0],tr2("Partenza ","Departure ")+a)+briefBlock("nav",route,tr2("Rotta (peggiore tra i punti intermedi)","Route (worst of the intermediate points)"))+briefBlock("nav",ms[4],tr2("Destinazione ","Destination ")+b)+vfrBox("nav",[["DEP",a,[0]],["RTE",tr2("Rotta","Route"),[1,2,3]],["ARR",b,[4]]],hl,TSEL||new Date().toISOString().slice(0,13)+":00",tr2("Navigation – rischi e briefing","Navigation – risks and briefing")))};BRR()})
++tr2(" · dati delle prossime 3 ore sui punti della rotta.", " · data for the next 3 hours at points along the route.")+'</div>'+briefBlock("nav",ms[0],tr2("Partenza ","Departure ")+a)+briefBlock("nav",route,tr2("Rotta (peggiore tra i punti intermedi)","Route (worst of the intermediate points)"))+briefBlock("nav",ms[4],tr2("Destinazione ","Destination ")+b)+vfrBox("nav",[["DEP",a,[0]],["ENR",tr2("Rotta","Route"),[1,2,3]],["ARR",b,[4]]],hl,TSEL||new Date().toISOString().slice(0,13)+":00",tr2("Navigation – rischi e briefing","Navigation – risks and briefing")))};BRR()})
 .catch(function(e){BRR=function(){brFill('<div class="s">'+tr2("Dati non disponibili per la rotta: ","Data not available for the route: ")+esc(e&&e.message||e)+'</div>')};BRR()})}
 function consBlock(c0,keys,o){o=o||{};var DC=c0||D.cons,KS=keys||CONSK;if(!DC||!DC.t||!DC.t.length)return "";var T0=DC.t,N=Math.min(6,T0.length),hz=function(i){return T0[i].slice(11,16)+"Z"},
 LV=[tr2("attività possibile","activity possible"),tr2("limitata","limited"),tr2("non possibile","not possible")],CL=DC.cl||[0,1,3],
@@ -3299,7 +3326,7 @@ def render(points, metars, now, missing=(), sat=None, grid=None, apdata=None, da
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Cruscotto LIRU</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet"><style>{CSS}</style></head><body>
 {LANG_JS}
-<header class="appbar"><div class="ttl"><span class="sweep"></span><div><h1>Cruscotto LIRU</h1><div class="mut sub">50 NM · {MODEL} · {now:%H:%M}Z · v6.4</div></div></div>
+<header class="appbar"><div class="ttl"><span class="sweep"></span><div><h1>Cruscotto LIRU</h1><div class="mut sub">50 NM · {MODEL} · {now:%H:%M}Z · v7.0</div></div></div>
 <div class="rt">{age_js}<button id="rf" class="rf" aria-label="Aggiorna / Refresh" title="Aggiorna / Refresh">⟳</button><div class="lang"><button data-l="it">IT</button><button data-l="en">EN</button></div></div></header>
 {banner_html(points, now)}
 <main>
