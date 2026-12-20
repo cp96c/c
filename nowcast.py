@@ -2041,6 +2041,44 @@ CSS += r"""
 #aptop .s b{font-size:21px}
 #aptop #aptiles-m{margin-top:6px}
 """
+CSS += r"""
+/* ===== Restyling v6: cockpit rosso / nero / bianco, compatto ===== */
+:root{--bg:#070405;--fg:#f7f1f1;--mut:#bba5a5;--card:#150a0c;--bd:rgba(255,255,255,.10);--sky:#ff4d44;--sky2:#ffd0cc}
+html{background:#070405}
+body{max-width:680px;font-size:15px;background:radial-gradient(700px 420px at 50% -10%,rgba(226,36,44,.42),transparent 65%),radial-gradient(600px 400px at 100% 100%,rgba(150,16,26,.30),transparent 60%),linear-gradient(180deg,#0d0507,#070405 60%,#12060a) fixed}
+.appbar{padding:8px 14px;border-radius:0;background:linear-gradient(180deg,#220b0e,#0b0506);color:#fff;box-shadow:0 1px 0 rgba(255,80,70,.55),0 16px 30px -20px rgba(255,40,40,.6)}
+.ttl h1{font-size:19px;letter-spacing:.14em;color:#fff;text-shadow:none}.appbar .sub,.appbar .mut{font-size:11px;color:#d8b9b6}
+.sweep{filter:hue-rotate(160deg) saturate(1.4)}
+.banner{margin:10px 12px 6px;padding:11px 14px;border-radius:14px;background:linear-gradient(90deg,rgba(255,255,255,.10),rgba(255,255,255,.03));box-shadow:inset 6px 0 0 var(--acc),0 14px 26px -20px #000;font-weight:600;color:#fff}
+.banner::after{display:none}.banner.b1{--acc:#e6c200}.banner.b2{--acc:#f08a24}.banner.b3{--acc:#ef4b45}.banner.b0{--acc:#43a047}
+.card{padding:14px 14px 12px;border-radius:18px;background:linear-gradient(180deg,rgba(255,255,255,.085),rgba(255,255,255,.025));box-shadow:inset 0 1px 0 rgba(255,255,255,.16),0 20px 38px -28px #000}
+.card h2,h2{display:flex;align-items:center;gap:8px;font-size:15px;letter-spacing:.16em;color:#fff;text-shadow:none;margin:0 0 8px}
+.card h2::before,h2::before{content:"";width:4px;height:15px;border-radius:2px;background:linear-gradient(180deg,#fff,#ff4d44 55%,#a30f17)}
+.s,.card .s{font-size:13px;color:var(--mut)}
+#aptop{padding:14px 16px;background:linear-gradient(120deg,rgba(255,255,255,.22) 0%,rgba(224,36,44,.58) 42%,rgba(18,6,8,.92) 100%)}
+#aptop .s{font-size:17px;line-height:1.4;font-weight:600;color:#fff}#aptop .s b{font-size:19px}
+.tiles{grid-template-columns:repeat(3,1fr)!important;gap:8px!important}
+.tile{padding:10px 10px 9px!important;border-radius:14px!important;min-width:0}
+.tile .tt{font-size:9.5px;letter-spacing:.07em}.tile .ti{font-size:14px}
+.tile .tv b{font-size:24px;line-height:1.05}.tile .tv .tu{font-size:11px}
+.tile .tl{white-space:normal;line-height:1.1}
+.tile .tc{font-size:10.5px;line-height:1.25}
+.tile[data-info]:after{right:7px;top:6px;font-size:11px}
+.tile::before,.tr::before{opacity:.13}
+.tile.c0,.tr.c0{background:linear-gradient(150deg,#1a6a3f,#0b3322)}.tile.c1,.tr.c1{background:linear-gradient(150deg,#6e6212,#352f08)}.tile.c2,.tr.c2{background:linear-gradient(150deg,#80500f,#3a220a)}.tile.c3,.tr.c3{background:linear-gradient(150deg,#a32121,#4a0f10)}.tile.cn,.tr.cn{background:linear-gradient(150deg,#3a2326,#1d1012)}
+.trs{grid-template-columns:repeat(3,1fr)!important;gap:8px!important}
+.tr{padding:10px!important;border-radius:14px!important;min-height:84px}.tr b{font-size:13px;line-height:1.15}.tr .rk{font-size:10.5px}
+.tabbar{padding:5px 8px calc(5px + env(safe-area-inset-bottom));background:linear-gradient(180deg,rgba(30,10,13,.92),rgba(8,4,5,.98));box-shadow:0 -1px 0 rgba(255,80,70,.45),0 -16px 30px -20px rgba(255,40,40,.4)}
+.tabbar button{padding:5px 2px;font-size:10px;letter-spacing:.02em;color:#bba5a5}.tabbar button .ic{font-size:19px}
+.tabbar button.on{background:linear-gradient(135deg,#fff,#ffb7b1 45%,#e0242c);color:#2a0507}
+.btn,.hb,.chip,select,.ct-c,.rf,.optd>summary{background:linear-gradient(180deg,rgba(255,255,255,.16),rgba(120,20,28,.5));color:#fff;border-radius:12px}
+.mapcard,#map{border-radius:16px}
+.bl{padding:6px 4px;font-size:14px}
+.stp{margin:10px 0 4px;font-size:13px}.stp i{width:20px;height:20px;font-size:11px}
+.cons-box,.ptd,.cons-top{border-radius:14px}
+.hint{font-size:12px}
+@media (max-width:380px){.tile .tv b{font-size:21px}.tiles{gap:6px!important}}
+"""
 MAP_HTML = """<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <div class="card mapcard">
 <div class="viewbar"><label for="ap"><span class="it">Vista</span><span class="en">View</span></label><select id="ap"><option value="" data-it="LIRU · 50 NM" data-en="LIRU · 50 NM">LIRU · 50 NM</option><option value="IT" data-it="Italia intera" data-en="Whole Italy">Italia intera</option>__APOPT__</select></div>
@@ -3121,7 +3159,7 @@ def render(points, metars, now, missing=(), sat=None, grid=None, apdata=None, da
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Cruscotto LIRU</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet"><style>{CSS}</style></head><body>
 {LANG_JS}
-<header class="appbar"><div class="ttl"><span class="sweep"></span><div><h1>Cruscotto LIRU</h1><div class="mut sub">50 NM · {MODEL} · {now:%H:%M}Z · v4.7</div></div></div>
+<header class="appbar"><div class="ttl"><span class="sweep"></span><div><h1>Cruscotto LIRU</h1><div class="mut sub">50 NM · {MODEL} · {now:%H:%M}Z · v5.0</div></div></div>
 <div class="rt">{age_js}<button id="rf" class="rf" aria-label="Aggiorna / Refresh" title="Aggiorna / Refresh">⟳</button><div class="lang"><button data-l="it">IT</button><button data-l="en">EN</button></div></div></header>
 {banner_html(points, now)}
 <main>
