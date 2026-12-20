@@ -2333,6 +2333,31 @@ CSS += r"""
 .ct-c small{color:#2b1316}
 #aptop{background:linear-gradient(120deg,#b3101a,#74090f)}
 """
+CSS += r"""
+/* v10d: sfondo piu' rosso, scritte della mappa chiare */
+:root{--b0:#ffb1ab;--b1:#ec4f49}
+:root[data-pal="corallo"]{--b0:#ffbfae;--b1:#f0674f}
+body{background:radial-gradient(700px 480px at 0% 0%,rgba(255,255,255,.9),transparent 55%),radial-gradient(900px 640px at 100% 6%,rgba(var(--rgb),.75),transparent 62%),radial-gradient(900px 700px at 25% 105%,rgba(160,10,20,.45),transparent 62%),linear-gradient(180deg,var(--b0),var(--b1)) fixed}
+html{background:#ec4f49}
+.card,.mapcard{background:linear-gradient(120deg,rgba(255,255,255,.92),rgba(255,255,255,.6) 50%,rgba(var(--rgb),.34))}
+#map{--fg:#fff;--mapbg:#07080a;--mut:#e6e6e6}
+#map .leaflet-tooltip,#map .sl,#map .pl,#map .rl>div,#map .ll{color:#fff!important}
+#map .rl>div{opacity:1;text-shadow:0 0 3px #000,0 0 3px #000}
+"""
+CSS += r"""
+/* v10e: leggibilita' sullo sfondo piu' rosso */
+.card,.mapcard{background:linear-gradient(120deg,rgba(255,255,255,.95),rgba(255,255,255,.84) 55%,rgba(255,226,223,.80))}
+.hint,.disc,.foot,.foot *,main>.mut{color:#fff!important;text-shadow:0 1px 3px rgba(80,0,5,.7)}
+.foot a,.disc a{color:#fff!important;text-decoration:underline}
+"""
+CSS += r"""
+.foot .limits,.foot .limits *{color:#8f0f18!important;text-shadow:none!important}
+.foot .limits{background:linear-gradient(135deg,#fff,#ffd9d5)}
+main>h2,main>.card>h2,.wx>h2,.wx>.mut,.wx>p{color:#fff;text-shadow:0 1px 3px rgba(80,0,5,.7)}
+main>a,main>.mut a{color:#fff}
+:root{--b1:#d93a36}
+html{background:#d93a36}
+"""
 MAP_HTML = """<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <div class="card mapcard">
 <div class="viewbar"><label for="ap"><span class="it">Vista</span><span class="en">View</span></label><select id="ap"><option value="" data-it="LIRU · 50 NM" data-en="LIRU · 50 NM">LIRU · 50 NM</option><option value="IT" data-it="Italia intera" data-en="Whole Italy">Italia intera</option>__APOPT__</select></div>
@@ -2348,7 +2373,7 @@ MAP_HTML = """<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/lib
 <div class="s">Radar: <a href="https://www.rainviewer.com/">Weather data by RainViewer</a> · <span class="it">Nuvole: dati EUMETSAT modificati · Sfondo: Natural Earth · Altri crediti e avvertenze nella scheda Info.</span><span class="en">Clouds: modified EUMETSAT data · Background: Natural Earth · More credits and warnings in the Info tab.</span></div></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>(function(){var D=__DATA__,C=D.c,$=function(i){return document.getElementById(i)},
-dark=matchMedia("(prefers-color-scheme:dark)").matches,
+dark=true,
 K=dark?{land:"#1b2230",ln:"#9db1c6",ring:"#c3d0dd",lake:"#12324d",sea:"#0b1b2b",ar:"#f5f7fa"}:{land:"#f3f0e7",ln:"#5d6c7c",ring:"#40566b",lake:"#8fbfe4",sea:"#bcd8ee",ar:"#16202b"},
 SC=["#43a047","#e6c200","#f08a24","#d32f2f"],
 ll=function(l){return l.map(function(q){return [q[1],q[0]]})},
@@ -3428,7 +3453,7 @@ def render(points, metars, now, missing=(), sat=None, grid=None, apdata=None, da
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Cruscotto LIRU</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet"><style>{CSS}</style></head><body data-wx="{wx}">
 {LANG_JS}
-<header class="appbar"><div class="ttl"><span class="sweep"></span><div><h1>Cruscotto LIRU</h1><div class="mut sub">50 NM · {MODEL} · {now:%H:%M}Z · v8.2</div></div></div>
+<header class="appbar"><div class="ttl"><span class="sweep"></span><div><h1>Cruscotto LIRU</h1><div class="mut sub">50 NM · {MODEL} · {now:%H:%M}Z · v8.3</div></div></div>
 <div class="rt">{age_js}<button id="rf" class="rf" aria-label="Aggiorna / Refresh" title="Aggiorna / Refresh">⟳</button><div class="lang"><button data-l="it">IT</button><button data-l="en">EN</button></div></div></header>
 {banner_html(points, now)}
 <main>
