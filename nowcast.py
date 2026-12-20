@@ -2181,7 +2181,8 @@ pre,.taf,.metar,code{background:rgba(255,255,255,.05);box-shadow:inset 0 0 0 1px
 .bl,.bl:nth-child(odd){background:none;box-shadow:0 1px 0 var(--line)}
 .pill,.cb-c{font-weight:700}
 select option{background:#18100f}
-#map{border-radius:12px}
+#map{border-radius:12px;position:relative;z-index:0;isolation:isolate}
+.mapcard{position:relative;z-index:0}
 /* desktop a schermo intero */
 @media (min-width:1000px){
 body{max-width:none;padding:0 28px 28px}
@@ -2213,7 +2214,7 @@ MAP_HTML = """<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/lib
 <div class="bar"><button id="pl" class="btn">⏸</button><input type="range" id="sl" min="0" max="0" value="0"><b id="tl" data-info="trend">…</b></div>
 <div class="s" id="lg"></div><div class="s" id="ti"></div>
 <details class="optd"><summary><span class="it">⚙ Opzioni della mappa</span><span class="en">⚙ Map options</span></summary><div class="bar opts"><div class="optg"><b><span class="it">Livelli sulla mappa</span><span class="en">Map layers</span></b><label class="opt"><input type="checkbox" id="cr" checked> Radar</label>
-<label class="opt"><input type="checkbox" id="co" checked> <span class="it">Orografia</span><span class="en">Terrain</span></label>
+<select id="cb"><option value="s" data-it="Mappa: satellite" data-en="Map: satellite">Mappa: satellite</option><option value="m" data-it="Mappa: stradale" data-en="Map: streets">Mappa: stradale</option><option value="" data-it="Mappa: semplice" data-en="Map: simple">Mappa: semplice</option></select>
 <label class="opt" id="swl" style="display:none"><input type="checkbox" id="cw"> <span class="it">Sovrapposizione SWLL</span><span class="en">SWLL overlay</span></label>
 </div><div class="optg"><b><span class="it">Nuvole satellite</span><span class="en">Satellite clouds</span></b><select id="cs"><option value="" data-it="Nuvole · no" data-en="Clouds · none">Nuvole · no</option><option value="ir" data-it="Nuvole · infrarosso" data-en="Clouds · infrared">Nuvole · infrarosso</option><option value="geocolour" data-it="Nuvole · colori" data-en="Clouds · colour">Nuvole · colori</option></select>
 </div><div class="optg"><b><span class="it">Animazione</span><span class="en">Animation</span></b><label class="opt"><input type="checkbox" id="an" checked> <span class="it">Animazioni</span><span class="en">Animations</span></label><select id="cv"><option value="1" data-it="Velocità: lenta" data-en="Speed: slow">Velocità: lenta</option><option value="2" data-it="media" data-en="medium">media</option><option value="3" data-it="veloce" data-en="fast">veloce</option></select></div></div></details>
@@ -2239,7 +2240,7 @@ function setSelects(){document.querySelectorAll("#t-map option[data-it]").forEac
 setSelects();
 window.__applyLang=function(){setSelects();legend();if(window.__brLang)window.__brLang();$("st").textContent=tx(ST);if(fr.length)show(ix);var v=$("ap").value;if(v&&v!=="IT")fillAp(v)};
 map.fitBounds(L.latLng(C).toBounds(190000));$("map").style.background=K.land;
-["land","orog","base","sat","swll","rad"].forEach(function(n,i){map.createPane(n).style.zIndex=[205,207,210,250,255,260][i]});
+["land","orog","base","sat","swll","rad","real"].forEach(function(n,i){map.createPane(n).style.zIndex=[205,207,210,250,255,260,212][i]});
 var LC=D.geo.coast.map(function(l){return L.polyline(ll(l),{color:K.ln,weight:1.3,opacity:.9,interactive:false}).addTo(map)});
 D.geo.lakes.forEach(function(r){L.polygon(ll(r),{pane:"base",stroke:false,fillColor:K.lake,fillOpacity:1,interactive:false}).addTo(map)});
 fetch("italia2.json").then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(j){var d=j.data;
@@ -2278,8 +2279,11 @@ var e=Math.min(h,3200)/3200,r,g,b;if(e<.12){r=120;g=165;b=95}else if(e<.35){r=18
 var f=Math.max(.35,Math.min(1.35,sh));p[o]=Math.min(255,r*f);p[o+1]=Math.min(255,g*f);p[o+2]=Math.min(255,b*f);p[o+3]=170}
 x.putImageData(d,0,0)}catch(e){}done(null,t)};im.onerror=function(){done(null,t)};
 im.src="https://s3.amazonaws.com/elevation-tiles-prod/terrarium/"+c.z+"/"+c.x+"/"+c.y+".png";return t}});
-var ORL=new OROG({pane:"orog",maxNativeZoom:11,minZoom:5,opacity:.6,attribution:"Terrain: Mapzen/AWS Terrain Tiles"});ORL.addTo(map);
-$("co").onchange=function(){this.checked?ORL.addTo(map):map.removeLayer(ORL)};
+var RLS={s:L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",{pane:"real",maxZoom:18,attribution:"Esri"}),
+m:L.tileLayer("https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}.png",{pane:"real",subdomains:"abcd",maxZoom:19,attribution:"OSM/CARTO"})},RLC=null;
+function setBase(v){if(RLC){map.removeLayer(RLC);RLC=null}if(RLS[v]){RLC=RLS[v].addTo(map)}}
+$("cb").onchange=function(){setBase(this.value);try{localStorage.setItem("base",this.value)}catch(e){}};
+(function(){var v="s";try{var q=localStorage.getItem("base");if(q!==null)v=q}catch(e){}$("cb").value=v;setBase($("cb").value)})();
 var SWO=null,SWK="";(function(){var pn=map.getPane("swll"),dk=false;try{dk=matchMedia("(prefers-color-scheme:dark)").matches}catch(e){}pn.style.mixBlendMode=dk?"screen":"multiply";if(dk)pn.style.filter="invert(1) hue-rotate(180deg)"})();
 function swllUpd(T){var cfg=D.swll,box=$("swl");if(!cfg||!cfg.c||!cfg.c.length){return}box.style.display="";if(!$("cw").checked){if(SWO){map.removeLayer(SWO);SWO=null;SWK=""}return}
 var best=null;cfg.c.forEach(function(q){var dd=Math.abs(q.v-T);if(dd<=3*3600&&(!best||dd<Math.abs(best.v-T)))best=q});
@@ -2598,7 +2602,7 @@ fitTo(L.latLng(C).toBounds(R5*1852*2.5));drawCircuit();
 slotData(function(sd){TGD=sd.cons;var rt=vfrRisk("tg",sd.area);setBtn("tg",rt.lvl,tr2("Rischio stimato: ","Estimated risk: ")+lw(rt.lvl));BRR=function(){brFill(slotNote()+'<div class="s">'+tr2("Fenomeni calcolati entro 5 NM da LIRU (8 settori, punti a 2,5 e 5 NM), visibili nella mappa. Circuito: pista 34 mano sinistra, pista 16 mano destra. Modello: ","Phenomena computed within 5 NM of LIRU (8 sectors, points at 2.5 and 5 NM), shown on the map. Circuit: runway 34 left-hand, runway 16 right-hand. Model: ")+esc(D.mi.name)+'.</div>'+briefBlock("tg",sd.area,"Touch and go training")+vfrBox("tg",[["LIRU","LIRU",sd.hs.map(function(x,i){return i})]],sd.hs,sd.key,tr2("Touch and go – rischi e briefing","Touch and go – risks and briefing")))};BRR();if(fr.length)show(ix)},
 {pts:cpT,rings:[2.5,5],area:function(){return true},tag:"tg5",tg:true,keys:Object.keys(D.sb)})}
 else if(k==="cons"){var cp=[{lat:C[0],lon:C[1],s:null,r:0}];(D.cpt||[]).forEach(function(q){cp.push({lat:q.lat,lon:q.lon,s:q.id,r:99})});PTL=L.layerGroup().addTo(NAV);fitSel();
-slotData(function(sd){BRR=function(){var z=zones();brFill(slotNote()+ptCards(sd)+'<div class="why">'+(AIRD.length?tr2("Zone vicine (OpenAIP, indicative): ","Nearby zones (OpenAIP, indicative): ")+(z.length?esc(z.join(" · ")):tr2("nessuna entro 25 NM.","none within 25 NM.")):tr2("Zone non disponibili: servono i dati OpenAIP (vedi Info).","Zones not available: OpenAIP data needed (see Info)."))+'</div>')};consTop(sd);drawPts(sd);var bst=ptRank(sd)[0];if(bst)setBtn("cons",[0,1,3][bst.mx],tr2("Miglior punto: ","Best point: ")+[tr2("possibile","possible"),tr2("limitata","limited"),tr2("non possibile","not possible")][bst.mx]);BRR();if(fr.length)show(ix)},
+slotData(function(sd){BRR=function(){brFill(slotNote()+ptCards(sd))};consTop(sd);drawPts(sd);var bst=ptRank(sd)[0];if(bst)setBtn("cons",[0,1,3][bst.mx],tr2("Miglior punto: ","Best point: ")+[tr2("possibile","possible"),tr2("limitata","limited"),tr2("non possibile","not possible")][bst.mx]);BRR();if(fr.length)show(ix)},
 {pts:cp,rings:[99],area:function(){return true},tag:"c99",keys:(D.cpt||[]).map(function(q){return q.id})})}
 else{var nb=document.getElementById("nv-b");if(nb.selectedIndex===0)nb.selectedIndex=1;navGo()}}
 function initBr(){document.querySelectorAll(".tr").forEach(function(b){b.onclick=function(){openBr(b.dataset.k)}});fillTimes();var bt=document.getElementById("br-t");if(bt)bt.onchange=function(){TSEL=this.value;if(BRK)openBr(BRK)};
@@ -3281,8 +3285,8 @@ def render(points, metars, now, missing=(), sat=None, grid=None, apdata=None, da
                "Increasing severity: -RA, -DZ, RA, DZ, +RA, -SHRA, SHRA, +SHRA, -TSRA, TSRA, +TSRA, TSGR (snow: -SN, SN, +SN, SHSN). "
                "The arrow shows the direction of movement (700 hPa wind). “At LIRU” is the estimated straight-line arrival time (±30'). "
                "Cloud types, icing and turbulence are estimated by the model. A “fictitious” METAR or TAF is generated by the model: it is not official.")
-    credits = T("Radar: RainViewer. Nuvole: dati Meteosat EUMETSAT modificati (GeoColour: EUMETSAT e NASA). Modello: DWD ICON-EU tramite Open-Meteo. METAR e TAF: aviationweather.gov. Sfondo: Natural Earth. Spazi aerei (se attivi): OpenAIP, uso non commerciale.",
-                "Radar: RainViewer. Clouds: modified Meteosat EUMETSAT data (GeoColour: EUMETSAT and NASA). Model: DWD ICON-EU via Open-Meteo. METAR and TAF: aviationweather.gov. Background: Natural Earth. Airspaces (if enabled): OpenAIP, non-commercial use.")
+    credits = T("Radar: RainViewer. Nuvole: dati Meteosat EUMETSAT modificati (GeoColour: EUMETSAT e NASA). Modello: DWD ICON-EU tramite Open-Meteo. METAR e TAF: aviationweather.gov. Sfondo: Natural Earth, Esri (satellite), © OpenStreetMap © CARTO. Spazi aerei (se attivi): OpenAIP, uso non commerciale.",
+                "Radar: RainViewer. Clouds: modified Meteosat EUMETSAT data (GeoColour: EUMETSAT and NASA). Model: DWD ICON-EU via Open-Meteo. METAR and TAF: aviationweather.gov. Background: Natural Earth, Esri (satellite), © OpenStreetMap © CARTO. Airspaces (if enabled): OpenAIP, non-commercial use.")
     status = (T(f"Pagina generata alle {now:%H:%M}Z del {now:%d/%m}. Se i dati restano vecchi, controlla che l'ultimo calcolo (aggiorna-cruscotto) sia riuscito e recente: ",
                 f"Page generated at {now:%H:%M}Z on {now:%d/%m}. If the data stays old, check that the latest run (aggiorna-cruscotto) succeeded and is recent: ")
               + '<a id="actl" href="https://github.com" target="_blank" rel="noopener">GitHub Actions</a>')
@@ -3295,7 +3299,7 @@ def render(points, metars, now, missing=(), sat=None, grid=None, apdata=None, da
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Cruscotto LIRU</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet"><style>{CSS}</style></head><body>
 {LANG_JS}
-<header class="appbar"><div class="ttl"><span class="sweep"></span><div><h1>Cruscotto LIRU</h1><div class="mut sub">50 NM · {MODEL} · {now:%H:%M}Z · v6.3</div></div></div>
+<header class="appbar"><div class="ttl"><span class="sweep"></span><div><h1>Cruscotto LIRU</h1><div class="mut sub">50 NM · {MODEL} · {now:%H:%M}Z · v6.4</div></div></div>
 <div class="rt">{age_js}<button id="rf" class="rf" aria-label="Aggiorna / Refresh" title="Aggiorna / Refresh">⟳</button><div class="lang"><button data-l="it">IT</button><button data-l="en">EN</button></div></div></header>
 {banner_html(points, now)}
 <main>
