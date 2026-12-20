@@ -2358,6 +2358,22 @@ main>a,main>.mut a{color:#fff}
 :root{--b1:#d93a36}
 html{background:#d93a36}
 """
+CSS += r"""
+/* v10f: card bianche (niente rosa), colori di stato piu' scuri */
+:root{--c0:#6fcb8a;--c1:#efca2e;--c2:#f29a3c;--c3:#e8605a;--cn:#d3d7dc}
+.card:not(#aptop),.mapcard{background:#fff!important}
+.cons-box,.ptd{background:#fff7!important}
+.limits{background:#fff!important}
+.foot .limits{background:#fff!important}
+.tile.c0,.tr.c0,.b.c0,.chips .b.c0,.pill2.c0{background:linear-gradient(150deg,#a6e3b8,#5fbf7d)!important}
+.tile.c1,.tr.c1,.b.c1,.chips .b.c1,.pill2.c1{background:linear-gradient(150deg,#f8dc6a,#e5bd1c)!important}
+.tile.c2,.tr.c2,.b.c2,.chips .b.c2,.pill2.c2{background:linear-gradient(150deg,#f8bd78,#ee8a2a)!important}
+.tile.c3,.tr.c3,.b.c3,.chips .b.c3,.pill2.c3{background:linear-gradient(150deg,#f58f88,#dc4a44)!important}
+.tile.cn,.tr.cn,.b.cn,.pill2.cn{background:linear-gradient(150deg,#e6e9ed,#c4c9cf)!important}
+.tile,.tile *{color:#1a0507;opacity:1!important}.tile .tl,.tile .tu{opacity:1!important}
+.tile .tt,.tile .tc{color:#1a0507}
+.ct-c.c3,.ptd.c3>summary span{background:#e8605a!important}
+"""
 MAP_HTML = """<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <div class="card mapcard">
 <div class="viewbar"><label for="ap"><span class="it">Vista</span><span class="en">View</span></label><select id="ap"><option value="" data-it="LIRU · 50 NM" data-en="LIRU · 50 NM">LIRU · 50 NM</option><option value="IT" data-it="Italia intera" data-en="Whole Italy">Italia intera</option>__APOPT__</select></div>
@@ -3453,7 +3469,7 @@ def render(points, metars, now, missing=(), sat=None, grid=None, apdata=None, da
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Cruscotto LIRU</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet"><style>{CSS}</style></head><body data-wx="{wx}">
 {LANG_JS}
-<header class="appbar"><div class="ttl"><span class="sweep"></span><div><h1>Cruscotto LIRU</h1><div class="mut sub">50 NM · {MODEL} · {now:%H:%M}Z · v8.3</div></div></div>
+<header class="appbar"><div class="ttl"><span class="sweep"></span><div><h1>Cruscotto LIRU</h1><div class="mut sub">50 NM · {MODEL} · {now:%H:%M}Z · v8.4</div></div></div>
 <div class="rt">{age_js}<button id="rf" class="rf" aria-label="Aggiorna / Refresh" title="Aggiorna / Refresh">⟳</button><div class="lang"><button data-l="it">IT</button><button data-l="en">EN</button></div></div></header>
 {banner_html(points, now)}
 <main>
