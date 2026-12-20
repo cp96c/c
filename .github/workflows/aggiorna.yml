@@ -43,6 +43,7 @@ jobs:
         env:
           CACHE_DIR: cache
           OPENAIP_API_KEY: ${{ secrets.OPENAIP_API_KEY }}
+          NOTAMIFY_API_KEY: ${{ secrets.NOTAMIFY_API_KEY }}
 
       - name: Salva la cache dei dati
         uses: actions/cache/save@v4

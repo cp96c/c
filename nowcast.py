@@ -392,6 +392,37 @@ def _lim(v):
 SKIP_ASP = (10, 11, 12, 15, 16, 28, 29, 33)      # FIR/UIR/ADIZ/aerovie e aree troppo estese o poco utili
 
 
+def fetch_notams():
+    """NOTAM di LIRU e degli aeroporti del menu tramite Notamify (serve il secret NOTAMIFY_API_KEY). Indicativi: fa fede solo il servizio ufficiale."""
+    key = (os.environ.get("NOTAMIFY_API_KEY") or "").strip()
+    if not key:
+        return None
+    ids = ["LIRU"] + sorted(AIRPORT_MENU)
+    out = {k: [] for k in ids}
+    for i in range(0, len(ids), 5):
+        grp = ids[i:i + 5]
+        page = 1
+        while page <= 3:
+            r = requests.get("https://api.notamify.com/api/v2/notams", timeout=40, headers={"Authorization": f"Bearer {key}", "Accept": "application/json", "User-Agent": UA},
+                             params={"locations": ",".join(grp), "page": page})
+            if not r.ok:
+                print("NOTAM risposta:", r.status_code, r.text[:200].replace(key, "***"))
+            r.raise_for_status()
+            d = r.json()
+            for n in d.get("notams", []):
+                ic = n.get("icao_code") or n.get("location")
+                if ic not in out:
+                    continue
+                it = n.get("interpretation") or {}
+                out[ic].append({"n": n.get("notam_number", "?"), "t": (n.get("icao_message") or n.get("message") or "")[:700],
+                                "d": (it.get("description") or it.get("excerpt") or "")[:160], "s": n.get("starts_at"), "e": n.get("ends_at"), "p": bool(n.get("is_permanent"))})
+            if page * int(d.get("per_page") or 30) >= int(d.get("total_count") or 0):
+                break
+            page += 1
+    print("NOTAM:", {k: len(v) for k, v in out.items() if v})
+    return out
+
+
 def fetch_airspace():
     """Prima l'API OpenAIP; se e' bloccata (Cloudflare) usa il file airspace_src.json/.geojson messo nel repository."""
     try:
@@ -865,6 +896,9 @@ def tutorial_html():
                   "La pagina si ricarica da sola ogni 5 minuti. Il tasto ⟳ in alto la ricarica subito, con i dati più recenti già pubblicati e nuove immagini radar. Dopo la pubblicazione di nuovi dati può servire fino a un paio di minuti: se l'indicatore mostra ancora «Dati vecchi», riprova più tardi. Il tasto diventa rosso e pulsa quando i dati hanno più di 15 minuti.",
                   "The page reloads by itself every 5 minutes. The ⟳ button at the top reloads it now, with the latest data already published and new radar images. After new data is published it can take up to a couple of minutes: if the indicator still shows “Data old”, try again later. The button turns red and pulses when the data is more than 15 minutes old.")
             + "</div>")
+
+
+PAL_HTML = ('''<div class="card" id="palcard"><h2>''' + T("Colori", "Colours") + '''</h2><div class="pal"><button data-p=""><i style="background:#ff7060"></i>Corallo</button><button data-p="rosso"><i style="background:#e0242c"></i>Rosso</button><button data-p="arancio"><i style="background:#ff9a3c"></i>Arancio</button><button data-p="verde"><i style="background:#32c88c"></i>Verde</button><button data-p="blu"><i style="background:#4696ff"></i>Blu</button></div></div><script>document.querySelectorAll("#palcard button").forEach(function(b){b.onclick=function(){var p=b.dataset.p;if(p)document.documentElement.setAttribute("data-pal",p);else document.documentElement.removeAttribute("data-pal");try{localStorage.setItem("pal",p)}catch(e){}}})</script>''')
 
 
 def footer_html():
@@ -2079,6 +2113,33 @@ body{max-width:680px;font-size:15px;background:radial-gradient(700px 420px at 50
 .hint{font-size:12px}
 @media (max-width:380px){.tile .tv b{font-size:21px}.tiles{gap:6px!important}}
 """
+CSS += r"""
+/* ===== Palette v7: colore selezionabile (Info > Colori). Default: corallo ===== */
+:root{--rgb:255,112,96;--ac:#ff7060;--ac2:#ffb3a8;--acd:#4a1a1d;--b0:#0d0708;--b1:#160b0d;--sky:var(--ac);--sky2:var(--ac2)}
+:root[data-pal="rosso"]{--rgb:224,36,44;--ac:#e0242c;--ac2:#ff8d85;--acd:#3d0a0e;--b0:#0a0405;--b1:#12060a}
+:root[data-pal="blu"]{--rgb:70,150,255;--ac:#4696ff;--ac2:#a8cdff;--acd:#10264d;--b0:#050910;--b1:#0a1220}
+:root[data-pal="verde"]{--rgb:50,200,140;--ac:#32c88c;--ac2:#a6ecd0;--acd:#0e3a2a;--b0:#050b08;--b1:#0a1510}
+:root[data-pal="arancio"]{--rgb:255,154,60;--ac:#ff9a3c;--ac2:#ffcf9e;--acd:#4a2a0c;--b0:#0c0805;--b1:#170f08}
+html{background:var(--b0)}
+body{background:radial-gradient(700px 420px at 50% -10%,rgba(var(--rgb),.34),transparent 65%),radial-gradient(600px 400px at 100% 100%,rgba(var(--rgb),.18),transparent 60%),linear-gradient(180deg,var(--b1),var(--b0) 60%,var(--b1)) fixed}
+.appbar{background:linear-gradient(180deg,var(--acd),var(--b0));box-shadow:0 1px 0 rgba(var(--rgb),.6),0 16px 30px -20px rgba(var(--rgb),.6)}
+.card h2::before,h2::before{background:linear-gradient(180deg,#fff,var(--ac) 55%,var(--acd))}
+#aptop{background:linear-gradient(120deg,rgba(255,255,255,.20) 0%,rgba(var(--rgb),.46) 42%,var(--b1) 100%)}
+.tabbar{background:linear-gradient(180deg,var(--acd),var(--b0));box-shadow:0 -1px 0 rgba(var(--rgb),.5),0 -16px 30px -20px rgba(var(--rgb),.4)}
+.tabbar button.on{background:linear-gradient(135deg,#fff,var(--ac2) 45%,var(--ac));color:#1a0607}
+.btn,.hb,.chip,select,.ct-c,.rf,.optd>summary{background:linear-gradient(180deg,rgba(255,255,255,.16),rgba(var(--rgb),.30))}
+.hb.on,.stp i{background:linear-gradient(135deg,#fff,var(--ac2) 45%,var(--ac));color:#1a0607}
+.tr.sel{box-shadow:0 0 0 3px rgba(255,255,255,.75),0 16px 30px -18px rgba(var(--rgb),.7)}
+.cons-box,.ptd{background:linear-gradient(155deg,rgba(255,255,255,.09),rgba(var(--rgb),.12))}
+pre,.taf,.metar,code{background:linear-gradient(160deg,rgba(var(--rgb),.08),rgba(var(--rgb),.16))}
+.bl,.bl:nth-child(odd){background:linear-gradient(90deg,rgba(var(--rgb),.08),transparent 85%)}
+a{color:var(--ac2)}.sheet-card{background:linear-gradient(160deg,var(--acd),var(--b0))}
+select option{background:var(--b1);color:#fff}
+.tile.cn,.tr.cn{background:linear-gradient(150deg,rgba(var(--rgb),.22),rgba(255,255,255,.04))}
+.pal{display:flex;flex-wrap:wrap;gap:8px}.pal button{display:flex;align-items:center;gap:8px;padding:8px 12px;border:0;border-radius:12px;color:#fff;font:inherit;font-size:13px}
+.pal i{width:16px;height:16px;border-radius:50%;display:inline-block;box-shadow:0 0 0 2px rgba(255,255,255,.5)}
+.nt{margin:6px 0}.nt summary{cursor:pointer;font-size:13px;list-style:none}.nt summary b{font-family:"IBM Plex Mono",monospace}.nt pre{white-space:pre-wrap;font-size:11.5px;margin:6px 0 0}
+"""
 MAP_HTML = """<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <div class="card mapcard">
 <div class="viewbar"><label for="ap"><span class="it">Vista</span><span class="en">View</span></label><select id="ap"><option value="" data-it="LIRU · 50 NM" data-en="LIRU · 50 NM">LIRU · 50 NM</option><option value="IT" data-it="Italia intera" data-en="Whole Italy">Italia intera</option>__APOPT__</select></div>
@@ -2127,7 +2188,7 @@ D.a.forEach(function(a){L.circleMarker([a[1],a[2]],{radius:3.5,color:K.ar,weight
 .bindTooltip(a[0],{permanent:true,direction:"bottom",offset:[0,4],className:a[3]?"loc":""})});
 L.marker(C,{interactive:false,icon:L.divIcon({className:"liru",iconSize:[0,0],html:'<div class="ping"></div><div class="lm"></div><div class="ll">LIRU</div>'})}).addTo(map);
 fetch("airspace.json").then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(j){AIRD=j.data||[];var AC={4:"#ff5a8a",13:"#ff5a8a",7:"#4da3ff",26:"#4da3ff",1:"#ff3b30",2:"#ff3b30",3:"#ff3b30"};
-AIRD.forEach(function(a){a.r.forEach(function(r){L.polygon(ll(r),{color:AC[a.t]||"#a9aeb6",weight:1.3,opacity:.85,dashArray:"5 3",fill:false,interactive:false}).addTo(map)})})}).catch(function(){});
+AIRD.forEach(function(a){a.r.forEach(function(r){L.polygon(ll(r),{color:AC[a.t]||"#a9aeb6",weight:1,opacity:.38,dashArray:"4 4",fill:false,interactive:false}).addTo(map)})})}).catch(function(){});
 var SW={},SL={},CWD={},TG=false,TGD=null,TWD={};
 function openSec(k){var id="sp-"+k;document.querySelectorAll(".sp").forEach(function(p){p.hidden=p.id!=id});
 var e=document.getElementById(id);if(e)e.scrollIntoView({behavior:"smooth",block:"start"});Object.keys(SW).forEach(function(x){SW[x].setStyle({weight:x==k?3.5:1.8})})}
@@ -2224,11 +2285,16 @@ var TL0=null,TLV=0;
 function tileH(lb,val,un,lvl,ic,sub,key){var bars="";for(var k=0;k<4;k++)bars+='<i class="'+(lvl!=null&&k<=lvl?"on":"")+'"></i>';
 var cap=sub||(lvl!=null?lw(lvl):"n/d");return '<div class="tile c'+(lvl==null?"n":lvl)+'" data-info="'+key+'" data-ic="'+ic+'"><div class="tt"><span class="ti">'+ic+'</span><span class="tl">'+lb+'</span></div><div class="tv"><b>'+val+'</b> <span class="tu">'+un+'</span></div><div class="lvl">'+bars+'</div><div class="tc">'+cap+'</div></div>'}
 var TLA="";
+var NT=null;
+fetch("notam.json").then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(j){NT=j.data||null;ntShow(TLA)}).catch(function(){});
+function ntShow(v){var c=document.getElementById("notam-card");if(!c)return;var ap=(v&&v!=="IT"&&D.ap[v])?v:"LIRU",L_=NT&&NT[ap];if(!NT){c.hidden=true;return}c.hidden=false;document.getElementById("nt-ap").textContent=ap;
+var fd=function(x){return x?String(x).slice(0,16).replace("T"," ")+"Z":"?"};
+document.getElementById("nt-b").innerHTML=L_&&L_.length?L_.map(function(n){return '<details class="nt"><summary><b>'+esc(n.n)+'</b> '+esc(n.d||n.t.slice(0,80))+' <span class="s">'+fd(n.s)+" → "+(n.p?"PERM":fd(n.e))+'</span></summary><pre>'+esc(n.t)+'</pre></details>'}).join(""):'<div class="s">'+tr2("Nessun NOTAM attivo ricevuto per questo aeroporto.","No active NOTAM received for this airport.")+'</div>'}
 function tlInit(){var s=document.getElementById("tl-t");if(!s||s.dataset.i)return;s.dataset.i=1;var d=new Date();d.setUTCMinutes(0,0,0);var o='<option value="">'+tr2("Adesso","Now")+'</option>';
 for(var i=1;i<=12;i++){var t=new Date(d.getTime()+i*3600000).toISOString().slice(0,13)+":00";o+='<option value="'+t+'">'+t.slice(11,16)+"Z</option>"}s.innerHTML=o;s.onchange=function(){apTiles(TLA)}}
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",tlInit);else tlInit();
 function apTiles(v){var box=document.getElementById("aptiles-b"),hd=document.getElementById("aptl"),st=document.getElementById("aptiles-s"),ms=document.getElementById("aptiles-m");if(!box)return;tlInit();
-if(v===undefined)v=TLA;TLA=v;var ap=(v&&v!=="IT"&&D.ap[v])?v:"LIRU",tsel=document.getElementById("tl-t").value;
+if(v===undefined)v=TLA;TLA=v;var ap=(v&&v!=="IT"&&D.ap[v])?v:"LIRU",tsel=document.getElementById("tl-t").value;ntShow(ap);
 if(!TL0)TL0={b:box.innerHTML,h:hd.innerHTML,s:st.innerHTML,m:ms?ms.innerHTML:""};var my=++TLV;
 if(ap==="LIRU"&&!tsel){box.innerHTML=TL0.b;hd.innerHTML=TL0.h;st.innerHTML=TL0.s;if(ms)ms.innerHTML=TL0.m;return}
 var a=ap==="LIRU"?{lat:C[0],lon:C[1]}:D.ap[ap],v=ap;hd.textContent=ap+(tsel?" · "+tsel.slice(11,16)+"Z":"");st.textContent=tr2("Calcolo dei riquadri…","Computing tiles…");if(ms)ms.innerHTML="";
@@ -3034,6 +3100,7 @@ def missing_note(missing):
 
 
 LANG_JS = ('<script>var LANG="it";try{LANG=localStorage.getItem("lang")||"it"}catch(e){}if(LANG!=="en")LANG="it";'
+           'try{var PL=localStorage.getItem("pal");if(PL)document.documentElement.setAttribute("data-pal",PL)}catch(e){}'
            'document.documentElement.lang=LANG;if(LANG==="en")document.body.classList.add("en");</script>')
 
 
@@ -3159,7 +3226,7 @@ def render(points, metars, now, missing=(), sat=None, grid=None, apdata=None, da
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Cruscotto LIRU</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet"><style>{CSS}</style></head><body>
 {LANG_JS}
-<header class="appbar"><div class="ttl"><span class="sweep"></span><div><h1>Cruscotto LIRU</h1><div class="mut sub">50 NM · {MODEL} · {now:%H:%M}Z · v5.0</div></div></div>
+<header class="appbar"><div class="ttl"><span class="sweep"></span><div><h1>Cruscotto LIRU</h1><div class="mut sub">50 NM · {MODEL} · {now:%H:%M}Z · v5.1</div></div></div>
 <div class="rt">{age_js}<button id="rf" class="rf" aria-label="Aggiorna / Refresh" title="Aggiorna / Refresh">⟳</button><div class="lang"><button data-l="it">IT</button><button data-l="en">EN</button></div></div></header>
 {banner_html(points, now)}
 <main>
@@ -3167,11 +3234,12 @@ def render(points, metars, now, missing=(), sat=None, grid=None, apdata=None, da
 <div class="card" id="aptiles"><h2 id="aptl">LIRU</h2><label class="tsel">{T("Orario", "Time")}<select id="tl-t"></select></label><div class="tiles" id="aptiles-b">{tiles}</div>
 <div class="s tip">{T("Tocca una tessera per capire cosa significa.", "Tap a tile to see what it means.")}</div></div>
 {map_card}
+<div class="card" id="notam-card" hidden><h2>NOTAM · <span id="nt-ap">LIRU</span></h2><div id="nt-b"></div><div class="s">{T("Indicativi, da servizio esterno: fa fede solo il NOTAM ufficiale.", "Indicative, from an external service: only the official NOTAM is authoritative.")}</div></div>
 <div class="mut hint">{T("Tocca un settore sulla mappa per METAR/TAF fittizi e immagine prevista.", "Tap a sector on the map for fictitious METAR/TAF and the forecast image.")}</div>{cards}{foot}</section>
 <section id="t-brief" class="tab">{briefing_html()}{foot}</section>
 
 <section id="t-wx" class="tab"><h2>{T("METAR e TAF", "METAR and TAF")}</h2><div class="s">{chip_key}</div><div class="chips2">{ap_chips}</div>{stations}{foot}</section>
-<section id="t-info" class="tab">{models_card()}{tutorial_html()}<div class="card"><h2>{T("Come leggere", "How to read")}</h2><div class="s">{legend}</div></div>
+<section id="t-info" class="tab">{PAL_HTML}{models_card()}{tutorial_html()}<div class="card"><h2>{T("Come leggere", "How to read")}</h2><div class="s">{legend}</div></div>
 <div class="card"><h2>{T("Stato dei dati", "Data status")}</h2><div class="s">{status}</div></div>
 <div class="card"><h2>{T("Crediti", "Credits")}</h2><div class="s">{credits}</div></div>{foot}</section>
 </main>
@@ -3211,6 +3279,11 @@ def main():
     metars = fetch_metar()
     sat = cached("sat", 9, sat_times, now)
     grid = fetch_grid(now)
+    if os.environ.get("NOTAMIFY_API_KEY"):
+        try:
+            cached("notam", 60, fetch_notams, now, public=True)
+        except Exception as e:  # noqa: BLE001
+            print("NOTAM non disponibili:", e)
     if os.environ.get("OPENAIP_API_KEY"):
         try:
             cached("airspace", 1440, fetch_airspace, now, public=True)
