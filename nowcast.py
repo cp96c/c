@@ -3009,8 +3009,11 @@ CSS += r"""
 #office h3{margin:14px 0 4px;font-size:13px;color:#8f0f18;text-transform:uppercase;letter-spacing:.04em}
 #office ul{margin:4px 0 4px 18px;padding:0}
 .of-p{border-left:6px solid #6fcb8a;padding:6px 10px;margin:6px 0;background:#fff;border-radius:6px;box-shadow:0 0 0 1px #e1e1e1 inset}
+.of-p.c0{background:#eef9f1}.of-p.c1{background:#fff9e0}.of-p.c2{background:#fff0e0}.of-p.c3{background:#fdeaea}.avh{display:inline-block;background:#e8605a;color:#fff;border-radius:5px;padding:0 6px;margin:0 2px;font-weight:700}.rkb{display:inline-block;border-radius:6px;padding:1px 8px;font-weight:700;color:#111}.rkb.c0{background:#6fcb8a}.rkb.c1{background:#efca2e}.rkb.c2{background:#f29a3c}.rkb.c3{background:#e8605a;color:#fff}
+.raq{display:flex;gap:10px;align-items:flex-start;padding:8px 10px;margin:5px 0 0;border-radius:8px;background:#f7f7f7;box-shadow:0 0 0 1px #e1e1e1 inset;cursor:pointer}.raq.on{background:#fff1e0;box-shadow:0 0 0 1.5px #f29a3c inset}.raq input{width:22px;height:22px;flex:none;margin-top:1px}.ram{display:none;margin:3px 0 0 8px;font-size:12.5px;color:#1c5a2e;background:#eaf7ee;border-radius:6px;padding:5px 8px}.rar{display:none;border-radius:10px;padding:11px 13px;font-weight:700;margin-top:8px;color:#111}.rar.l0{background:#6fcb8a}.rar.l1{background:#efca2e}.rar.l2{background:#f29a3c}.rar.l3{background:#e8605a;color:#fff}.rab{border:1px solid #c8102e;background:#fff;color:#8a0f1c;border-radius:14px;padding:5px 11px;font-weight:700}.rab.on{background:#c8102e;color:#fff}
 .ochips{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 4px}.och{border:1px solid #c8102e;background:#fff;color:#8a0f1c;border-radius:16px;padding:7px 13px;font-weight:700;font-size:13px}.och.on{background:#c8102e;color:#fff}
-.swbtns{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}.swb{border:1px solid #c8102e;background:#fff;color:#8a0f1c;border-radius:14px;padding:5px 11px;font-weight:700}.swb.on{background:#c8102e;color:#fff}.swbad{display:none}.swf.bad .swbad{display:block}.swlink{display:inline-block;margin-top:6px;padding:8px 14px;border-radius:10px;background:#c8102e;color:#fff;font-weight:700;text-decoration:none}\n.chart{margin:8px 0}.chart img{width:100%;height:auto;border-radius:8px;box-shadow:0 0 0 1px #e1e1e1}
+.swbtns{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}.swb{border:1px solid #c8102e;background:#fff;color:#8a0f1c;border-radius:14px;padding:5px 11px;font-weight:700}.swb.on{background:#c8102e;color:#fff}.swbad{display:none}.swf.bad .swbad{display:block}.swlink{display:inline-block;margin-top:6px;padding:8px 14px;border-radius:10px;background:#c8102e;color:#fff;font-weight:700;text-decoration:none}
+.chart{margin:8px 0}.chart img{width:100%;height:auto;border-radius:8px;box-shadow:0 0 0 1px #e1e1e1}
 .of-p.c1{border-color:#efca2e}.of-p.c2{border-color:#f29a3c}.of-p.c3{border-color:#e8605a}
 .lang button{padding:5px 7px!important}
 """
@@ -3452,6 +3455,18 @@ else{var nb=document.getElementById("nv-b");if(nb.selectedIndex===0)nb.selectedI
 function initBr(){document.querySelectorAll(".tr").forEach(function(b){b.onclick=function(){openBr(b.dataset.k)}});fillTimes();var bt=document.getElementById("br-t");if(bt)bt.onchange=function(){TSEL=this.value;if(BRK)openBr(BRK)};
 var na=document.getElementById("nv-a"),nb2=document.getElementById("nv-b");if(na&&nb2)na.onchange=nb2.onchange=function(){if(BRK==="nav")navGo()};brBtns()}
 
+var RAK="tg";
+function raUpd(){var root=document.getElementById("ra");if(!root)return;var m=RAK==="tg"?D.br.liru:RAK==="cons"?D.br.area:D.br.all,r=null;try{r=m?vfrRisk(RAK,m):null}catch(e){}
+var wl=r&&r.lvl!=null?r.lvl:null,wp=wl==null?0:wl*2,sum=wp,crit=false;
+var we=document.getElementById("ra-w");if(we){we.className="of-p c"+(wl==null?0:wl);we.innerHTML=wl==null?tr2("Meteo: dati non disponibili","Weather: data not available"):'<b>'+tr2("Meteo previsto (stima del cruscotto)","Forecast weather (dashboard estimate)")+'</b> <span class="rkb c'+wl+'">'+lw(wl)+'</span> · '+wp+tr2(" punti"," points")+(r.why&&r.why.length?'<br><span class="mut">'+r.why.slice(0,3).map(function(x){return tr2(x[1],x[2])}).join("; ")+'</span>':"")}
+root.querySelectorAll(".rab").forEach(function(b){b.classList.toggle("on",b.dataset.k===RAK)});
+root.querySelectorAll(".raq").forEach(function(q){var i=q.querySelector("input"),mm=q.nextElementSibling;q.classList.toggle("on",i.checked);if(mm&&mm.classList.contains("ram"))mm.style.display=i.checked?"block":"none";if(i.checked){sum+=+i.dataset.w;if(i.dataset.c==="1")crit=true}});
+var lv=sum>=12?3:sum>=8?2:sum>=4?1:0;if((crit||wl>=3)&&lv<2)lv=2;
+root.querySelectorAll(".rar").forEach(function(x){x.style.display=+x.dataset.l===lv?"block":"none"});
+var sc=document.getElementById("ra-sc");if(sc)sc.textContent=sum+tr2(" punti totali"," total points")+(crit?tr2(" · c'è almeno un fattore critico"," · at least one critical factor"):"")}
+document.addEventListener("click",function(e){var b=e.target.closest&&e.target.closest(".rab");if(b){RAK=b.dataset.k;raUpd()}});
+document.addEventListener("change",function(e){if(e.target.closest&&e.target.closest("#ra"))raUpd()});
+setTimeout(function(){try{raUpd()}catch(e){}},1200);
 function bhRun(){var el=document.getElementById("bh-b");if(!el||!D.aps)return;var L0=D.aps.LIRU||[41.9519,12.4994],cp=(D.cpt||[]).map(function(q){return [q.lat,q.lon]}),
 a=document.getElementById("nv-a"),b=document.getElementById("nv-b"),A=a&&D.aps[a.value],B=b&&D.aps[b.value],nv=[];
 if(A&&B&&a.value!==b.value)nv=[0,.25,.5,.75,1].map(function(t){return [+(A[0]+(B[0]-A[0])*t).toFixed(3),+(A[1]+(B[1]-A[1])*t).toFixed(3)]});else nv=[[L0[0],L0[1]]].concat((D.bp||[]).filter(function(p){return p.r===50}).map(function(p){return [p.lat,p.lon]}));
@@ -3459,7 +3474,7 @@ var sets={tg:[[L0[0],L0[1]]],cons:cp.length?cp:[[L0[0],L0[1]]],nav:nv},all=[].co
 function req(mod){return fetch("https://api.open-meteo.com/v1/forecast?latitude="+all.map(function(p){return p[0]}).join(",")+"&longitude="+all.map(function(p){return p[1]}).join(",")+"&hourly="+NVARS+"&models="+mod+"&wind_speed_unit=kn&timezone=UTC&forecast_hours=20").then(function(r){if(!r.ok)throw new Error("HTTP "+r.status);return r.json()})}
 req(D.br.best||"icon_eu").catch(function(){return req("icon_eu")}).then(function(d){var hl=(Array.isArray(d)?d:[d]).map(function(x){return x.hourly}),o=0,H={};["tg","cons","nav"].forEach(function(k){H[k]=hl.slice(o,o+sets[k].length);o+=sets[k].length});
 var nk=new Date().toISOString().slice(0,13)+":00",MM={};["tg","cons","nav"].forEach(function(k){MM[k]=worstOf(H[k].map(function(h){return navMetrics(h,nk)}))});
-if(MM.tg)D.br.liru=MM.tg;if(MM.cons)D.br.area=MM.cons;if(MM.nav)D.br.all=MM.nav;try{brBtns()}catch(e){}
+if(MM.tg)D.br.liru=MM.tg;if(MM.cons)D.br.area=MM.cons;if(MM.nav)D.br.all=MM.nav;try{brBtns()}catch(e){}try{raUpd()}catch(e){}
 var t0=new Date();t0.setUTCMinutes(0,0,0);var hrs=[];for(var i=1;i<=12;i++)hrs.push(new Date(t0.getTime()+i*3600000).toISOString().slice(0,16));
 var NM={tg:tr2("Touch and go","Touch and go"),cons:"Consolidation",nav:"Navigation"},IC={tg:"🛫",cons:"🎯",nav:"🧭"},out="",ofr="";
 function loc(iso){return ("0"+new Date(iso+":00Z").getHours()).slice(-2)}
@@ -3470,7 +3485,7 @@ var bt,bc=mn;if(mn>=2)bt=tr2("Nessuna finestra buona nelle prossime 12 ore. Il m
 var w1=R[best.s].t.slice(11,13),w2=("0"+((+R[best.e].t.slice(11,13)+1)%24)).slice(-2);
 bt+='<b>'+w1+'–'+w2+'Z</b> ('+loc(R[best.s].t)+'–'+("0"+((+loc(R[best.e].t)+1)%24)).slice(-2)+tr2(" locali","  local")+') · '+tr2("rischio ","risk ")+lw(mn)+(best.e>best.s?' · '+(best.e-best.s+1)+' h':'');
 var bad=R.filter(function(x){return x.r.lvl>=2}),bd="";if(bad.length&&mn<2){bd='<div class="s">'+tr2("Da evitare: ","Avoid: ")+bad.map(function(x){return x.t.slice(11,13)+"Z"}).join(", ")+(bad[0].r.why[0]?' ('+tr2(bad[0].r.why[0][1],bad[0].r.why[0][2])+')':'')+'</div>'}
-ofr+='<div class="s"><b>'+IC[k]+' '+NM[k]+'</b>: '+bt+(bd?' '+bd.replace(/<[^>]+>/g,""):"")+'</div>';out+='<div class="bhk"><b>'+IC[k]+' '+NM[k]+'</b><div class="bhs">'+R.map(function(x){return '<button class="bhc c'+(x.r.lvl==null?"n":x.r.lvl)+'" data-k="'+k+'" data-t="'+x.t+'">'+x.t.slice(11,13)+'</button>'}).join("")+'</div><div class="s">'+bt+'</div>'+bd+'</div>'});
+var avc=bad.length&&mn<2?'<br>'+tr2("Da evitare: ","Avoid: ")+bad.map(function(x){return '<span class="avh">'+x.t.slice(11,13)+'Z</span>'}).join("")+(bad[0].r.why[0]?' <span class="mut">('+tr2(bad[0].r.why[0][1],bad[0].r.why[0][2])+')</span>':""):"";ofr+='<div class="of-p c'+mn+'"><b>'+IC[k]+' '+NM[k]+'</b> <span class="rkb c'+mn+'">'+lw(mn)+'</span><br>'+bt+avc+'</div>';out+='<div class="bhk"><b>'+IC[k]+' '+NM[k]+'</b><div class="bhs">'+R.map(function(x){return '<button class="bhc c'+(x.r.lvl==null?"n":x.r.lvl)+'" data-k="'+k+'" data-t="'+x.t+'">'+x.t.slice(11,13)+'</button>'}).join("")+'</div><div class="s">'+bt+'</div>'+bd+'</div>'});
 var oe=document.getElementById("of-rec");if(oe)oe.innerHTML=ofr;var oo=document.getElementById("of-orog");if(oo)oo.innerHTML=orogBlock(MM.tg||D.br.liru,[[L0[0],L0[1]]],"LIRU");
 el.innerHTML=out+'<div class="s mut">'+tr2("Basato su "+(D.br.bestName||"modello")+". Per Navigation usa la rotta scelta più sotto (o l’area a 50 NM da LIRU). È una stima: decide sempre l’istruttore.","Based on "+(D.br.bestName||"model")+". Navigation uses the route chosen below (or the 50 NM area around LIRU). Estimate only: the instructor always decides.")+'</div>';
 el.querySelectorAll(".bhc").forEach(function(c){c.onclick=function(){TSEL=c.dataset.t;fillTimes();openBr(c.dataset.k);var f=document.getElementById("brief-txt");if(f&&f.scrollIntoView)setTimeout(function(){f.scrollIntoView({behavior:"smooth",block:"start"})},300)}})
@@ -3764,6 +3779,69 @@ def map_data(points, sat, grid=None, apdata=None, extra=None):
     if extra:
         d.update(extra)
     return d
+
+
+def risk_html():
+    """Risk assessment: domande su pilota, aeromobile, ambiente e pressioni esterne (modello PAVE / IMSAFE) + stima meteo del cruscotto."""
+    Q = [("P", ("Pilota", "Pilot", "Pilote", "Piloto"), [
+            (2, 0, ("Ho dormito meno di 7 ore o mi sento stanco?", "Did I sleep less than 7 hours or do I feel tired?", "Ai-je dormi moins de 7 heures ou suis-je fatigué ?", "¿He dormido menos de 7 horas o me siento cansado?"),
+             ("Riposa o vola con l'istruttore; evita le attività impegnative.", "Rest or fly with the instructor; avoid demanding activities.", "Reposez-vous ou volez avec l'instructeur ; évitez les activités exigeantes.", "Descanse o vuele con el instructor; evite actividades exigentes.")),
+            (3, 1, ("Ho malessere, raffreddore o assumo farmaci?", "Am I unwell, have a cold or take medication?", "Suis-je malade, enrhumé ou sous médicaments ?", "¿Estoy enfermo, resfriado o tomo medicamentos?"),
+             ("Non volare finché non stai bene; chiedi al medico aeronautico.", "Do not fly until you feel well; ask the aviation doctor.", "Ne volez pas tant que vous n'allez pas bien ; consultez le médecin aéronautique.", "No vuele hasta estar bien; consulte al médico aeronáutico.")),
+            (2, 0, ("Sono sotto stress o distratto da altri pensieri?", "Am I stressed or distracted by other matters?", "Suis-je stressé ou distrait par d'autres soucis ?", "¿Estoy estresado o distraído por otros asuntos?"),
+             ("Fai una pausa e un briefing con calma; se non passa, rimanda.", "Take a break and brief calmly; if it does not pass, postpone.", "Faites une pause et un briefing au calme ; sinon, reportez.", "Haga una pausa y un briefing con calma; si no pasa, posponga.")),
+            (1, 0, ("Non ho mangiato o bevuto regolarmente nelle ultime ore?", "Have I not eaten or drunk regularly in the last hours?", "Ai-je mal mangé ou bu ces dernières heures ?", "¿No he comido o bebido con regularidad en las últimas horas?"),
+             ("Mangia e bevi prima del volo; porta acqua a bordo.", "Eat and drink before the flight; bring water on board.", "Mangez et buvez avant le vol ; emportez de l'eau.", "Coma y beba antes del vuelo; lleve agua a bordo.")),
+            (2, 0, ("Ho volato meno di 3 volte negli ultimi 30 giorni?", "Have I flown fewer than 3 times in the last 30 days?", "Ai-je volé moins de 3 fois ces 30 derniers jours ?", "¿He volado menos de 3 veces en los últimos 30 días?"),
+             ("Fai un volo con l'istruttore o limita il programma a manovre semplici.", "Fly with an instructor or limit the plan to simple manoeuvres.", "Volez avec un instructeur ou limitez-vous à des manœuvres simples.", "Vuele con un instructor o limite el plan a maniobras simples."))]),
+         ("A", ("Aeromobile", "Aircraft", "Aéronef", "Aeronave"), [
+            (3, 1, ("L'aeromobile ha avarie, limitazioni o manutenzione in sospeso?", "Does the aircraft have defects, limitations or pending maintenance?", "L'aéronef a-t-il des pannes, limitations ou une maintenance en attente ?", "¿La aeronave tiene averías, limitaciones o mantenimiento pendiente?"),
+             ("Non partire finché non è risolto o approvato dalla manutenzione.", "Do not depart until resolved or approved by maintenance.", "Ne partez pas avant résolution ou accord de la maintenance.", "No salga hasta que se resuelva o lo apruebe mantenimiento.")),
+            (3, 1, ("Il carburante non copre volo, riserva e un margine?", "Does the fuel not cover the flight, reserve and a margin?", "Le carburant ne couvre-t-il pas le vol, la réserve et une marge ?", "¿El combustible no cubre el vuelo, la reserva y un margen?"),
+             ("Rifornisci o accorcia il volo; mai meno della riserva obbligatoria.", "Refuel or shorten the flight; never below the required reserve.", "Faites le plein ou raccourcissez le vol ; jamais sous la réserve.", "Reposte o acorte el vuelo; nunca por debajo de la reserva.")),
+            (2, 0, ("Peso e centraggio non sono stati verificati?", "Have weight and balance not been checked?", "La masse et le centrage n'ont-ils pas été vérifiés ?", "¿No se han verificado peso y centrado?"),
+             ("Calcola peso e centraggio prima di partire.", "Calculate weight and balance before departure.", "Calculez la masse et le centrage avant le départ.", "Calcule peso y centrado antes de salir."))]),
+         ("V", ("Ambiente e pianificazione", "Environment and planning", "Environnement et planification", "Entorno y planificación"), [
+            (2, 0, ("Non ho ancora letto METAR, TAF, SIGMET, AIRMET e NOTAM aggiornati?", "Have I not yet read current METAR, TAF, SIGMET, AIRMET and NOTAM?", "N'ai-je pas encore lu METAR, TAF, SIGMET, AIRMET et NOTAM à jour ?", "¿No he leído aún METAR, TAF, SIGMET, AIRMET y NOTAM actualizados?"),
+             ("Leggili dalle fonti ufficiali: questo cruscotto è solo un supporto.", "Read them from official sources: this dashboard is only a support.", "Lisez-les aux sources officielles : ce tableau n'est qu'un support.", "Léalos en las fuentes oficiales: este panel es solo un apoyo.")),
+            (2, 0, ("Non ho un aeroporto alternato o una via d'uscita se il meteo peggiora?", "Do I lack an alternate airport or an exit if the weather worsens?", "N'ai-je pas d'aérodrome de dégagement ni d'échappatoire si la météo se dégrade ?", "¿No tengo aeródromo alternativo ni salida si empeora el tiempo?"),
+             ("Scegli un alternato prima del decollo e fissa dei limiti meteo oltre cui rientri.", "Choose an alternate before takeoff and set weather limits beyond which you return.", "Choisissez un dégagement avant le décollage et fixez des limites météo de retour.", "Elija un alternativo antes del despegue y fije límites meteorológicos para regresar.")),
+            (2, 0, ("Il volo finisce vicino al tramonto o dopo?", "Does the flight end near or after sunset?", "Le vol se termine-t-il près du coucher du soleil ou après ?", "¿El vuelo termina cerca de la puesta de sol o después?"),
+             ("Anticipa il decollo o accorcia il volo per rientrare con margine di luce.", "Take off earlier or shorten the flight to land with light to spare.", "Décollez plus tôt ou raccourcissez le vol pour rentrer avec de la lumière.", "Despegue antes o acorte el vuelo para aterrizar con luz suficiente."))]),
+         ("E", ("Pressioni esterne", "External pressures", "Pressions extérieures", "Presiones externas"), [
+            (3, 0, ("Ho fretta o una scadenza (esame, passeggero, programma) che mi spinge a volare?", "Am I rushed or under a deadline (exam, passenger, schedule) pushing me to fly?", "Suis-je pressé ou sous une échéance (examen, passager, programme) qui me pousse à voler ?", "¿Tengo prisa o un plazo (examen, pasajero, programa) que me empuja a volar?"),
+             ("Ricorda: un volo rimandato costa meno di un incidente. Decidi senza fretta.", "Remember: a postponed flight costs less than an accident. Decide without haste.", "Un vol reporté coûte moins qu'un accident. Décidez sans hâte.", "Un vuelo aplazado cuesta menos que un accidente. Decida sin prisa.")),
+            (1, 0, ("Non ho condiviso il piano con l'istruttore o l'ufficio operativo?", "Have I not shared the plan with the instructor or operations?", "N'ai-je pas partagé le plan avec l'instructeur ou les opérations ?", "¿No he compartido el plan con el instructor u operaciones?"),
+             ("Condividi piano e limiti: una seconda opinione riduce il rischio.", "Share plan and limits: a second opinion reduces risk.", "Partagez plan et limites : un second avis réduit le risque.", "Comparta plan y límites: una segunda opinión reduce el riesgo.")),
+            (2, 0, ("L'attività, la zona o l'aeromobile sono nuovi per me?", "Is the activity, area or aircraft new to me?", "L'activité, la zone ou l'aéronef sont-ils nouveaux pour moi ?", "¿La actividad, zona o aeronave son nuevas para mí?"),
+             ("Aggiungi margine: limiti più prudenti o volo con l'istruttore.", "Add margin: more conservative limits or fly with the instructor.", "Ajoutez de la marge : limites plus prudentes ou vol avec l'instructeur.", "Añada margen: límites más prudentes o vuelo con el instructor."))])]
+    body = ""
+    for gid, gt, items in Q:
+        body += "<h3>" + T4(*gt) + "</h3>"
+        for w, cr, qt, mt in items:
+            body += (f'<label class="raq"><input type="checkbox" data-w="{w}" data-c="{cr}"><span>' + T4(*qt) + ("  ⚠" if cr else "") + "</span></label>"
+                     '<div class="ram">' + T4(*mt) + "</div>")
+    res = [("Rischio basso: procedi con le normali precauzioni e continua a controllare il meteo.", "Low risk: proceed with normal precautions and keep checking the weather.",
+            "Risque faible : procédez avec les précautions normales et surveillez la météo.", "Riesgo bajo: proceda con las precauciones normales y siga vigilando el tiempo."),
+           ("Rischio moderato: applica le mitigazioni indicate e stabilisci in anticipo quando rientrare.", "Moderate risk: apply the listed mitigations and decide in advance when to return.",
+            "Risque modéré : appliquez les mesures indiquées et décidez à l'avance quand rentrer.", "Riesgo moderado: aplique las mitigaciones indicadas y decida de antemano cuándo regresar."),
+           ("Rischio alto: parlane con l'istruttore o il responsabile; vola solo se riduci i fattori indicati.", "High risk: talk to the instructor or supervisor; fly only if you reduce the listed factors.",
+            "Risque élevé : parlez-en à l'instructeur ou au responsable ; ne volez que si vous réduisez les facteurs.", "Riesgo alto: hable con el instructor o responsable; vuele solo si reduce los factores."),
+           ("Rischio molto alto: non partire. Rimanda o cambia attività.", "Very high risk: do not go. Postpone or change activity.",
+            "Risque très élevé : ne partez pas. Reportez ou changez d'activité.", "Riesgo muy alto: no salga. Posponga o cambie de actividad.")]
+    rr = "".join(f'<div class="rar l{i}" data-l="{i}">' + T4(*t) + "</div>" for i, t in enumerate(res))
+    names = (("tg", "Touch and go"), ("cons", "Consolidation"), ("nav", "Navigation"))
+    btns = "".join(f'<button type="button" class="rab{" on" if k == "tg" else ""}" data-k="{k}">{n}</button>' for k, n in names)
+    intro = T4("Rispondi alle domande: spunta quelle che per te sono vere. Il meteo è già stimato dal cruscotto per l'attività scelta. Le domande con ⚠ sono fattori critici.",
+               "Answer the questions: tick the ones that are true for you. The weather is already estimated by the dashboard for the chosen activity. Questions marked ⚠ are critical factors.",
+               "Répondez aux questions : cochez celles qui sont vraies pour vous. La météo est déjà estimée par le tableau pour l'activité choisie. Les questions ⚠ sont des facteurs critiques.",
+               "Responda las preguntas: marque las que son ciertas para usted. El tiempo ya está estimado por el panel para la actividad elegida. Las preguntas ⚠ son factores críticos.")
+    return ('<div class="card" id="ra"><h2>Risk assessment</h2><div class="s">' + intro + f'</div><div class="swbtns">{btns}</div><div id="ra-w" class="of-p c0">…</div>{body}'
+            f'<div id="ra-sc" class="s mut" style="margin-top:8px"></div>{rr}'
+            '<div class="s mut">' + T4("Strumento di supporto basato sul modello PAVE/IMSAFE: non sostituisce il giudizio del pilota e dell'istruttore né le procedure della scuola.",
+                                        "Support tool based on the PAVE/IMSAFE model: it does not replace the judgement of the pilot and instructor nor the school procedures.",
+                                        "Outil d'aide fondé sur le modèle PAVE/IMSAFE : il ne remplace ni le jugement du pilote et de l'instructeur ni les procédures de l'école.",
+                                        "Herramienta de apoyo basada en el modelo PAVE/IMSAFE: no sustituye el juicio del piloto e instructor ni los procedimientos de la escuela.") + '</div></div>')
 
 
 def briefing_html():
@@ -4532,7 +4610,7 @@ def render(points, metars, now, missing=(), sat=None, grid=None, apdata=None, da
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Cruscotto LIRU</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet"><style>{CSS}</style></head><body data-wx="{wx}">
 {LANG_JS}
-<header class="appbar"><div class="ttl"><span class="sweep"></span><div><h1>Cruscotto LIRU</h1><div class="mut sub">50 NM · {MODEL} · {now:%H:%M}Z · v10.6</div></div></div>
+<header class="appbar"><div class="ttl"><span class="sweep"></span><div><h1>Cruscotto LIRU</h1><div class="mut sub">50 NM · {MODEL} · {now:%H:%M}Z · v10.7</div></div></div>
 <div class="rt">{age_js}<button id="rf" class="rf" aria-label="Aggiorna / Refresh" title="Aggiorna / Refresh">⟳</button><div class="lang"><button data-l="it">IT</button><button data-l="en">EN</button><button data-l="fr">FR</button><button data-l="es">ES</button></div></div></header>
 {banner_html(points, now)}
 <main>
@@ -4543,7 +4621,7 @@ def render(points, metars, now, missing=(), sat=None, grid=None, apdata=None, da
 <div class="card" id="notam-card" hidden><h2>NOTAM · <span id="nt-ap">LIRU</span></h2><div id="nt-b"></div><div class="s">{T("Indicativi, da servizio esterno: fa fede solo il NOTAM ufficiale.", "Indicative, from an external service: only the official NOTAM is authoritative.")}</div></div>
 <div class="mut hint">{T("Tocca un settore sulla mappa per METAR/TAF fittizi e immagine prevista.", "Tap a sector on the map for fictitious METAR/TAF and the forecast image.")}</div>{cards}{foot}</section>
 <section id="t-office" class="tab">{office}{foot}</section>
-<section id="t-brief" class="tab">{briefing_html()}<div class="card">{swll_html(swl, now)}</div>{foot}</section>
+<section id="t-brief" class="tab">{briefing_html()}{risk_html()}<div class="card">{swll_html(swl, now)}</div>{foot}</section>
 
 <section id="t-wx" class="tab"><h2>{T("METAR e TAF", "METAR and TAF")}</h2><div class="s">{chip_key}</div><div class="chips2">{ap_chips}</div>{stations}{foot}</section>
 <section id="t-info" class="tab">{PAL_HTML}{models_card()}{tutorial_html()}<div class="card"><h2>{T("Come leggere", "How to read")}</h2><div class="s">{legend}</div></div>
