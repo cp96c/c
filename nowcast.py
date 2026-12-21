@@ -19,6 +19,7 @@ import json
 import math
 import os
 import re
+import shutil
 import pathlib
 
 import requests
@@ -561,12 +562,136 @@ def swll_conf():
         return {}
 
 
+MM_API = "https://cm.meteoam.it/content/published/api/v1.1/"
+MM_TOK = {"swll": "98b13e8e1bae4b9baf957b0062164421", "swh": "a41b6ce975f141c2859c6202515b13fd", "suolo_prev": "910b4338aa294dd9803c6ae32891c531"}
+MM_UA = {"User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124 Safari/537.36", "Accept": "*/*"}
+
+
+def _mm_items(key, limit):
+    """Elenco degli ultimi elementi di un canale dei contenuti di meteoam.it (dal piu' recente)."""
+    tk = MM_TOK[key]
+    r = requests.get(f"{MM_API}items?fields=all&limit={limit}&orderBy=fields.date:desc&channelToken={tk}", headers=MM_UA, timeout=15)
+    r.raise_for_status()
+    return r.json().get("items", [])
+
+
+def _fv(it, k):
+    v = (it.get("fields") or {}).get(k)
+    return v.get("value") if isinstance(v, dict) else v
+
+
+def _shrink(data, maxw=1000):
+    """Riduce l'immagine (se Pillow c'e') per tenere leggera la pagina; restituisce (byte, estensione)."""
+    try:
+        import io
+        from PIL import Image
+        im = Image.open(io.BytesIO(data))
+        im.seek(0)
+        im = im.convert("RGB")
+        if im.width > maxw:
+            im = im.resize((maxw, round(im.height * maxw / im.width)))
+        b = io.BytesIO()
+        im.save(b, "JPEG", quality=80, optimize=True)
+        return b.getvalue(), "jpg"
+    except Exception as e:  # noqa: BLE001
+        print("Pillow non disponibile o immagine non leggibile:", str(e)[:80])
+        return data, ("gif" if data[:3] == b"GIF" else "png" if data[:4] == b"\x89PNG" else "jpg")
+
+
+def _chart_dir():
+    return _cdir(False) / "charts"
+
+
+def fetch_charts(old=None):
+    """Carte ufficiali (Aeronautica Militare): pressione al suolo prevista (ECMWF), SIGMET e AIRMET in grafico, SWH alto livello (Met Office).
+    Scarica solo se c'e' un elemento nuovo; ogni voce e' indipendente, se una fallisce resta la vecchia."""
+    old = old or {}
+    out = dict(old)
+    d = _chart_dir()
+    d.mkdir(parents=True, exist_ok=True)
+    now = dt.datetime.now(dt.timezone.utc)
+    plan = []
+    try:
+        its = _mm_items("suolo_prev", 40)
+        cand = []
+        for it in its:
+            if "EURATL_PPTT" not in (it.get("name") or ""):
+                continue
+            f = _fv(it, "forecastdate")
+            try:
+                t = dt.datetime.fromisoformat(str(f).replace("Z", "+00:00"))
+            except (TypeError, ValueError):
+                continue
+            cand.append((abs((t - now).total_seconds()), it, t))
+        if cand:
+            _, it, t = min(cand, key=lambda x: x[0])
+            plan.append(("sfc", "suolo_prev", it, t.strftime("%Y-%m-%dT%H:%MZ")))
+    except Exception as e:  # noqa: BLE001
+        print("Carta al suolo:", str(e)[:100])
+    for key, tok, pref in (("sig", "swll", "WSIY32"), ("air", "swll", "WAIY31"), ("swh", "swh", "SWM-AreaEUR")):
+        try:
+            its = _mm_items(tok, 30)
+            it = next((i for i in its if pref in (i.get("name") or "")), None)
+            if it:
+                plan.append((key, tok, it, str(_fv(it, "date") or it.get("createdDate") or "")[:16] + "Z"))
+        except Exception as e:  # noqa: BLE001
+            print("Carta", key, str(e)[:100])
+    for key, tok, it, valid in plan:
+        try:
+            cur = old.get(key) or {}
+            if cur.get("id") == it["id"] and any(d.glob(key + ".*")):
+                continue
+            g = requests.get(f"{MM_API}assets/{it['id']}/native?channelToken={MM_TOK[tok]}", headers=MM_UA, timeout=25)
+            g.raise_for_status()
+            data, ext = _shrink(g.content)
+            for o in d.glob(key + ".*"):
+                o.unlink()
+            (d / f"{key}.{ext}").write_bytes(data)
+            out[key] = {"id": it["id"], "f": f"{key}.{ext}", "t": valid, "n": it.get("name") or ""}
+            print("Carta", key, "aggiornata:", it.get("name"))
+        except Exception as e:  # noqa: BLE001
+            print("Carta", key, "non scaricata:", str(e)[:100])
+    return out
+
+
+def publish_charts(meta):
+    """Copia le carte dalla cache a docs/charts (cartella non salvata nel repository); toglie dalla lista quelle di cui manca il file."""
+    src, dst = _chart_dir(), DOCS / "charts"
+    ok = {}
+    try:
+        dst.mkdir(parents=True, exist_ok=True)
+        for k, v in (meta or {}).items():
+            f = src / v["f"]
+            if not f.exists():
+                continue
+            if src.resolve() != dst.resolve():
+                shutil.copyfile(f, dst / v["f"])
+            ok[k] = v
+    except Exception as e:  # noqa: BLE001
+        print("Pubblicazione carte:", str(e)[:100])
+    return ok
+
+
+def scrape_swll_urls():
+    """Indirizzi delle ultime carte SWLL, letti dalla pagina del sito deskaeronautico.it (interfaccia pubblica wp-json)."""
+    r = requests.get("https://www.deskaeronautico.it/wp-json/wp/v2/pages?search=swll&per_page=20", headers=MM_UA, timeout=15)
+    r.raise_for_status()
+    txt = r.text.replace("\\/", "/")
+    return sorted(set(re.findall(r"https://www\.deskaeronautico\.it/swll/SWLL_\d{6}_[0-9a-f]+\.png", txt)))
+
+
 def fetch_swll():
     """Carte SWLL elencate a mano in swll.json ("urls"): [{'v': validita' (epoch s), 'u': indirizzo}]. Nome file: SWLL_GGOOMM_codice.png (giorno, ora, minuto UTC).
     Il sito non permette la lettura automatica delle sue pagine: gli indirizzi si aggiornano a mano."""
     now = dt.datetime.now(dt.timezone.utc)
     out = {}
-    for u in swll_conf().get("urls", []):
+    urls = []
+    try:
+        urls = scrape_swll_urls()
+        print("SWLL: indirizzi letti dal sito:", len(urls))
+    except Exception as e:  # noqa: BLE001
+        print("SWLL: lettura automatica non riuscita:", str(e)[:100])
+    for u in (urls or swll_conf().get("urls", [])):
         m = SWLL_RE2.search(u)
         if not m:
             continue
@@ -2486,6 +2611,7 @@ CSS += r"""
 #office h3{margin:14px 0 4px;font-size:13px;color:#8f0f18;text-transform:uppercase;letter-spacing:.04em}
 #office ul{margin:4px 0 4px 18px;padding:0}
 .of-p{border-left:6px solid #6fcb8a;padding:6px 10px;margin:6px 0;background:#fff;border-radius:6px;box-shadow:0 0 0 1px #e1e1e1 inset}
+.chart{margin:8px 0}.chart img{width:100%;height:auto;border-radius:8px;box-shadow:0 0 0 1px #e1e1e1}
 .of-p.c1{border-color:#efca2e}.of-p.c2{border-color:#f29a3c}.of-p.c3{border-color:#e8605a}
 .lang button{padding:5px 7px!important}
 """
@@ -3621,7 +3747,62 @@ def _period_sentence(pd, lg):
     return f"{sky}; {ph_s}{wd}{tp}{bs}."
 
 
-def office_html(points, center, h_all, td, now, risks, frz_ft):
+def charts_html(charts):
+    """Carte ufficiali scaricate da meteoam.it: si aprono a pieno schermo toccandole."""
+    if not charts:
+        return ""
+    TT = {"sfc": ("Pressione al suolo prevista (ECMWF, Aeronautica Militare)", "Forecast surface pressure (ECMWF, Italian Air Force)", "Pression au sol prévue (ECMWF, Armée de l'air italienne)", "Presión en superficie prevista (ECMWF, Fuerza Aérea italiana)"),
+          "sig": ("SIGMET sull'Italia (grafico)", "SIGMET over Italy (chart)", "SIGMET sur l'Italie (carte)", "SIGMET sobre Italia (gráfico)"),
+          "air": ("AIRMET sull'Italia (grafico)", "AIRMET over Italy (chart)", "AIRMET sur l'Italie (carte)", "AIRMET sobre Italia (gráfico)"),
+          "swh": ("Tempo significativo alto livello, Europa (Met Office)", "High-level significant weather, Europe (Met Office)", "Temps significatif haut niveau, Europe (Met Office)", "Tiempo significativo alto nivel, Europa (Met Office)")}
+    out = ""
+    for k in ("sfc", "sig", "air", "swh"):
+        v = charts.get(k)
+        if not v:
+            continue
+        out += (f'<div class="chart"><div class="s"><b>' + T4(*TT[k]) + f'</b> <span class="mut">· {html.escape(str(v.get("t", "")))}</span></div>'
+                f'<a href="charts/{v["f"]}?v={v["id"][:8]}" target="_blank" rel="noopener"><img loading="lazy" alt="" src="charts/{v["f"]}?v={v["id"][:8]}"></a></div>')
+    if not out:
+        return ""
+    return ("<h3>" + T4("Carte ufficiali", "Official charts", "Cartes officielles", "Cartas oficiales") + "</h3>" + out
+            + '<div class="s mut">' + T4("Fonte: Aeronautica Militare (meteoam.it) e Met Office. Toccando una carta si apre a tutto schermo. Informazione di supporto, non un briefing ufficiale.",
+                                       "Source: Italian Air Force (meteoam.it) and Met Office. Tap a chart to open it full screen. Support information, not an official briefing.",
+                                       "Source : Armée de l'air italienne (meteoam.it) et Met Office. Touchez une carte pour l'ouvrir en plein écran. Information de support, pas un briefing officiel.",
+                                       "Fuente: Fuerza Aérea italiana (meteoam.it) y Met Office. Toque una carta para abrirla a pantalla completa. Información de apoyo, no un briefing oficial.") + "</div>")
+
+
+def _gafor_hour(h):
+    """Classe GAFOR stimata per un'ora: D facile, O aperta, M difficile, X impraticabile (dalla base delle nubi basse e dal fenomeno)."""
+    base = (h["T"] - h["Td"]) * 400 if h.get("T") is not None and h.get("Td") is not None and (h.get("cl") or 0) >= 50 else None
+    c = 0 if base is None or base >= 2000 else 1 if base >= 1000 else 2 if base >= 500 else 3
+    ph = h.get("ph") or ""
+    if "FG" in ph:
+        c = max(c, 3)
+    elif "TS" in ph or ph.startswith("+") or "SN" in ph:
+        c = max(c, 2)
+    elif ph:
+        c = max(c, 1)
+    return c
+
+
+def gafor_html(h_all):
+    GL = "DOMX"
+    DS = {"D": ("Facile", "Easy", "Facile", "Fácil"), "O": ("Aperta", "Open", "Ouverte", "Abierta"), "M": ("Difficile", "Difficult", "Difficile", "Difícil"),
+          "X": ("Impraticabile", "Impracticable", "Impraticable", "Impracticable")}
+    if not h_all:
+        return ""
+    rows = ""
+    for a, b in ((0, 6), (6, 12), (12, 24)):
+        hh = h_all[a:b]
+        if not hh:
+            continue
+        cl = [_gafor_hour(h) for h in hh]
+        w = GL[max(cl)]
+        rows += f'<div class="of-p c{min(3, max(cl))}"><b>{hh[0]["t"][11:13]}–{hh[-1]["t"][11:13]}Z</b> GAFOR <b>{w}</b> · ' + T4(*DS[w]) + "</div>"
+    return rows
+
+
+def office_html(points, center, h_all, td, now, risks, frz_ft, charts=None):
     """Bollettino testuale della giornata, come lo darebbe un ufficio meteo."""
     LBL = {"it": "Bollettino meteorologico", "en": "Weather bulletin", "fr": "Bulletin météorologique", "es": "Boletín meteorológico"}
     cap = max((p["cape"] for p in points if p["cape"] is not None), default=None)
@@ -3710,6 +3891,12 @@ def office_html(points, center, h_all, td, now, risks, frz_ft):
             + h2("Evoluzione nelle prossime 24 ore", "Evolution over the next 24 hours", "Évolution sur les 24 prochaines heures", "Evolución en las próximas 24 horas") + ev
             + h2("Fenomeni significativi", "Significant phenomena", "Phénomènes significatifs", "Fenómenos significativos") + ph + tr_txt
             + h2("Quota di zero termico, ghiaccio, turbolenza", "Freezing level, icing, turbulence", "Isotherme 0 °C, givrage, turbulence", "Isoterma 0 °C, engelamiento, turbulencia") + f'<div class="s">{alt}</div>'
+            + h2("GAFOR stimato", "Estimated GAFOR", "GAFOR estimé", "GAFOR estimado") + gafor_html(h_all)
+            + '<div class="s mut">' + T4("Stima del cruscotto dal modello (base delle nubi basse e fenomeni) per LIRU: non è il messaggio GAFOR ufficiale, che resta quello dell'Aeronautica Militare.",
+                                       "Dashboard estimate from the model (low cloud base and phenomena) for LIRU: it is not the official GAFOR message, which remains the Air Force one.",
+                                       "Estimation du tableau de bord à partir du modèle (base des nuages bas et phénomènes) pour LIRU : ce n'est pas le message GAFOR officiel, qui reste celui de l'Armée de l'air.",
+                                       "Estimación del panel a partir del modelo (base de nubes bajas y fenómenos) para LIRU: no es el mensaje GAFOR oficial, que sigue siendo el de la Fuerza Aérea.") + '</div>'
+            + charts_html(charts)
             + h2("Orografia", "Terrain", "Relief", "Orografía") + '<div id="of-orog" class="s">…</div>'
             + h2("Consigli per le attività", "Advice for the activities", "Conseils pour les activités", "Consejos para las actividades") + '<div id="of-rec" class="s">…</div>'
             + '<div class="s mut">' + T4("Bollettino automatico generato dai modelli: non è un briefing ufficiale. Per il volo consulta sempre le fonti ufficiali (METAR, TAF, SIGMET) e decidi con l'istruttore o il pilota.",
@@ -3718,7 +3905,7 @@ def office_html(points, center, h_all, td, now, risks, frz_ft):
                                        "Boletín automático generado a partir de modelos: no es un briefing oficial. Antes de volar consulte siempre las fuentes oficiales (METAR, TAF, SIGMET) y decida con el instructor o piloto.") + '</div></div>')
 
 
-def render(points, metars, now, missing=(), sat=None, grid=None, apdata=None, dayh=None, lev=None, adays=None):
+def render(points, metars, now, missing=(), sat=None, grid=None, apdata=None, dayh=None, lev=None, adays=None, charts=None):
     center = points[0]
     by = {(p["sector"], p["ring"]): p for p in points[1:]}
     ranked = sorted((p for p in points[1:] if p["conv"] is not None), key=lambda p: (p["conv"], p["cape"] or 0), reverse=True)
@@ -3804,7 +3991,7 @@ def render(points, metars, now, missing=(), sat=None, grid=None, apdata=None, da
     taf_tom = _taf("LIRU", pz(h_tom), pz(h_tom), now, True) if h_tom else ""
     tom = now + dt.timedelta(days=1)
     _hall = (h_today + h_tom) if (h_today or h_tom) else center["hrs"]
-    office = office_html(points, center, _hall, MM.get("trend"), now, risks, ft)
+    office = office_html(points, center, _hall, MM.get("trend"), now, risks, ft, charts)
     off_taf = ap.get("LIRU", {}).get("taf", "")
     liru_tafs = ([("TAF", off_taf, True)] if off_taf else []) + [(T("TAF oggi", "TAF today"), taf_today, False), (T(f"TAF domani {tom:%d/%m}", f"TAF tomorrow {tom:%d/%m}"), taf_tom, False)]
     liru_note = "" if off_taf else ('<div class="s tip">' + T("LIRU pubblica il TAF solo in alcune fasce orarie e non sempre: se quello ufficiale manca, al momento non ce n'è uno valido.",
@@ -3848,7 +4035,7 @@ def render(points, metars, now, missing=(), sat=None, grid=None, apdata=None, da
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Cruscotto LIRU</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet"><style>{CSS}</style></head><body data-wx="{wx}">
 {LANG_JS}
-<header class="appbar"><div class="ttl"><span class="sweep"></span><div><h1>Cruscotto LIRU</h1><div class="mut sub">50 NM · {MODEL} · {now:%H:%M}Z · v9.6</div></div></div>
+<header class="appbar"><div class="ttl"><span class="sweep"></span><div><h1>Cruscotto LIRU</h1><div class="mut sub">50 NM · {MODEL} · {now:%H:%M}Z · v9.7</div></div></div>
 <div class="rt">{age_js}<button id="rf" class="rf" aria-label="Aggiorna / Refresh" title="Aggiorna / Refresh">⟳</button><div class="lang"><button data-l="it">IT</button><button data-l="en">EN</button><button data-l="fr">FR</button><button data-l="es">ES</button></div></div></header>
 {banner_html(points, now)}
 <main>
@@ -3932,12 +4119,26 @@ def main():
     except Exception as e:  # noqa: BLE001
         print("serie degli aeroporti non disponibili:", e)
         adays = None
+    charts = None
+    try:
+        mp = _chart_dir() / "meta.json"
+        meta, fresh = {}, False
+        if mp.exists():
+            meta = json.loads(mp.read_text())
+            fresh = (now.timestamp() - mp.stat().st_mtime) < 15 * 60
+        if not fresh:
+            meta = fetch_charts(meta)
+            mp.parent.mkdir(parents=True, exist_ok=True)
+            mp.write_text(json.dumps(meta))
+        charts = publish_charts(meta)
+    except Exception as e:  # noqa: BLE001
+        print("carte ufficiali non disponibili:", str(e)[:100])
     ga = grid_analysis(grid, now)
     apply_grid(points, ga)
 
     DOCS.mkdir(exist_ok=True)
     DATA.mkdir(exist_ok=True)
-    (DOCS / "index.html").write_text(i18n_html(render(points, metars, now, missing, sat, ga, apdata, day, lev, adays)), encoding="utf-8")
+    (DOCS / "index.html").write_text(i18n_html(render(points, metars, now, missing, sat, ga, apdata, day, lev, adays, charts)), encoding="utf-8")
 
     keep = ("name", "cape", "cin", "li", "gust", "wind", "precip", "frz", "conv", "windlvl", "ph", "ph_i", "mdeg", "mkt", "eta")
     row = {"ts": now.isoformat(timespec="seconds"), "model": MODEL, "missing": missing,
