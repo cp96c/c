@@ -884,13 +884,13 @@ def fetch_fictitious(now, force=()):
     import matplotlib.pyplot as plt
     lats, lons = [35.5 + i for i in range(12)], [6.0 + j for j in range(14)]
     pts = [(a, o) for a in lats for o in lons]
-    P, CL, PR, CA = {}, {}, {}, {}
+    P, CL, PR, CA, VI, TT_, TD_ = {}, {}, {}, {}, {}, {}, {}
     ti = None
     for k in range(0, len(pts), 45):
         ch = pts[k:k + 45]
         r = requests.get("https://api.open-meteo.com/v1/forecast", timeout=40, params={
             "latitude": ",".join(str(a) for a, _ in ch), "longitude": ",".join(str(o) for _, o in ch),
-            "hourly": "pressure_msl,cloud_cover_low,precipitation,cape", "forecast_days": 2, "timezone": "UTC"})
+            "hourly": "pressure_msl,cloud_cover_low,precipitation,cape,visibility,temperature_2m,dew_point_2m", "forecast_days": 2, "timezone": "UTC"})
         r.raise_for_status()
         js = r.json()
         js = js if isinstance(js, list) else [js]
@@ -901,6 +901,7 @@ def fetch_fictitious(now, force=()):
                 ti = next((i for i, t in enumerate(h["time"]) if t >= ref), 0)
                 tlab = h["time"][ti][:13].replace("T", " ") + "Z"
             P[(a, o)], CL[(a, o)], PR[(a, o)], CA[(a, o)] = (h["pressure_msl"][ti], h["cloud_cover_low"][ti], h["precipitation"][ti], h["cape"][ti])
+            VI[(a, o)], TT_[(a, o)], TD_[(a, o)] = h["visibility"][ti], h["temperature_2m"][ti], h["dew_point_2m"][ti]
     grid = lambda D: np.array([[D[(a, o)] if D[(a, o)] is not None else np.nan for o in lons] for a in lats], dtype=float)
     coast = json.loads((DOCS / "italia.json").read_text())["data"]["coast"]
     X, Y = np.meshgrid(lons, lats)
@@ -948,6 +949,25 @@ def fetch_fictitious(now, force=()):
                     ax.plot(lons[o], lats[a], marker="*", color="#d4001a", ms=11 if C[a, o] < 1500 else 15, mec="white", mew=0.6)
         ax.text(6.2, 35.7, "grigio = nubi basse   azzurro/blu = pioggia debole/moderata/forte   stella rossa = CAPE >= 500 J/kg (temporali possibili)", fontsize=6, color="#222", bbox=dict(fc="white", ec="none", alpha=0.8))
         res["sw_f"] = fig
+    if "gafor_f" in force or not force:
+        fig, ax = base("GAFOR stimato - classi D / O / M / X")
+        COL = ["#2e9e4f", "#f2d23c", "#f29a3c", "#d4001a"]
+        for a_, la_ in enumerate(lats):
+            for o_, lo_ in enumerate(lons):
+                key = (la_, lo_)
+                vi = VI[key]
+                cl_ = (CL[key] or 0)
+                base_ = (TT_[key] - TD_[key]) * 400 if TT_[key] is not None and TD_[key] is not None and cl_ >= 50 else None
+                cv = 0 if vi is None or vi >= 8000 else 1 if vi >= 5000 else 2 if vi >= 1500 else 3
+                cc = 0 if base_ is None or base_ >= 2000 else 1 if base_ >= 1000 else 2 if base_ >= 500 else 3
+                c = max(cv, cc, 1 if (PR[key] or 0) >= 0.3 else 0)
+                ax.add_patch(plt.Rectangle((lo_ - 0.5, la_ - 0.5), 1, 1, color=COL[c], alpha=0.55, lw=0))
+        for ln in coast:
+            ax.plot([p[0] for p in ln], [p[1] for p in ln], color="#222", lw=0.9)
+        for i_, (lab, txt) in enumerate((("D", "facile: vis > 8 km e base > 2000 ft"), ("O", "aperta: vis 5-8 km o base 1000-2000 ft"), ("M", "difficile: vis 1,5-5 km o base 500-1000 ft"), ("X", "impraticabile: vis < 1,5 km o base < 500 ft"))):
+            ax.add_patch(plt.Rectangle((6.2, 37.3 - i_ * 0.5), 0.35, 0.35, color=COL[i_], alpha=0.8))
+            ax.text(6.7, 37.45 - i_ * 0.5, f"{lab} = {txt}", fontsize=6.5, va="center", bbox=dict(fc="white", ec="none", alpha=0.7, pad=0.5))
+        res["gafor_f"] = fig
     out = {}
     d = _chart_dir()
     for k, fig in res.items():
@@ -4061,17 +4081,11 @@ def _period_sentence(pd, lg):
 
 
 def swll_html(swl, now):
-    """Carte SWLL ufficiali nella scheda Ufficio meteo: carta ritagliata sull'Italia, scelta dell'ora, apertura a pieno schermo.
+    """Carte SWLL ufficiali (scheda Ufficio meteo e Briefing): carta intera con legenda, scelta dell'ora, apertura a pieno schermo.
     Le immagini sono caricate direttamente dal browser (il sito le protegge e il cruscotto non puo' scaricarle)."""
     cfg = swll_conf()
     if not swl:
         return ""
-    cl = cfg.get("clip") or [0, 0, 0, 0]
-    bd = cfg.get("bounds") or [35.486, -3.363, 47.696, 19.835]
-    mer = lambda la: math.log(math.tan(math.pi / 4 + math.radians(la) / 2))
-    ar = math.radians(bd[3] - bd[1]) / (mer(bd[2]) - mer(bd[0]))
-    fw, fh = 1 - (cl[1] + cl[3]) / 100, 1 - (cl[0] + cl[2]) / 100
-    pad = fh / (fw * ar) * 100
     fr = sorted(swl, key=lambda z: z["v"])
     cur = min(range(len(fr)), key=lambda i: abs(fr[i]["v"] - now.timestamp()))
     btn, box = "", ""
@@ -4081,8 +4095,8 @@ def swll_html(swl, now):
         t = dt.datetime.fromtimestamp(f["v"], dt.timezone.utc).strftime("%d %H:%MZ")
         btn += f'<button type="button" class="swb{" on" if on else ""}" data-i="{i}">{t}</button>'
         box += (f'<div class="swf" data-i="{i}" style="display:{"block" if on else "none"}"><a href="{u}" target="_blank" rel="noopener">'
-                f'<div style="position:relative;width:100%;padding-top:{pad:.1f}%;overflow:hidden;border-radius:8px;box-shadow:0 0 0 1px #d5dbe2;background:#f2f2f2">'
-                f'<img src="{u}" alt="SWLL" referrerpolicy="no-referrer" loading="lazy" style="position:absolute;top:{-cl[0] / fh:.2f}%;left:{-cl[3] / fw:.2f}%;width:{100 / fw:.1f}%;max-width:none" '
+                f'<div style="min-height:160px;border-radius:8px;box-shadow:0 0 0 1px #d5dbe2;background:#f2f2f2;overflow:hidden">'
+                f'<img src="{u}" alt="SWLL" referrerpolicy="no-referrer" loading="lazy" style="display:block;width:100%;height:auto" '
                 f'onerror="this.closest(\'.swf\').classList.add(\'bad\')"></div></a>'
                 f'<div class="s mut swbad">' + T4("La carta non si carica in questo browser: tocca il pulsante qui sotto per aprirla sul sito.", "The chart does not load in this browser: tap the button below to open it on the website.",
                                                "La carte ne se charge pas dans ce navigateur : touchez le bouton ci-dessous pour l'ouvrir sur le site.", "La carta no se carga en este navegador: toque el botón de abajo para abrirla en el sitio.") + "</div></div>")
@@ -4103,9 +4117,10 @@ def charts_html(charts, swl_ok=False, sigtxt="", swlh=""):
           "obs": ("Osservazioni al suolo sull'Italia (Aeronautica Militare)", "Surface observations over Italy (Italian Air Force)", "Observations au sol sur l'Italie (Armée de l'air italienne)", "Observaciones en superficie sobre Italia (Fuerza Aérea italiana)"),
           "swh": ("Tempo significativo alto livello, Europa (Met Office)", "High-level significant weather, Europe (Met Office)", "Temps significatif haut niveau, Europe (Met Office)", "Tiempo significativo alto nivel, Europa (Met Office)")}
     TT["sfc_f"] = ("FITTIZIA - Pressione al suolo stimata dal modello", "FICTITIOUS - Surface pressure estimated from the model", "FICTIVE - Pression au sol estimée par le modèle", "FICTICIA - Presión en superficie estimada por el modelo")
+    TT["gafor_f"] = ("FITTIZIA - GAFOR stimato dal modello (visibilità, base nubi, pioggia)", "FICTITIOUS - GAFOR estimated from the model (visibility, cloud base, rain)", "FICTIVE - GAFOR estimé par le modèle (visibilité, base des nuages, pluie)", "FICTICIA - GAFOR estimado por el modelo (visibilidad, base de nubes, lluvia)")
     TT["sw_f"] = ("FITTIZIA - Tempo significativo stimato dal modello", "FICTITIOUS - Significant weather estimated from the model", "FICTIVE - Temps significatif estimé par le modèle", "FICTICIA - Tiempo significativo estimado por el modelo")
     out = ""
-    for k in ("sfc", "sfc_f", "obs", "sw_f", "swh"):
+    for k in ("sfc", "sfc_f", "obs", "sw_f", "gafor_f", "swh"):
         v = charts.get(k)
         if not v or (k == "sfc_f" and charts.get("sfc")) or (k == "sw_f" and swl_ok):
             continue
@@ -4397,7 +4412,7 @@ def render(points, metars, now, missing=(), sat=None, grid=None, apdata=None, da
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Cruscotto LIRU</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet"><style>{CSS}</style></head><body data-wx="{wx}">
 {LANG_JS}
-<header class="appbar"><div class="ttl"><span class="sweep"></span><div><h1>Cruscotto LIRU</h1><div class="mut sub">50 NM · {MODEL} · {now:%H:%M}Z · v10.2</div></div></div>
+<header class="appbar"><div class="ttl"><span class="sweep"></span><div><h1>Cruscotto LIRU</h1><div class="mut sub">50 NM · {MODEL} · {now:%H:%M}Z · v10.3</div></div></div>
 <div class="rt">{age_js}<button id="rf" class="rf" aria-label="Aggiorna / Refresh" title="Aggiorna / Refresh">⟳</button><div class="lang"><button data-l="it">IT</button><button data-l="en">EN</button><button data-l="fr">FR</button><button data-l="es">ES</button></div></div></header>
 {banner_html(points, now)}
 <main>
@@ -4408,7 +4423,7 @@ def render(points, metars, now, missing=(), sat=None, grid=None, apdata=None, da
 <div class="card" id="notam-card" hidden><h2>NOTAM · <span id="nt-ap">LIRU</span></h2><div id="nt-b"></div><div class="s">{T("Indicativi, da servizio esterno: fa fede solo il NOTAM ufficiale.", "Indicative, from an external service: only the official NOTAM is authoritative.")}</div></div>
 <div class="mut hint">{T("Tocca un settore sulla mappa per METAR/TAF fittizi e immagine prevista.", "Tap a sector on the map for fictitious METAR/TAF and the forecast image.")}</div>{cards}{foot}</section>
 <section id="t-office" class="tab">{office}{foot}</section>
-<section id="t-brief" class="tab">{briefing_html()}{foot}</section>
+<section id="t-brief" class="tab">{briefing_html()}<div class="card">{swll_html(swl, now)}</div>{foot}</section>
 
 <section id="t-wx" class="tab"><h2>{T("METAR e TAF", "METAR and TAF")}</h2><div class="s">{chip_key}</div><div class="chips2">{ap_chips}</div>{stations}{foot}</section>
 <section id="t-info" class="tab">{PAL_HTML}{models_card()}{tutorial_html()}<div class="card"><h2>{T("Come leggere", "How to read")}</h2><div class="s">{legend}</div></div>
@@ -4492,7 +4507,7 @@ def main():
             meta = fetch_charts(meta)
             for k in ("sfc_f", "sw_f"):
                 meta.pop(k, None) if k in meta and (now.timestamp() - float(meta[k].get("ep", 0))) > 3600 else None
-            miss = [k for k, o in (("sfc_f", "sfc"), ("sw_f", None)) if k not in meta and not (o and o in meta and (_chart_dir() / meta[o]["f"]).exists())]
+            miss = [k for k, o in (("sfc_f", "sfc"), ("sw_f", None), ("gafor_f", None)) if k not in meta and not (o and o in meta and (_chart_dir() / meta[o]["f"]).exists())]
             if miss:
                 try:
                     fm = fetch_fictitious(now, miss)
