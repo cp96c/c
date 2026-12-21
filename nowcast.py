@@ -1485,8 +1485,8 @@ def tutorial_html():
                 "Elija la actividad (Touch and go, Consolidation, Navigation), mire fuera y responda: el panel suma el tiempo previsto y lo que ve, muestra el nivel (bajo, moderado, alto, muy alto) y, debajo, los factores principales con elementos de valoración adecuados a la actividad. Las respuestas se guardan 6 horas y la página no se recarga mientras responde. El botón «Borrar respuestas» las elimina. Es una herramienta de apoyo al instructor: toda decisión le corresponde."))) 
     return ("<div class='card tut'><h2>" + T("Tutorial", "Tutorial") + "</h2>"
             + sec("A cosa serve", "What it is for",
-                  "Cruscotto LIRU riunisce in una pagina radar, nuvole, previsioni del modello e METAR/TAF per l'area di 50 NM attorno a LIRU, per aiutarti a valutare l'evoluzione del tempo prima e durante il volo (a terra o a bassa quota, con il telefono). Non è uno strumento di navigazione.",
-                  "Cruscotto LIRU gathers radar, clouds, model forecasts and METAR/TAF for the 50 NM area around LIRU on one page, to help you judge how the weather evolves before and during the flight (on the ground or at low level, with your phone). It is not a navigation tool.")
+                  "Briefing meteo LIRU riunisce in una pagina radar, nuvole, previsioni del modello e METAR/TAF per l'area di 50 NM attorno a LIRU, per aiutarti a valutare l'evoluzione del tempo prima e durante il volo (a terra o a bassa quota, con il telefono). Non è uno strumento di navigazione.",
+                  "Briefing meteo LIRU gathers radar, clouds, model forecasts and METAR/TAF for the 50 NM area around LIRU on one page, to help you judge how the weather evolves before and during the flight (on the ground or at low level, with your phone). It is not a navigation tool.")
             + sec("La fascia colorata in alto", "The coloured banner at the top",
                   "È il riassunto: verde = nulla di significativo, giallo = pioggia o neve, arancio = rovesci o vento forte, rosso = temporale o vento molto forte. Dice dove e per quando. Toccala per i dettagli.",
                   "It is the summary: green = nothing significant, yellow = rain or snow, orange = showers or strong wind, red = thunderstorm or very strong wind. It tells you where and by when. Tap it for details.")
@@ -3698,7 +3698,10 @@ sd=Math.sin(lm*r)*Math.sin(23.4397*r),cd=Math.cos(Math.asin(sd)),c=(Math.sin(z*r
 return [(Jt-w/360-2440587.5)*864e5,(Jt+w/360-2440587.5)*864e5]}
 function isDay(ms){var d=new Date(ms),s=sunT(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate());return !!s&&ms+3600000>s[0]&&ms<s[1]}
 function dayHours(max){var t0=new Date();t0.setUTCMinutes(0,0,0);var o=[];for(var i=1;i<=34&&o.length<max;i++){var ms=t0.getTime()+i*3600000;if(isDay(ms)){var iso=new Date(ms).toISOString().slice(0,16);if(o.length&&iso.slice(0,10)!==o[0].slice(0,10))break;o.push(iso)}}return o}
-function ephUpd(ap){var a=ap||window.__ephAp||"LIRU";window.__ephAp=a;var el=document.getElementById("eph-b");if(!el)return;var q=(a==="LIRU"||a==="IT"||!D.ap[a])?{lat:C[0],lon:C[1]}:D.ap[a],nm=(a==="IT"||!D.ap[a])?"LIRU":a;var an=document.getElementById("eph-ap");if(an)an.textContent=nm;
+function ephTop(a){var el=document.getElementById("eph-top");if(!el)return;var q=(a==="LIRU"||a==="IT"||!D.ap[a])?{lat:C[0],lon:C[1]}:D.ap[a],nm=(a==="IT"||!D.ap[a])?"LIRU":a,n=new Date(),s=sunT(n.getUTCFullYear(),n.getUTCMonth(),n.getUTCDate(),q.lat,q.lon);if(!s){el.textContent="";return}
+var f=function(ms,tz){return new Intl.DateTimeFormat("it-IT",{hour:"2-digit",minute:"2-digit",timeZone:tz,hour12:false}).format(new Date(ms))};
+el.textContent=nm+" · 🌅 "+f(s[0],"UTC")+"Z ("+f(s[0],"Europe/Rome")+") · 🌇 "+f(s[1],"UTC")+"Z ("+f(s[1],"Europe/Rome")+")"}
+function ephUpd(ap){var a=ap||window.__ephAp||"LIRU";window.__ephAp=a;var el=document.getElementById("eph-b");try{ephTop(a)}catch(e){}if(!el)return;var q=(a==="LIRU"||a==="IT"||!D.ap[a])?{lat:C[0],lon:C[1]}:D.ap[a],nm=(a==="IT"||!D.ap[a])?"LIRU":a;var an=document.getElementById("eph-ap");if(an)an.textContent=nm;
 var E=function(c){var e=document.querySelector("#eph-t .e-"+c),z=e&&(e.querySelector("span."+(window.LANG||"it"))||e);return z?z.textContent:""},f=function(ms,tz){return new Intl.DateTimeFormat("it-IT",{hour:"2-digit",minute:"2-digit",timeZone:tz,hour12:false}).format(new Date(ms))},now=new Date(),h='<div class="eph-g">';
 [["t",0],["m",1],["n",2]].forEach(function(w){var d=new Date(Date.UTC(now.getUTCFullYear(),now.getUTCMonth(),now.getUTCDate()+w[1])),s=sunT(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate(),q.lat,q.lon);if(!s)return;
 if(w[1]===0)h+='<div class="eph-big"><div class="eph-t1"><span class="eph-i">🌅</span><small>'+E("r")+'</small><big>'+f(s[0],"Europe/Rome")+'</big><em>'+f(s[0],"UTC")+'Z</em></div><div class="eph-t1"><span class="eph-i">🌇</span><small>'+E("s")+'</small><big>'+f(s[1],"Europe/Rome")+'</big><em>'+f(s[1],"UTC")+'Z</em></div></div>';
@@ -5129,10 +5132,10 @@ def render(points, metars, now, missing=(), sat=None, grid=None, apdata=None, da
     nav = "".join(f'<button data-t="{k}"{on if k == "map" else ""}><span class="ic">{ic}</span>{T(a, b)}</button>' for k, ic, a, b in tabs)
     return f"""<!doctype html><html lang="it"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Cruscotto LIRU</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet"><style>{CSS}</style></head><body data-wx="{wx}">
+<title>Briefing meteo LIRU</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet"><style>{CSS}</style></head><body data-wx="{wx}">
 {LANG_JS}
 {gate_html()}{tour_html()}
-<header class="appbar"><div class="ttl"><span class="sweep"></span><div><h1>Cruscotto LIRU</h1><div class="mut sub">50 NM · {MODEL} · {now:%H:%M}Z · v10.41</div></div></div>
+<header class="appbar"><div class="ttl"><span class="sweep"></span><div><h1>Briefing meteo LIRU</h1><div class="mut sub">50 NM · {MODEL} · {now:%H:%M}Z · v10.42</div><div class="mut sub" id="eph-top"></div></div></div>
 <div class="rt">{age_js}<button id="rf" class="rf" aria-label="Aggiorna / Refresh" title="Aggiorna / Refresh">⟳</button><div class="lang"><button data-l="it">IT</button><button data-l="en">EN</button><button data-l="fr">FR</button><button data-l="es">ES</button></div></div></header>
 {banner_html(points, now)}
 <main>
