@@ -893,6 +893,8 @@ _GP = {1: [(433, 33), (640, 80), (445, 265), (375, 230), (300, 122)], 2: [(640, 
        7: [(795, 617), (1055, 675), (1075, 800), (1003, 860)], 8: [(615, 625), (795, 617), (1003, 860), (862, 1005)],
        9: [(615, 625), (862, 1005), (845, 1015), (845, 1200), (580, 1225), (535, 1075)], 10: [(470, 510), (615, 600), (535, 1075), (415, 1025), (410, 850), (362, 780)],
        11: [(175, 610), (362, 780), (470, 510), (370, 445), (283, 445), (268, 398), (247, 300), (187, 192), (175, 200)]}
+GAFOR_CIRC = {1: (455, 117), 2: (611, 206), 13: (303, 244), 3: (651, 355), 12: (455, 402), 11: (283, 537), 4: (638, 462), 6: (709, 567), 5: (876, 577),
+              10: (502, 745), 7: (973, 718), 8: (842, 791), 9: (702, 990)}
 GAFOR_AREAS = {n: [_gx(x, y) for x, y in p] for n, p in _GP.items()}
 
 
@@ -998,16 +1000,36 @@ def fetch_fictitious(now, force=()):
                 cs_ = sorted(cls_cell(SER[c][k]) for c in set(cells))
                 row.append(cs_[min(len(cs_) - 1, int(len(cs_) * 0.8))])
             tab[n_] = row
-        fig, ax = base("GAFOR stimato per area - classi D / O / M / X")
+        land = json.loads((DOCS / "italia2.json").read_text())["data"].get("land", [])
+        fig = plt.figure(figsize=(6.6, 7.4), dpi=110)
+        ax = fig.add_axes([0.0, 0.0, 1.0, 0.93])
+        ax.set_facecolor("#5b8aa5")
+        ax.add_patch(plt.Rectangle((4.0, 43.1), 2.05, 5, fc="#27324a", lw=0))
+        ax.add_patch(plt.Rectangle((4.0, 33.0), 7.4, 2.35, fc="#27324a", lw=0))
+        ax.add_patch(plt.Rectangle((18.9, 41.9), 1.0, 6, fc="#27324a", lw=0))
+        ax.add_patch(plt.Rectangle((4.0, 47.2), 16, 1, fc="#27324a", lw=0))
+        for rg in land:
+            ax.add_patch(plt.Polygon([(p[0], p[1]) for p in rg], closed=True, fc="#27324a", ec="#3a4863", lw=0.4))
         for n_, poly in GAFOR_AREAS.items():
-            ax.add_patch(plt.Polygon([(p[1], p[0]) for p in poly], closed=True, fc=COL[tab[n_][0]], ec="#222", lw=1.2, alpha=0.6))
-            cx, cy = sum(p[1] for p in poly) / len(poly), sum(p[0] for p in poly) / len(poly)
-            ax.text(cx, cy, f'{n_}\n{"DOMX"[tab[n_][0]]}', ha="center", va="center", fontsize=10, weight="bold", color="#111")
-        for ln in coast:
-            ax.plot([p[0] for p in ln], [p[1] for p in ln], color="#222", lw=0.7)
-        for i_, (lab, txt) in enumerate((("D", "facile: vis > 8 km e base > 2000 ft"), ("O", "aperta: vis 5-8 km o base 1000-2000 ft"), ("M", "difficile: vis 1,5-5 km o base 500-1000 ft"), ("X", "impraticabile: vis < 1,5 km o base < 500 ft"))):
-            ax.add_patch(plt.Rectangle((6.2, 37.3 - i_ * 0.5), 0.35, 0.35, color=COL[i_], alpha=0.8))
-            ax.text(6.7, 37.45 - i_ * 0.5, f"{lab} = {txt}", fontsize=6.5, va="center", bbox=dict(fc="white", ec="none", alpha=0.7, pad=0.5))
+            ax.add_patch(plt.Polygon([(p[1], p[0]) for p in poly], closed=True, fill=False, ec="white", lw=1.6))
+        for n_, (px_, py_) in GAFOR_CIRC.items():
+            la_, lo_ = _gx(px_, py_)
+            c_ = tab[str(n_)][0] if str(n_) in tab else tab[n_][0]
+            ax.scatter([lo_], [la_], s=1250, c=COL[c_], edgecolors="white", linewidths=2, zorder=5)
+            ax.text(lo_, la_ + 0.08, str(n_), ha="center", va="center", fontsize=13, weight="bold", color="#fff" if c_ == 3 else "#111", zorder=6)
+            ax.text(lo_, la_ - 0.22, "DOMX"[c_], ha="center", va="center", fontsize=9, weight="bold", color="#fff" if c_ == 3 else "#111", zorder=6)
+        ax.plot([12.5], [41.95], marker="*", color="white", mec="#c8102e", ms=9, zorder=7)
+        ax.text(11.6, 41.55, "LIRU", fontsize=7.5, color="white", weight="bold", zorder=7)
+        ax.set_xlim(4.8, 19.6)
+        ax.set_ylim(34.2, 47.5)
+        ax.set_aspect(1 / math.cos(math.radians(41)))
+        ax.set_xticks([])
+        ax.set_yticks([])
+        fig.text(0.5, 0.965, "GAFOR stimato per area (colori D / O / M / X)", ha="center", fontsize=10.5, weight="bold", color="#8a0f1c")
+        fig.text(0.5, 0.935, "CARTA FITTIZIA dal modello - non ufficiale - " + tlab, ha="center", fontsize=8.5, color="#444")
+        for i_, (lab, txt) in enumerate((("D", "facile"), ("O", "aperta"), ("M", "difficile"), ("X", "impraticabile"))):
+            ax.scatter([5.1 + i_ * 3.5], [34.6], s=170, c=COL[i_], edgecolors="white", linewidths=1.2, zorder=6)
+            ax.text(5.4 + i_ * 3.5, 34.6, f"{lab} {txt}", fontsize=7.5, va="center", color="white", zorder=6)
         res["gafor_f"] = fig
         (d_ := _chart_dir()).mkdir(parents=True, exist_ok=True)
         (d_ / "gafor.json").write_text(json.dumps({"t": SER.get("gt"), "a": tab, "ep": now.timestamp()}))
@@ -4192,6 +4214,25 @@ def _gafor_hour(h):
     return c
 
 
+def gafor_msg(g):
+    """Messaggio GAFOR FITTIZIO nello stesso formato di quello ufficiale (FBIY61 LIIB): aree raggruppate per classe, due periodi di 6 ore."""
+    t = g["t"]
+    if len(t) < 4:
+        return ""
+    lines = []
+    for (i0, i1) in ((0, 1), (2, 3)):
+        a, b = t[i0], f"{(int(t[i0]) + 6) % 24:02d}"
+        grp = {}
+        for n, row in g["a"].items():
+            grp.setdefault(max(row[i0], row[i1]), []).append(int(n))
+        lines.append(f"GAFOR LIIB {a}{b}")
+        for c in (3, 2, 1, 0):
+            if c in grp:
+                lines.append("BBBB " + ", ".join(str(x) for x in sorted(grp[c])) + " " + "DOMX"[c])
+        lines[-1] += "="
+    return "\n".join(lines)
+
+
 def gafor_tab_html():
     """Tabella GAFOR stimata per area (1-13) e per ora, dal file scritto da fetch_fictitious."""
     try:
@@ -4200,12 +4241,15 @@ def gafor_tab_html():
         return ""
     CO = ["#2e9e4f", "#f2d23c", "#f29a3c", "#d4001a"]
     th = "".join(f"<th>{t}Z</th>" for t in g["t"])
+    msg = gafor_msg(g)
     rows = ""
     for n in sorted(g["a"], key=int):
         mine = n == "6"
         rows += f'<tr{" style=background:#fde8ea" if mine else ""}><td><b>{n}</b>{" · LIRU" if mine else ""}</td>' + "".join(
             f'<td style="text-align:center"><span style="display:inline-block;min-width:26px;padding:2px 0;border-radius:6px;font-weight:700;background:{CO[c]};color:{"#fff" if c == 3 else "#111"}">{"DOMX"[c]}</span></td>' for c in g["a"][n]) + "</tr>"
-    return ('<table style="width:100%;border-collapse:collapse;margin:6px 0;font-size:13px"><tr><th style="text-align:left">' + T4("Area", "Area", "Zone", "Área") + f'</th>{th}</tr>{rows}</table>'
+    mh = ('<div class="chart"><div class="s"><b>' + T4("Messaggio GAFOR FITTIZIO (stesso formato di quello ufficiale)", "FICTITIOUS GAFOR message (same format as the official one)", "Message GAFOR FICTIF (même format que l'officiel)", "Mensaje GAFOR FICTICIO (mismo formato que el oficial)") + '</b></div>'
+          f'<pre style="white-space:pre-wrap;background:#f5f5f5;border-radius:8px;padding:8px;font-size:12px;margin:4px 0">{html.escape(msg)}</pre></div>') if msg else ""
+    return (mh + '<table style="width:100%;border-collapse:collapse;margin:6px 0;font-size:13px"><tr><th style="text-align:left">' + T4("Area", "Area", "Zone", "Área") + f'</th>{th}</tr>{rows}</table>'
             '<div class="s mut">' + T4("Le aree 1-13 sono disegnate a mano dall'immagine delle aree GAFOR di meteoam.it: i confini sono approssimati. LIRU ricade nell'area 6.",
                                        "Areas 1-13 are drawn by hand from the GAFOR areas image of meteoam.it: boundaries are approximate. LIRU falls in area 6.",
                                        "Les zones 1-13 sont tracées à la main d'après l'image des zones GAFOR de meteoam.it : les limites sont approximatives. LIRU se trouve dans la zone 6.",
@@ -4475,7 +4519,7 @@ def render(points, metars, now, missing=(), sat=None, grid=None, apdata=None, da
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Cruscotto LIRU</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet"><style>{CSS}</style></head><body data-wx="{wx}">
 {LANG_JS}
-<header class="appbar"><div class="ttl"><span class="sweep"></span><div><h1>Cruscotto LIRU</h1><div class="mut sub">50 NM · {MODEL} · {now:%H:%M}Z · v10.4</div></div></div>
+<header class="appbar"><div class="ttl"><span class="sweep"></span><div><h1>Cruscotto LIRU</h1><div class="mut sub">50 NM · {MODEL} · {now:%H:%M}Z · v10.5</div></div></div>
 <div class="rt">{age_js}<button id="rf" class="rf" aria-label="Aggiorna / Refresh" title="Aggiorna / Refresh">⟳</button><div class="lang"><button data-l="it">IT</button><button data-l="en">EN</button><button data-l="fr">FR</button><button data-l="es">ES</button></div></div></header>
 {banner_html(points, now)}
 <main>
