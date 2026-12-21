@@ -3840,6 +3840,50 @@ def risk_html():
          (("Rispetto alla previsione", "Compared with the forecast", "Par rapport à la prévision", "Respecto a la previsión"), [
             (0, 0, ("Corrisponde", "Matches", "Correspond", "Coincide")),
             (2, 0, ("Peggio di quanto previsto", "Worse than forecast", "Pire que prévu", "Peor de lo previsto"))])]
+    O += [(("Altezza della base delle nubi (a vista o dal METAR)", "Cloud base height (by eye or from the METAR)", "Hauteur de la base des nuages (à vue ou METAR)", "Altura de la base de nubes (a ojo o METAR)"), [
+            (0, 0, ("Oltre 3000 ft", "Above 3000 ft", "Plus de 3000 ft", "Más de 3000 ft")),
+            (1, 0, ("2000-3000 ft", "2000-3000 ft", "2000-3000 ft", "2000-3000 ft")),
+            (2, 0, ("1200-2000 ft", "1200-2000 ft", "1200-2000 ft", "1200-2000 ft")),
+            (4, 0, ("800-1200 ft", "800-1200 ft", "800-1200 ft", "800-1200 ft")),
+            (6, 1, ("Sotto 800 ft", "Below 800 ft", "Sous 800 ft", "Por debajo de 800 ft"))]),
+          (("Copertura del cielo", "Sky cover", "Couverture du ciel", "Cobertura del cielo"), [
+            (0, 0, ("Poche nubi o sparse (fino a 4/8)", "Few or scattered cloud (up to 4/8)", "Peu de nuages ou épars (jusqu'à 4/8)", "Pocas nubes o dispersas (hasta 4/8)")),
+            (1, 0, ("Molto nuvoloso (5-7/8)", "Broken (5-7/8)", "Très nuageux (5-7/8)", "Muy nuboso (5-7/8)")),
+            (2, 0, ("Coperto (8/8)", "Overcast (8/8)", "Couvert (8/8)", "Cubierto (8/8)"))]),
+          (("Rilievi della zona (Soratte, Lucretili, Monti Albani, Cimini)", "Nearby terrain (Soratte, Lucretili, Alban Hills, Cimini)", "Relief proche (Soratte, Lucretili, monts Albains, Cimini)", "Relieve cercano (Soratte, Lucretili, Colli Albanos, Cimini)"), [
+            (0, 0, ("Liberi dalle nubi", "Clear of cloud", "Dégagés de nuages", "Libres de nubes")),
+            (2, 0, ("Cime in parte coperte", "Summits partly covered", "Sommets en partie couverts", "Cimas parcialmente cubiertas")),
+            (4, 0, ("Rilievi coperti dalle nubi", "Terrain covered by cloud", "Relief couvert par les nuages", "Relieve cubierto por las nubes"))]),
+          (("Orizzonte e riferimenti a terra", "Horizon and ground references", "Horizon et repères au sol", "Horizonte y referencias en tierra"), [
+            (0, 0, ("Orizzonte netto, riferimenti chiari", "Sharp horizon, clear references", "Horizon net, repères clairs", "Horizonte nítido, referencias claras")),
+            (2, 0, ("Orizzonte sfumato da foschia", "Horizon blurred by haze", "Horizon estompé par la brume", "Horizonte difuso por neblina")),
+            (5, 1, ("Orizzonte non distinguibile", "Horizon not distinguishable", "Horizon indiscernable", "Horizonte no distinguible"))]),
+          (("Temperatura esterna (ghiaccio e carburatore)", "Outside temperature (icing and carburettor)", "Température extérieure (givrage et carburateur)", "Temperatura exterior (hielo y carburador)"), [
+            (0, 0, ("Sopra 20 °C", "Above 20 °C", "Plus de 20 °C", "Más de 20 °C")),
+            (1, 0, ("Tra 10 e 20 °C, aria umida", "Between 10 and 20 °C, humid air", "Entre 10 et 20 °C, air humide", "Entre 10 y 20 °C, aire húmedo")),
+            (2, 0, ("Tra 0 e 10 °C", "Between 0 and 10 °C", "Entre 0 et 10 °C", "Entre 0 y 10 °C")),
+            (4, 0, ("Intorno o sotto 0 °C", "Around or below 0 °C", "Autour de ou sous 0 °C", "Alrededor de o bajo 0 °C"))]),
+          (("Vento rispetto alla pista in uso", "Wind relative to the runway in use", "Vent par rapport à la piste en service", "Viento respecto a la pista en uso"), [
+            (0, 0, ("Quasi in direzione della pista", "Almost aligned with the runway", "Presque dans l'axe de la piste", "Casi alineado con la pista")),
+            (1, 0, ("Traverso lieve", "Light crosswind", "Vent traversier léger", "Viento cruzado ligero")),
+            (2, 0, ("Dalla coda", "Tailwind", "Vent arrière", "Viento de cola")),
+            (4, 0, ("Traverso marcato", "Strong crosswind", "Fort vent traversier", "Viento cruzado fuerte"))]),
+          (("Come cambia il vento nell'ultima ora", "How the wind changed in the last hour", "Évolution du vent depuis une heure", "Cómo ha cambiado el viento en la última hora"), [
+            (0, 0, ("Stabile", "Steady", "Stable", "Estable")),
+            (1, 0, ("In rinforzo lento", "Slowly increasing", "En renforcement lent", "Aumentando lentamente")),
+            (3, 0, ("Girato o in rinforzo deciso", "Veered or increasing sharply", "Tourné ou en net renforcement", "Rolado o aumentando con fuerza"))]),
+          (("Eco radar vicini (scheda Aeroporti)", "Radar echoes nearby (Airports tab)", "Échos radar proches (onglet Aéroports)", "Ecos de radar cercanos (pestaña Aeropuertos)"), [
+            (0, 0, ("Nessun eco entro 50 NM", "No echoes within 50 NM", "Aucun écho dans 50 NM", "Sin ecos en 50 NM")),
+            (2, 0, ("Echi deboli lontani o che si allontanano", "Weak distant echoes or moving away", "Échos faibles lointains ou qui s'éloignent", "Ecos débiles lejanos o alejándose")),
+            (4, 0, ("Echi in avvicinamento verso LIRU", "Echoes approaching LIRU", "Échos qui approchent de LIRU", "Ecos acercándose a LIRU"))]),
+          (("Segnalazioni di altri piloti o dell'ATC", "Reports from other pilots or ATC", "Comptes rendus d'autres pilotes ou de l'ATC", "Informes de otros pilotos o ATC"), [
+            (0, 0, ("Nessuna segnalazione particolare", "Nothing unusual reported", "Rien de particulier signalé", "Nada especial notificado")),
+            (2, 0, ("Qualcuno ha rinunciato o è rientrato per il meteo", "Someone cancelled or returned because of weather", "Quelqu'un a renoncé ou est rentré pour la météo", "Alguien canceló o regresó por el tiempo")),
+            (4, 0, ("Segnalati peggioramenti, turbolenza o ghiaccio", "Deterioration, turbulence or icing reported", "Dégradation, turbulence ou givrage signalés", "Notificados empeoramiento, turbulencia o engelamiento"))]),
+          (("Meteo lungo la rotta e a destinazione o alternato", "Weather along the route and at destination or alternate", "Météo sur la route et à destination ou dégagement", "Tiempo en ruta y en destino o alternativo"), [
+            (0, 0, ("Simile o migliore di dove sono", "Similar or better than here", "Semblable ou meilleur qu'ici", "Similar o mejor que aquí")),
+            (2, 0, ("Non lo so", "I don't know", "Je ne sais pas", "No lo sé")),
+            (4, 0, ("Peggiore, con nubi basse o fenomeni", "Worse, with low cloud or phenomena", "Pire, avec nuages bas ou phénomènes", "Peor, con nubes bajas o fenómenos"))])]
     TP = [("Cumuli in crescita o cumulonembi indicano temporali in sviluppo: tieniti lontano dalle nubi sviluppate (almeno 10 NM dai CB) e preferisci le ore prima del loro sviluppo, di solito la mattina.",
            "Growing cumulus or cumulonimbus mean developing thunderstorms: stay clear of developed clouds (at least 10 NM from CB) and prefer the hours before they build, usually the morning.",
            "Des cumulus en développement ou des cumulonimbus indiquent des orages en formation : restez loin des nuages développés (au moins 10 NM des CB) et préférez les heures avant leur développement, en général le matin.",
@@ -3884,6 +3928,46 @@ def risk_html():
            "The actual weather is worse than forecast: trust what you see, recalibrate the plan and recheck METAR and TAF.",
            "La météo réelle est pire que prévu : fiez-vous à ce que vous voyez, recalibrez le plan et revérifiez METAR et TAF.",
            "El tiempo real es peor de lo previsto: confíe en lo que ve, recalibre el plan y revise de nuevo METAR y TAF.")]
+    TP += [("Base delle nubi bassa: rispetta i minimi VFR e le altezze minime del circuito; con base sotto i limiti dell'attività aspetta che salga o scegli un'attività più semplice.",
+            "Low cloud base: respect VFR minima and circuit minimum heights; with a base below the limits for the activity wait for it to lift or choose a simpler activity.",
+            "Base des nuages basse : respectez les minimums VFR et les hauteurs minimales du circuit ; si la base est sous les limites de l'activité, attendez qu'elle monte ou choisissez une activité plus simple.",
+            "Base de nubes baja: respete los mínimos VFR y alturas mínimas del circuito; si la base está bajo los límites de la actividad, espere a que suba o elija una actividad más simple."),
+           ("Cielo coperto: meno luce e orizzonte meno definito, la base spesso scende con la pioggia. Controlla l'andamento della base nelle ore successive.",
+            "Overcast sky: less light and a less defined horizon, the base often lowers with rain. Check how the base develops in the following hours.",
+            "Ciel couvert : moins de lumière et horizon moins net, la base descend souvent avec la pluie. Vérifiez l'évolution de la base dans les heures suivantes.",
+            "Cielo cubierto: menos luz y horizonte menos definido, la base suele bajar con la lluvia. Compruebe cómo evoluciona la base en las horas siguientes."),
+           ("Rilievi coperti: evita di avvicinarti alle cime, mantieni la quota di sicurezza sopra il terreno e non entrare in zone dove la base tocca i rilievi.",
+            "Covered terrain: avoid approaching summits, keep a safe height above terrain and do not enter areas where the cloud base touches the hills.",
+            "Relief couvert : évitez d'approcher les sommets, gardez une hauteur de sécurité au-dessus du terrain et n'entrez pas là où la base touche le relief.",
+            "Relieve cubierto: evite acercarse a las cimas, mantenga altura de seguridad sobre el terreno y no entre donde la base toque los relieves."),
+           ("Senza orizzonte chiaro il rischio di perdere i riferimenti cresce: resta nel circuito o vicino all'aeroporto, o aspetta che la foschia si dissolva.",
+            "Without a clear horizon the risk of losing references grows: stay in the circuit or near the airport, or wait for the haze to clear.",
+            "Sans horizon net le risque de perdre les repères augmente : restez dans le circuit ou près de l'aérodrome, ou attendez que la brume se dissipe.",
+            "Sin horizonte claro aumenta el riesgo de perder referencias: permanezca en el circuito o cerca del aeródromo, o espere a que se disipe la neblina."),
+           ("Temperatura bassa o aria umida: attenzione a ghiaccio sulla cellula e in carburatore; usa il carburatore caldo come da manuale ed evita nubi e precipitazioni con temperatura vicino a 0 °C.",
+            "Low temperature or humid air: watch for airframe and carburettor ice; use carburettor heat as per the manual and avoid cloud and precipitation near 0 °C.",
+            "Température basse ou air humide : attention au givre sur la cellule et au carburateur ; utilisez le réchauffage carburateur selon le manuel et évitez nuages et précipitations près de 0 °C.",
+            "Temperatura baja o aire húmedo: atención al hielo en la célula y carburador; use calefacción de carburador según el manual y evite nubes y precipitación cerca de 0 °C."),
+           ("Vento non allineato alla pista: confronta la componente al traverso con i limiti dell'aeromobile e con la tua esperienza; valuta un'altra pista o rimanda se sei vicino ai limiti.",
+            "Wind not aligned with the runway: compare the crosswind component with aircraft limits and your experience; consider another runway or postpone if near the limits.",
+            "Vent non aligné avec la piste : comparez la composante traversière aux limites de l'aéronef et à votre expérience ; envisagez une autre piste ou reportez si vous êtes proche des limites.",
+            "Viento no alineado con la pista: compare la componente cruzada con los límites de la aeronave y su experiencia; considere otra pista o posponga si está cerca de los límites."),
+           ("Il vento sta cambiando: ricontrolla la manica a vento ad ogni circuito e preparati a raffiche o a un cambio di pista.",
+            "The wind is changing: recheck the windsock every circuit and be ready for gusts or a runway change.",
+            "Le vent change : revérifiez la manche à air à chaque circuit et soyez prêt à des rafales ou à un changement de piste.",
+            "El viento está cambiando: revise la manga en cada circuito y prepárese para rachas o un cambio de pista."),
+           ("Echi radar in avvicinamento: stima l'ora di arrivo (distanza ÷ velocità), anticipa il rientro e non iniziare attività lunghe se l'arrivo è vicino.",
+            "Radar echoes approaching: estimate the arrival time (distance ÷ speed), bring the return forward and do not start long activities if arrival is near.",
+            "Échos radar qui approchent : estimez l'heure d'arrivée (distance ÷ vitesse), avancez le retour et ne commencez pas d'activité longue si l'arrivée est proche.",
+            "Ecos de radar acercándose: estime la hora de llegada (distancia ÷ velocidad), adelante el regreso y no empiece actividades largas si la llegada es cercana."),
+           ("Altri hanno trovato difficoltà: tienine conto, chiedi dettagli (quota, zona, tipo di fenomeno) e, se possibile, parlane con l'istruttore prima di decidere.",
+            "Others met difficulties: take this into account, ask for details (altitude, area, type of phenomenon) and, if possible, talk to the instructor before deciding.",
+            "D'autres ont rencontré des difficultés : tenez-en compte, demandez des détails (altitude, zone, type de phénomène) et, si possible, parlez-en à l'instructeur avant de décider.",
+            "Otros encontraron dificultades: téngalo en cuenta, pida detalles (altitud, zona, tipo de fenómeno) y, si es posible, hable con el instructor antes de decidir."),
+           ("Meteo peggiore lungo la rotta o a destinazione: verifica METAR e TAF dell'aeroporto di arrivo e dell'alternato, scegli un percorso diverso o fissa un punto oltre il quale rientri.",
+            "Worse weather along the route or at destination: check METAR and TAF for the arrival and alternate airports, choose a different route or set a point beyond which you return.",
+            "Météo pire sur la route ou à destination : vérifiez METAR et TAF de l'arrivée et du dégagement, choisissez une autre route ou fixez un point de retour.",
+            "Peor tiempo en ruta o destino: compruebe METAR y TAF del destino y alternativo, elija otra ruta o fije un punto desde el cual regresar.")]
     tipsh = "".join(f'<div class="ratip" data-q="{i}" style="display:none">' + T4(*t) + "</div>" for i, t in enumerate(TP))
     obody = "<h3>" + T4("Cosa vedi fuori", "What you see outside", "Ce que vous voyez dehors", "Lo que ve fuera") + "</h3>"
     for qi, (qt, opts) in enumerate(O):
@@ -4686,7 +4770,7 @@ def render(points, metars, now, missing=(), sat=None, grid=None, apdata=None, da
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Cruscotto LIRU</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet"><style>{CSS}</style></head><body data-wx="{wx}">
 {LANG_JS}
-<header class="appbar"><div class="ttl"><span class="sweep"></span><div><h1>Cruscotto LIRU</h1><div class="mut sub">50 NM · {MODEL} · {now:%H:%M}Z · v10.12</div></div></div>
+<header class="appbar"><div class="ttl"><span class="sweep"></span><div><h1>Cruscotto LIRU</h1><div class="mut sub">50 NM · {MODEL} · {now:%H:%M}Z · v10.13</div></div></div>
 <div class="rt">{age_js}<button id="rf" class="rf" aria-label="Aggiorna / Refresh" title="Aggiorna / Refresh">⟳</button><div class="lang"><button data-l="it">IT</button><button data-l="en">EN</button><button data-l="fr">FR</button><button data-l="es">ES</button></div></div></header>
 {banner_html(points, now)}
 <main>
