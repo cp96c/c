@@ -3473,18 +3473,19 @@ window.__apTiles=function(v,o){return apTiles(v,o)};window.__tla=function(){retu
 window.__tileOutlook=function(key,tgt){var body=tgt||document.getElementById("sh-b");if(!body)return;var KS={cape:1,wind:1,gust:1,frz:1,clouds:1,ice:1,turb:1,temp:1,carb:1,code:1};if(!KS[key])return;
 var ap=(TLA&&TLA!=="IT"&&D.ap[TLA])?TLA:"LIRU",a=ap==="LIRU"?{lat:C[0],lon:C[1]}:D.ap[ap],box=document.createElement("div");box.className="outl";box.innerHTML='<h4>'+tr2("Prospettiva oraria · ","Hourly outlook · ")+ap+'</h4><div class="s">'+tr2("Calcolo…","Computing…")+'</div>';body.appendChild(box);
 var vr="cape,wind_speed_10m,wind_gusts_10m,temperature_2m,dew_point_2m,freezing_level_height,cloud_cover_low,cloud_cover_mid,cloud_cover_high,precipitation,showers,weather_code,temperature_925hPa,temperature_850hPa,relative_humidity_925hPa,relative_humidity_850hPa,wind_speed_925hPa,wind_speed_850hPa";
-function rq(m){return fetch("https://api.open-meteo.com/v1/forecast?latitude="+a.lat+"&longitude="+a.lon+"&hourly="+vr+"&models="+m+"&wind_speed_unit=kn&timezone=UTC&forecast_hours=14").then(function(r){if(!r.ok)throw new Error("HTTP "+r.status);return r.json()})}
-rq(D.br.best||"icon_eu").catch(function(){return rq("icon_eu")}).then(function(d){var h=d.hourly,R=Math.round,RK=["NIL","LGT","MOD","SEV"],S=[];
-for(var i=0;i<Math.min(12,h.time.length);i++){var g=function(n){return h[n]?h[n][i]:null},cape=g("cape")||0,w=g("wind_speed_10m"),gu=g("wind_gusts_10m"),T=g("temperature_2m"),Td=g("dew_point_2m"),fz=g("freezing_level_height"),ft=fz==null?null:R(fz*3.281/100)*100,
+var PT=(ap==="LIRU"&&D.bp&&D.bp.length)?D.bp:[a];
+function rq(m){return fetch("https://api.open-meteo.com/v1/forecast?latitude="+PT.map(function(p){return p.lat.toFixed(3)}).join(",")+"&longitude="+PT.map(function(p){return p.lon.toFixed(3)}).join(",")+"&hourly="+vr+"&models="+m+"&wind_speed_unit=kn&timezone=UTC&forecast_hours=14").then(function(r){if(!r.ok)throw new Error("HTTP "+r.status);return r.json()})}
+rq(D.br.best||"icon_eu").catch(function(){return rq("icon_eu")}).then(function(d){var arr=Array.isArray(d)?d:[d],h=arr[0].hourly,R=Math.round,RK=["NIL","LGT","MOD","SEV"],S=[];
+for(var i=0;i<Math.min(12,h.time.length);i++){var best=null;arr.forEach(function(dd){var h=dd.hourly;var g=function(n){return h[n]?h[n][i]:null},cape=g("cape")||0,w=g("wind_speed_10m"),gu=g("wind_gusts_10m"),T=g("temperature_2m"),Td=g("dew_point_2m"),fz=g("freezing_level_height"),ft=fz==null?null:R(fz*3.281/100)*100,
 code=phen(g("precipitation"),g("showers"),g("weather_code"),cape,T),m={lo:g("cloud_cover_low")||0,mi:g("cloud_cover_mid")||0,hi:g("cloud_cover_high")||0,cape:cape,code:code},ct=cloudTypes(m),
 cl=Math.max.apply(null,ct.map(function(t){return {CB:3,TCU:2,CU:1,NS:1}[t]||0})),t9=g("temperature_925hPa"),t8=g("temperature_850hPa"),r9=g("relative_humidity_925hPa"),r8=g("relative_humidity_850hPa"),ice=0;
 [[t9,r9],[t8,r8]].forEach(function(q){if(q[0]==null||q[1]==null)return;var l=(q[0]<=0&&q[0]>=-12&&q[1]>=85)?2:(q[0]<=2&&q[0]>=-20&&q[1]>=70)?1:0;if(q[0]<=0&&q[0]>=-12&&q[1]>=95)l=3;if(l>ice)ice=l});
 var wm=Math.max(g("wind_speed_925hPa")||0,g("wind_speed_850hPa")||0),tb=Math.max(wm>=35?3:wm>=25?2:wm>=15?1:0,gu!=null&&gu>=35?3:gu!=null&&gu>=28?2:0),rh=(T==null||Td==null)?null:100-5*Math.max(T-Td,0),cb=0;
 if(T!=null&&rh!=null&&T>=-5&&T<=28){cb=((code||rh>=95)&&T>=0&&T<=25)?3:(rh>=80&&T>=0&&T<=25)?2:rh>=60?1:0}
 var sp=(T==null||Td==null)?null:T-Td,o={cape:[R(cape),lv3(cape,300,1000,2000)],wind:[w==null?null:R(w),lv3(w,15,25,35)],gust:[gu==null?null:R(gu),lv3(gu,20,30,40)],frz:[ft,ft==null?null:ft<=3000?3:ft<=6000?2:ft<=9000?1:0],
-clouds:[ct[0],cl],ice:[RK[ice],ice],turb:[RK[tb],tb],temp:[T==null?"n/d":R(T)+"/"+(Td==null?"n/d":R(Td)),sp==null?null:sp<=2?2:sp<=4?1:0],carb:[RK[cb],cb],code:[code||"NIL",codeLvl(code)]},x=o[key];
+clouds:[ct[0],cl],ice:[RK[ice],ice],turb:[RK[tb],tb],temp:[T==null?"n/d":R(T)+"/"+(Td==null?"n/d":R(Td)),sp==null?null:sp<=2?2:sp<=4?1:0],carb:[RK[cb],cb],code:[code||"NIL",codeLvl(code)]},x=o[key];if(!best||(x[1]||0)>(best[1]||0))best=x});var x=best;
 S.push({t:h.time[i].slice(11,13),v:x[0],l:x[1]==null?0:x[1],n:(typeof x[0]==="number")?x[0]:null})}
-var un={cape:" J/kg",wind:" kt",gust:" kt",frz:" ft"}[key]||"",html='<h4>'+tr2("Prospettiva oraria · ","Hourly outlook · ")+ap+'</h4><div class="ogrid">'+S.map(function(x){return '<div class="oc c'+x.l+'"><i>'+x.t+'Z</i><b>'+(x.v==null?"n/d":x.v)+'</b></div>'}).join("")+'</div>';
+var un={cape:" J/kg",wind:" kt",gust:" kt",frz:" ft"}[key]||"",html='<h4>'+tr2("Prospettiva oraria · ","Hourly outlook · ")+ap+(PT.length>1?tr2(" e settori fino a 50 NM (valore peggiore)"," and sectors up to 50 NM (worst value)"):"")+'</h4><div class="ogrid">'+S.map(function(x){return '<div class="oc c'+x.l+'"><i>'+x.t+'Z</i><b>'+(x.v==null?"n/d":x.v)+'</b></div>'}).join("")+'</div>';
 var mx=Math.max.apply(null,S.map(function(x){return x.l})),f2=-1,l2=-1;S.forEach(function(x,i){if(x.l>=2){if(f2<0)f2=i;l2=i}});var av=function(a2,b2){var q=S.slice(a2,b2);return q.reduce(function(s2,x){return s2+x.l},0)/Math.max(1,q.length)},
 tr=av(S.length-4,S.length)-av(0,4),txt=[];
 if(mx===0)txt.push(tr2("Valori nei limiti per tutte le prossime 12 ore.","Values within limits for the whole next 12 hours."));
@@ -3685,9 +3686,10 @@ h+='<div class="cb-br"><b>'+tr2("Briefing","Briefing")+'</b><p>'+txt.map(esc).jo
 return h+'<div class="s tip">'+tr2("Verde: attività possibile. Giallo: limitata. Rosso: non possibile. Stima del modello da nubi, precipitazioni, raffiche, zero termico e CAPE.","Green: activity possible. Yellow: limited. Red: not possible. Model estimate from cloud, precipitation, gusts, freezing level and CAPE.")+'</div></div>'}
 var NVARS="wind_direction_10m,precipitation,weather_code,cape,temperature_2m,dew_point_2m,wind_speed_10m,wind_gusts_10m,cloud_cover_low,cloud_cover_mid,cloud_cover_high,freezing_level_height,visibility",TSEL="",BRC={},CONSD=null;
 function tgHour(sd){var st=sd.hs[0].time.indexOf(sd.key),m0=st>=0?worstOf(sd.hs.map(function(h){return hourM(h,st)})):null;return {r:vfrRisk("tg",m0||sd.area),hh:st>=0?sd.key.slice(11,16)+"Z":""}}
-function tgHead(sd){var th=tgHour(sd),r0=th.r,rw=vfrRisk("tg",sd.area),hh=th.hh;
+function tgM0(sd){var st=sd.hs[0].time.indexOf(sd.key);return st>=0?worstOf(sd.hs.map(function(h){return hourM(h,st)})):null}
+function tgHead(sd){var th=tgHour(sd),m0=tgM0(sd),r0=th.r,rw=vfrRisk("tg",sd.area),hh=th.hh;
 var pl=tr2("Alle "+hh+": ","At "+hh+": ")+lw(r0.lvl);
-return briefBlock("tg",sd.area,"Touch and go training",{cls:r0.lvl==null?"n":r0.lvl,pill:pl})+'<div class="s">'+tr2("Il badge indica l'ora scelta; i valori qui sotto sono i peggiori delle 3 ore successive (rischio massimo in quel periodo: ","The badge is for the chosen hour; values below are the worst of the following 3 hours (maximum risk in that period: ")+lw(rw.lvl)+").</div>"}
+return briefBlock("tg",m0||sd.area,"Touch and go training",{cls:r0.lvl==null?"n":r0.lvl,pill:pl})+'<div class="s">'+tr2("Valori e badge si riferiscono all'ora scelta. Nelle 3 ore successive il rischio massimo è: ","Values and badge refer to the chosen hour. In the following 3 hours the maximum risk is: ")+lw(rw.lvl)+".</div>"}
 function slotNote(){return TSEL?'<div class="s">'+tr2("Orario scelto: ","Chosen time: ")+'<b>'+TSEL.slice(11,16)+'Z</b>'+tr2(" (previsione per le 3 ore successive).",
 " (forecast for the following 3 hours).")+'</div>':'<div class="s">'+tr2("Orario: prossime 3 ore.","Time: next 3 hours.")+'</div>'}
 function sunT(y,m,d,la,lo){var lat=la==null?41.9515:la,lon=lo==null?12.4986:lo,r=Math.PI/180,z=-.833,n=Math.round(Date.UTC(y,m,d,12)/864e5+2440587.5-2451545+.0008),Js=n-lon/360,M=(357.5291+.98560028*Js)%360,
@@ -5130,7 +5132,7 @@ def render(points, metars, now, missing=(), sat=None, grid=None, apdata=None, da
 <title>Cruscotto LIRU</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet"><style>{CSS}</style></head><body data-wx="{wx}">
 {LANG_JS}
 {gate_html()}{tour_html()}
-<header class="appbar"><div class="ttl"><span class="sweep"></span><div><h1>Cruscotto LIRU</h1><div class="mut sub">50 NM · {MODEL} · {now:%H:%M}Z · v10.40</div></div></div>
+<header class="appbar"><div class="ttl"><span class="sweep"></span><div><h1>Cruscotto LIRU</h1><div class="mut sub">50 NM · {MODEL} · {now:%H:%M}Z · v10.41</div></div></div>
 <div class="rt">{age_js}<button id="rf" class="rf" aria-label="Aggiorna / Refresh" title="Aggiorna / Refresh">⟳</button><div class="lang"><button data-l="it">IT</button><button data-l="en">EN</button><button data-l="fr">FR</button><button data-l="es">ES</button></div></div></header>
 {banner_html(points, now)}
 <main>
