@@ -654,6 +654,88 @@ def fetch_charts(old=None):
     return out
 
 
+def fetch_fictitious(now, force=()):
+    """Carte FITTIZIE disegnate dal cruscotto con i dati dei modelli (Open-Meteo), per quando mancano quelle ufficiali:
+    sfc_f = pressione al suolo (isobare ogni 2 hPa, A/B); sw_f = tempo significativo (nubi basse, precipitazione, CAPE)."""
+    import numpy as np
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    lats, lons = [35.5 + i for i in range(12)], [6.0 + j for j in range(14)]
+    pts = [(a, o) for a in lats for o in lons]
+    P, CL, PR, CA = {}, {}, {}, {}
+    ti = None
+    for k in range(0, len(pts), 45):
+        ch = pts[k:k + 45]
+        r = requests.get("https://api.open-meteo.com/v1/forecast", timeout=40, params={
+            "latitude": ",".join(str(a) for a, _ in ch), "longitude": ",".join(str(o) for _, o in ch),
+            "hourly": "pressure_msl,cloud_cover_low,precipitation,cape", "forecast_days": 2, "timezone": "UTC"})
+        r.raise_for_status()
+        js = r.json()
+        js = js if isinstance(js, list) else [js]
+        for (a, o), j in zip(ch, js):
+            h = j["hourly"]
+            if ti is None:
+                ref = now.strftime("%Y-%m-%dT%H:00")
+                ti = next((i for i, t in enumerate(h["time"]) if t >= ref), 0)
+                tlab = h["time"][ti][:13].replace("T", " ") + "Z"
+            P[(a, o)], CL[(a, o)], PR[(a, o)], CA[(a, o)] = (h["pressure_msl"][ti], h["cloud_cover_low"][ti], h["precipitation"][ti], h["cape"][ti])
+    grid = lambda D: np.array([[D[(a, o)] if D[(a, o)] is not None else np.nan for o in lons] for a in lats], dtype=float)
+    coast = json.loads((DOCS / "italia.json").read_text())["data"]["coast"]
+    X, Y = np.meshgrid(lons, lats)
+
+    def base(title):
+        fig = plt.figure(figsize=(7.2, 6.2), dpi=110)
+        ax = fig.add_axes([0.01, 0.01, 0.98, 0.90])
+        for ln in coast:
+            ax.plot([p[0] for p in ln], [p[1] for p in ln], color="#444", lw=0.8)
+        ax.set_xlim(6, 19)
+        ax.set_ylim(35.5, 46.5)
+        ax.set_aspect(1 / math.cos(math.radians(41)))
+        ax.set_xticks([])
+        ax.set_yticks([])
+        ax.plot([12.59], [41.95], "o", color="#c8102e", ms=5)
+        ax.text(12.7, 42.05, "LIRU", fontsize=8, color="#c8102e", weight="bold")
+        fig.text(0.5, 0.965, title, ha="center", fontsize=10, weight="bold", color="#8a0f1c")
+        fig.text(0.5, 0.925, "CARTA FITTIZIA dal modello - non ufficiale - " + tlab, ha="center", fontsize=8.5, color="#444")
+        return fig, ax
+
+    res = {}
+    if "sfc_f" in force or not force:
+        Z = grid(P)
+        up = lambda A: np.array([np.interp(np.linspace(0, A.shape[1] - 1, A.shape[1] * 4 - 3), range(A.shape[1]), r) for r in A])
+        Z2 = up(up(Z).T).T
+        X2, Y2 = np.meshgrid(np.linspace(6, 19, Z2.shape[1]), np.linspace(35.5, 46.5, Z2.shape[0]))
+        fig, ax = base("Pressione al suolo (hPa) - stima del modello")
+        lv = list(range(int(np.nanmin(Z2) // 2 * 2), int(np.nanmax(Z2)) + 3, 2))
+        cs = ax.contour(X2, Y2, Z2, levels=lv, colors="#1f4e9c", linewidths=1.1)
+        ax.clabel(cs, fmt="%d", fontsize=7)
+        zi = np.nanargmax(Z), np.nanargmin(Z)
+        for idx, lab, col in ((zi[0], "A", "#1f4e9c"), (zi[1], "B", "#c8102e")):
+            a, o = np.unravel_index(idx, Z.shape)
+            ax.text(lons[o], lats[a], f"{lab}\n{Z[a, o]:.0f}", ha="center", va="center", fontsize=11, weight="bold", color=col)
+        res["sfc_f"] = fig
+    if "sw_f" in force or not force:
+        fig, ax = base("Tempo significativo basso livello - stima del modello")
+        ax.pcolormesh(X, Y, grid(CL), cmap="Greys", vmin=0, vmax=140, shading="nearest", alpha=0.55)
+        R = grid(PR)
+        ax.contourf(X, Y, np.nan_to_num(R), levels=[0.1, 1, 4, 100], colors=["#9ad0f5", "#3b8fe0", "#1b4fa8"], alpha=0.75)
+        C = grid(CA)
+        for a in range(len(lats)):
+            for o in range(len(lons)):
+                if C[a, o] >= 500:
+                    ax.plot(lons[o], lats[a], marker="*", color="#d4001a", ms=11 if C[a, o] < 1500 else 15, mec="white", mew=0.6)
+        ax.text(6.2, 35.7, "grigio = nubi basse   azzurro/blu = pioggia debole/moderata/forte   stella rossa = CAPE >= 500 J/kg (temporali possibili)", fontsize=6, color="#222", bbox=dict(fc="white", ec="none", alpha=0.8))
+        res["sw_f"] = fig
+    out = {}
+    d = _chart_dir()
+    for k, fig in res.items():
+        fig.savefig(d / f"{k}.png", dpi=110)
+        plt.close(fig)
+        out[k] = {"id": now.strftime("%d%H%M") + k, "f": f"{k}.png", "t": tlab, "n": "fittizia", "fict": True}
+    return out
+
+
 def publish_charts(meta):
     """Copia le carte dalla cache a docs/charts (cartella non salvata nel repository); toglie dalla lista quelle di cui manca il file."""
     src, dst = _chart_dir(), DOCS / "charts"
@@ -3755,10 +3837,12 @@ def charts_html(charts):
           "sig": ("SIGMET sull'Italia (grafico)", "SIGMET over Italy (chart)", "SIGMET sur l'Italie (carte)", "SIGMET sobre Italia (gráfico)"),
           "air": ("AIRMET sull'Italia (grafico)", "AIRMET over Italy (chart)", "AIRMET sur l'Italie (carte)", "AIRMET sobre Italia (gráfico)"),
           "swh": ("Tempo significativo alto livello, Europa (Met Office)", "High-level significant weather, Europe (Met Office)", "Temps significatif haut niveau, Europe (Met Office)", "Tiempo significativo alto nivel, Europa (Met Office)")}
+    TT["sfc_f"] = ("FITTIZIA - Pressione al suolo stimata dal modello", "FICTITIOUS - Surface pressure estimated from the model", "FICTIVE - Pression au sol estimée par le modèle", "FICTICIA - Presión en superficie estimada por el modelo")
+    TT["sw_f"] = ("FITTIZIA - Tempo significativo stimato dal modello", "FICTITIOUS - Significant weather estimated from the model", "FICTIVE - Temps significatif estimé par le modèle", "FICTICIA - Tiempo significativo estimado por el modelo")
     out = ""
-    for k in ("sfc", "sig", "air", "swh"):
+    for k in ("sfc", "sfc_f", "sig", "sw_f", "air", "swh"):
         v = charts.get(k)
-        if not v:
+        if not v or (k == "sfc_f" and charts.get("sfc")) or (k == "sw_f" and charts.get("sig")):
             continue
         out += (f'<div class="chart"><div class="s"><b>' + T4(*TT[k]) + f'</b> <span class="mut">· {html.escape(str(v.get("t", "")))}</span></div>'
                 f'<a href="charts/{v["f"]}?v={v["id"][:8]}" target="_blank" rel="noopener"><img loading="lazy" alt="" src="charts/{v["f"]}?v={v["id"][:8]}"></a></div>')
@@ -4035,7 +4119,7 @@ def render(points, metars, now, missing=(), sat=None, grid=None, apdata=None, da
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Cruscotto LIRU</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet"><style>{CSS}</style></head><body data-wx="{wx}">
 {LANG_JS}
-<header class="appbar"><div class="ttl"><span class="sweep"></span><div><h1>Cruscotto LIRU</h1><div class="mut sub">50 NM · {MODEL} · {now:%H:%M}Z · v9.7</div></div></div>
+<header class="appbar"><div class="ttl"><span class="sweep"></span><div><h1>Cruscotto LIRU</h1><div class="mut sub">50 NM · {MODEL} · {now:%H:%M}Z · v9.8</div></div></div>
 <div class="rt">{age_js}<button id="rf" class="rf" aria-label="Aggiorna / Refresh" title="Aggiorna / Refresh">⟳</button><div class="lang"><button data-l="it">IT</button><button data-l="en">EN</button><button data-l="fr">FR</button><button data-l="es">ES</button></div></div></header>
 {banner_html(points, now)}
 <main>
@@ -4128,6 +4212,17 @@ def main():
             fresh = (now.timestamp() - mp.stat().st_mtime) < 15 * 60
         if not fresh:
             meta = fetch_charts(meta)
+            for k in ("sfc_f", "sw_f"):
+                meta.pop(k, None) if k in meta and (now.timestamp() - float(meta[k].get("ep", 0))) > 3600 else None
+            miss = [k for k, o in (("sfc_f", "sfc"), ("sw_f", "sig")) if k not in meta and not (o in meta and (_chart_dir() / meta[o]["f"]).exists())]
+            if miss:
+                try:
+                    fm = fetch_fictitious(now, miss)
+                    for v in fm.values():
+                        v["ep"] = now.timestamp()
+                    meta.update(fm)
+                except Exception as e:  # noqa: BLE001
+                    print("carte fittizie non create:", str(e)[:120])
             mp.parent.mkdir(parents=True, exist_ok=True)
             mp.write_text(json.dumps(meta))
         charts = publish_charts(meta)
