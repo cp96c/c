@@ -159,7 +159,7 @@ TR = {
 "Recommended position: ": ("Position conseillée : ", "Posición recomendada: "),
 "Best window: ": ("Meilleure fenêtre : ", "Mejor ventana: "),
 "Best window (risk at most moderate): ": ("Meilleure fenêtre (risque au plus modéré) : ", "Mejor ventana (riesgo como mucho moderado): "),
-"No good window in the next 12 hours. Least bad: ": ("Aucune bonne fenêtre dans les 12 prochaines heures. Le moins mauvais : ", "Ninguna buena ventana en las próximas 12 horas. La menos mala: "),
+"No good window in the daylight hours shown. Least bad: ": ("Aucune bonne fenêtre dans les heures de jour affichées. Le moins mauvais : ", "Ninguna buena ventana en las horas de luz mostradas. La menos mala: "),
 "No window with moderate or lower risk in the next ": ("Aucune fenêtre à risque modéré ou inférieur dans les ", "Ninguna ventana con riesgo moderado o inferior en las próximas "),
 "Avoid: ": ("À éviter : ", "Evitar: "),
 "Deterioration at ": ("Dégradation à ", "Empeoramiento a las "),
@@ -252,6 +252,7 @@ TR = {
 }
 
 TR.update({
+"Daylight hours only, between sunrise and sunset at LIRU (Z). Each box is one hour: tap to open the briefing at that time.": ("Seulement les heures de jour, entre lever et coucher à LIRU (Z). Chaque case est une heure : touchez pour ouvrir le briefing à cette heure.", "Solo horas de luz, entre salida y puesta en LIRU (Z). Cada casilla es una hora: toque para abrir el briefing a esa hora."),
 "1000–2000 · high": ("1000–2000 · élevé", "1000–2000 · alto"),
 "15–25 · moderate": ("15–25 · modéré", "15–25 · moderado"),
 "20–30 · moderate": ("20–30 · modéré", "20–30 · moderado"),

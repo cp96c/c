@@ -1469,10 +1469,10 @@ def tutorial_html():
     sec = lambda ti, te, bi, be: f"<details><summary>{T(ti, te)}</summary><div class='tb'>{T(bi, be)}</div></details>"
     sec4 = lambda ti, bi: f"<details><summary>{T4(*ti)}</summary><div class='tb'>{T4(*bi)}</div></details>"
     new = (sec4(("La scheda Briefing", "The Briefing tab", "L'onglet Briefing", "La pestaña Briefing"),
-                ("Raccoglie in un'unica scheda cinque pagine, scelte con i pulsanti in alto: 📋 Meteo (bollettino, SIGMET/AIRMET, GAFOR, carte), 🛫 Training (le tre attività e il briefing orario), ⚠️ Rischio (risk assessment), 🛬 Pista e Sole (vento sulla pista, effemeridi) e 📄 METAR/TAF. Se esci e rientri, torni alla pagina in cui eri.",
-                 "It gathers five pages in a single tab, chosen with the buttons at the top: 📋 Weather (bulletin, SIGMET/AIRMET, GAFOR, charts), 🛫 Training (the three activities and the hourly briefing), ⚠️ Risk (risk assessment), 🛬 Runway and Sun (runway wind, ephemeris) and 📄 METAR/TAF. If you leave and come back, you return to the page you were on.",
-                 "Elle réunit cinq pages dans un seul onglet, choisies avec les boutons du haut : 📋 Météo (bulletin, SIGMET/AIRMET, GAFOR, cartes), 🛫 Training (les trois activités et le briefing horaire), ⚠️ Risque (évaluation du risque), 🛬 Piste et Soleil (vent sur la piste, éphémérides) et 📄 METAR/TAF. Si vous sortez et revenez, vous retrouvez la page où vous étiez.",
-                 "Reúne cinco páginas en una sola pestaña, elegidas con los botones de arriba: 📋 Tiempo (boletín, SIGMET/AIRMET, GAFOR, cartas), 🛫 Training (las tres actividades y el briefing horario), ⚠️ Riesgo (evaluación del riesgo), 🛬 Pista y Sol (viento en la pista, efemérides) y 📄 METAR/TAF. Si sale y vuelve, regresa a la página donde estaba."))
+                ("Raccoglie in un'unica scheda quattro pagine, scelte con i pulsanti in alto: 📋 Meteo (bollettino, SIGMET/AIRMET, GAFOR, carte), 🛫 Training (le tre attività, il briefing orario, vento sulla pista, alba e tramonto), ⚠️ Rischio (risk assessment) e 📄 METAR/TAF. Se esci e rientri, torni alla pagina in cui eri.",
+                 "It gathers four pages in a single tab, chosen with the buttons at the top: 📋 Weather (bulletin, SIGMET/AIRMET, GAFOR, charts), 🛫 Training (the three activities, the hourly briefing, runway wind, sunrise and sunset), ⚠️ Risk (risk assessment) and 📄 METAR/TAF. If you leave and come back, you return to the page you were on.",
+                 "Elle réunit quatre pages dans un seul onglet, choisies avec les boutons du haut : 📋 Météo (bulletin, SIGMET/AIRMET, GAFOR, cartes), 🛫 Training (les trois activités, le briefing horaire, le vent sur la piste, lever et coucher), ⚠️ Risque (évaluation du risque) et 📄 METAR/TAF. Si vous sortez et revenez, vous retrouvez la page où vous étiez.",
+                 "Reúne cuatro páginas en una sola pestaña, elegidas con los botones de arriba: 📋 Tiempo (boletín, SIGMET/AIRMET, GAFOR, cartas), 🛫 Training (las tres actividades, el briefing horario, el viento en la pista, salida y puesta), ⚠️ Riesgo (evaluación del riesgo) y 📄 METAR/TAF. Si sale y vuelve, regresa a la página donde estaba."))
         + sec4(("Meteo: bollettino e carte", "Weather: bulletin and charts", "Météo : bulletin et cartes", "Tiempo: boletín y cartas"),
                ("Quattro sezioni con i pulsanti: Bollettino (sintesi con indicazioni colorate per rischio e ore critiche), SIGMET/AIRMET (solo quelli della FIR di Roma, con mini-mappa e distanza da LIRU; se non ce ne sono lo dice), GAFOR (mappa e tabella per area; se manca l'ufficiale è FITTIZIO, calcolato dal modello) e Carte (pressione al suolo, tempo significativo, SWLL…; se mancano le ufficiali ne disegna di fittizie, sempre indicate come tali).",
                 "Four sections with buttons: Bulletin (summary with indications coloured by risk and critical hours), SIGMET/AIRMET (only those of the Rome FIR, with a mini-map and distance from LIRU; it says so when there are none), GAFOR (map and table by area; if the official one is missing it is FICTITIOUS, computed from the model) and Charts (surface pressure, significant weather, SWLL…; if the official ones are missing it draws fictitious ones, always labelled as such).",
@@ -1544,8 +1544,8 @@ TOUR = [
   ("La barra in basso ha tre schede: Aeroporti (mappa e dati), Briefing (il resto degli strumenti) e Info (tutorial, colori, crediti).", "The bar at the bottom has three tabs: Airports (map and data), Briefing (the other tools) and Info (tutorial, colours, credits).",
    "La barre du bas a trois onglets : Aéroports (carte et données), Briefing (les autres outils) et Info (tutoriel, couleurs, crédits).", "La barra de abajo tiene tres pestañas: Aeropuertos (mapa y datos), Briefing (el resto de herramientas) e Info (tutorial, colores, créditos).")),
  (".tab.on .subbar", "office",
-  ("In Briefing trovi cinque pagine: Meteo (bollettino, SIGMET/AIRMET, GAFOR, carte), Training (le tre attività e le ore migliori), Rischio, Pista e Sole (vento sulla pista, alba e tramonto) e METAR/TAF.", "Briefing has five pages: Weather (bulletin, SIGMET/AIRMET, GAFOR, charts), Training (the three activities and best hours), Risk, Runway and Sun (wind on the runway, sunrise and sunset) and METAR/TAF.",
-   "Briefing a cinq pages : Météo (bulletin, SIGMET/AIRMET, GAFOR, cartes), Training (les trois activités et les meilleures heures), Risque, Piste et Soleil (vent sur la piste, lever et coucher) et METAR/TAF.", "Briefing tiene cinco páginas: Tiempo (boletín, SIGMET/AIRMET, GAFOR, cartas), Training (las tres actividades y las mejores horas), Riesgo, Pista y Sol (viento en la pista, salida y puesta) y METAR/TAF.")),
+  ("In Briefing trovi quattro pagine: Meteo (bollettino, SIGMET/AIRMET, GAFOR, carte), Training (le tre attività, le ore migliori, vento sulla pista, alba e tramonto), Rischio e METAR/TAF.", "Briefing has four pages: Weather (bulletin, SIGMET/AIRMET, GAFOR, charts), Training (the three activities, best hours, wind on the runway, sunrise and sunset), Risk and METAR/TAF.",
+   "Briefing a quatre pages : Météo (bulletin, SIGMET/AIRMET, GAFOR, cartes), Training (les trois activités, les meilleures heures, vent sur la piste, lever et coucher), Risque et METAR/TAF.", "Briefing tiene cuatro páginas: Tiempo (boletín, SIGMET/AIRMET, GAFOR, cartas), Training (las tres actividades, las mejores horas, viento en la pista, salida y puesta), Riesgo y METAR/TAF.")),
  ("#ra", "risk",
   ("Nel Rischio scegli l'attività, guarda fuori e rispondi alle domande: il quadro si aggiorna. Sono elementi a supporto dell'istruttore, a cui spetta ogni decisione. «Azzera risposte» ricomincia da capo.", "In Risk choose the activity, look outside and answer the questions: the picture updates. They are elements supporting the instructor, who makes every decision. “Reset answers” starts over.",
    "Dans Risque, choisissez l'activité, regardez dehors et répondez : le tableau se met à jour. Ce sont des éléments à l'appui de l'instructeur, à qui revient toute décision. « Réinitialiser » repart de zéro.", "En Riesgo elija la actividad, mire fuera y responda: el cuadro se actualiza. Son elementos de apoyo al instructor, a quien corresponde toda decisión. «Borrar respuestas» empieza de nuevo.")),
@@ -3574,7 +3574,7 @@ L.marker([q[1][0]+r/60,q[1][1]],{interactive:false,icon:L.divIcon({className:"rl
 fitTo(L.latLng(A).toBounds(104*1852).extend(L.latLng(B).toBounds(104*1852)));L.polyline([[A[0],A[1]],[B[0],B[1]]],{color:"#4da3ff",weight:3,dashArray:"8 6",interactive:false}).addTo(NAV);
 var pts=[0,.25,.5,.75,1].map(function(t){return {lat:+(A[0]+(B[0]-A[0])*t).toFixed(3),lon:+(A[1]+(B[1]-A[1])*t).toFixed(3)}}),
 vars=NVARS;
-function req(mod){return fetch("https://api.open-meteo.com/v1/forecast?latitude="+pts.map(function(p){return p.lat}).join(",")+"&longitude="+pts.map(function(p){return p.lon}).join(",")+"&hourly="+vars+"&models="+mod+"&wind_speed_unit=kn&timezone=UTC&forecast_hours=20")
+function req(mod){return fetch("https://api.open-meteo.com/v1/forecast?latitude="+pts.map(function(p){return p.lat}).join(",")+"&longitude="+pts.map(function(p){return p.lon}).join(",")+"&hourly="+vars+"&models="+mod+"&wind_speed_unit=kn&timezone=UTC&forecast_hours=40")
 .then(function(r){if(!r.ok)throw new Error("HTTP "+r.status);return r.json()})}
 var used=D.br.best||"icon_eu";
 BRR=function(){brFill('<div class="s">'+tr2("Calcolo del briefing…","Computing the briefing…")+'</div>')};BRR();
@@ -3638,9 +3638,16 @@ var pl=tr2("Alle "+hh+": ","At "+hh+": ")+lw(r0.lvl);
 return briefBlock("tg",sd.area,"Touch and go training",{cls:r0.lvl==null?"n":r0.lvl,pill:pl})+'<div class="s">'+tr2("Il badge indica l'ora scelta; i valori qui sotto sono i peggiori delle 3 ore successive (rischio massimo in quel periodo: ","The badge is for the chosen hour; values below are the worst of the following 3 hours (maximum risk in that period: ")+lw(rw.lvl)+").</div>"}
 function slotNote(){return TSEL?'<div class="s">'+tr2("Orario scelto: ","Chosen time: ")+'<b>'+TSEL.slice(11,16)+'Z</b>'+tr2(" (previsione per le 3 ore successive).",
 " (forecast for the following 3 hours).")+'</div>':'<div class="s">'+tr2("Orario: prossime 3 ore.","Time: next 3 hours.")+'</div>'}
-function fillTimes(){var sel=document.getElementById("br-t");if(!sel)return;var cur=TSEL,d=new Date();d.setUTCMinutes(0,0,0);var o='<option value="">'+tr2("Adesso (prossime 3 ore)","Now (next 3 hours)")+'</option>';
-for(var i=1;i<=12;i++){var t=new Date(d.getTime()+i*3600000),iso=t.toISOString().slice(0,16),lt=("0"+t.getHours()).slice(-2)+":00";o+='<option value="'+iso+'">'+iso.slice(8,10)+"/"+iso.slice(5,7)+" "+iso.slice(11,16)+"Z ("+lt+tr2(" locale"," local")+")</option>"}
-sel.innerHTML=o;sel.value=cur}
+function sunT(y,m,d){var lat=41.9515,lon=12.4986,r=Math.PI/180,z=-.833,n=Math.round(Date.UTC(y,m,d,12)/864e5+2440587.5-2451545+.0008),Js=n-lon/360,M=(357.5291+.98560028*Js)%360,
+C=1.9148*Math.sin(M*r)+.02*Math.sin(2*M*r)+.0003*Math.sin(3*M*r),lm=(M+C+180+102.9372)%360,Jt=2451545+Js+.0053*Math.sin(M*r)-.0069*Math.sin(2*lm*r),
+sd=Math.sin(lm*r)*Math.sin(23.4397*r),cd=Math.cos(Math.asin(sd)),c=(Math.sin(z*r)-Math.sin(lat*r)*sd)/(Math.cos(lat*r)*cd);if(c<-1||c>1)return null;var w=Math.acos(c)/r;
+return [(Jt-w/360-2440587.5)*864e5,(Jt+w/360-2440587.5)*864e5]}
+function isDay(ms){var d=new Date(ms),s=sunT(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate());return !!s&&ms+3600000>s[0]&&ms<s[1]}
+function dayHours(max){var t0=new Date();t0.setUTCMinutes(0,0,0);var o=[];for(var i=1;i<=34&&o.length<max;i++){var ms=t0.getTime()+i*3600000;if(isDay(ms)){var iso=new Date(ms).toISOString().slice(0,16);if(o.length&&iso.slice(0,10)!==o[0].slice(0,10))break;o.push(iso)}}return o}
+function sunTxt(){var h=dayHours(1),n=h.length?new Date(h[0]+":00Z"):new Date(),s=sunT(n.getUTCFullYear(),n.getUTCMonth(),n.getUTCDate()),f=function(ms){return new Date(ms).toISOString().slice(11,16)+"Z"};return s?f(s[0])+"–"+f(s[1]):""}
+function fillTimes(){var sel=document.getElementById("br-t");if(!sel)return;var cur=TSEL,d=new Date();d.setUTCMinutes(0,0,0);var dayNow=isDay(d.getTime()),o=dayNow?'<option value="">'+tr2("Adesso (prossime 3 ore)","Now (next 3 hours)")+'</option>':'';
+dayHours(14).forEach(function(iso){var t=new Date(iso+":00Z"),lt=("0"+t.getHours()).slice(-2)+":00";o+='<option value="'+iso+'">'+iso.slice(8,10)+"/"+iso.slice(5,7)+" "+iso.slice(11,16)+"Z ("+lt+tr2(" locale"," local")+")</option>"});
+sel.innerHTML=o;if(!dayNow&&!cur&&sel.options.length){cur=sel.options[0].value;TSEL=cur}sel.value=cur;var nn=document.getElementById("br-night");if(nn)nn.innerHTML=dayNow?"":tr2("Ora è notte a LIRU: sono mostrati solo gli orari di luce (alba–tramonto "+sunTxt()+").","It is night at LIRU: only daylight hours are shown (sunrise–sunset "+sunTxt()+").")}
 function blockTh(T,Td,lo,wg,code,frz,cape){var c=[],r=Math.round,base=(T==null||Td==null)?null:Math.max(0,(T-Td)*400);lo=lo||0;
 if(code){var hv=code.indexOf("TS")>=0||code.charAt(0)==="+";c.push([hv?2:1,[code,code],[code+" previsto nel settore",code+" forecast in the sector"]])}
 if(lo>=50&&base!=null){if(TG&&base>=1200){}else if(base<(TG?1200:2000))c.push([2,["base "+r(base)+" ft","base "+r(base)+" ft"],["nubi basse ("+r(lo)+"%) con base stimata ~"+r(base)+" ft, sotto i "+(TG?1200:2000)+" ft","low cloud ("+r(lo)+"%) with estimated base ~"+r(base)+" ft, below "+(TG?1200:2000)+" ft"]]);
@@ -3653,7 +3660,7 @@ function slotData(cb,o){o=o||{pts:D.bp,rings:[25,50],area:function(p){return p.r
 if(BRC[KEY]){CONSD=BRC[KEY].cons;cb(BRC[KEY]);return}
 brFill('<div class="s">'+tr2("Carico la previsione per l'orario scelto…","Loading the forecast for the chosen time…")+'</div>');
 var pts=o.pts,key=TSEL||nowK;
-function rq(mod){return fetch("https://api.open-meteo.com/v1/forecast?latitude="+pts.map(function(p){return p.lat.toFixed(3)}).join(",")+"&longitude="+pts.map(function(p){return p.lon.toFixed(3)}).join(",")+"&hourly="+NVARS+"&models="+mod+"&wind_speed_unit=kn&timezone=UTC&forecast_hours=20")
+function rq(mod){return fetch("https://api.open-meteo.com/v1/forecast?latitude="+pts.map(function(p){return p.lat.toFixed(3)}).join(",")+"&longitude="+pts.map(function(p){return p.lon.toFixed(3)}).join(",")+"&hourly="+NVARS+"&models="+mod+"&wind_speed_unit=kn&timezone=UTC&forecast_hours=40")
 .then(function(r){if(!r.ok)throw new Error("HTTP "+r.status);return r.json()})}
 rq(D.br.best||"icon_eu").catch(function(){return rq("icon_eu")}).then(function(d){var arr=Array.isArray(d)?d:[d],ms=arr.map(function(x){return navMetrics(x.hourly,key)});
 var area=worstOf(ms.filter(function(m,i){return o.area(pts[i])})),all=worstOf(ms),res={liru:ms[0],area:area,all:all,cons:null,pm:{},hs:arr.map(function(x){return x.hourly}),key:key};pts.forEach(function(p,i){if(p.s&&p.r===99)res.pm[p.s]=ms[i]});
@@ -3735,7 +3742,7 @@ var RAN=null,RANL="",RANB=false;
 function raNavGo(){var a=document.getElementById("ra-a"),b=document.getElementById("ra-b");if(!a||!b||!D.aps)return;var A=D.aps[a.value],B=D.aps[b.value];try{sessionStorage.setItem("ranv",a.value+"|"+b.value)}catch(e){}
 if(!A||!B||a.value===b.value){RAN=null;RANL="";raUpd();return}
 var pts=[0,.25,.5,.75,1].map(function(t){return {lat:+(A[0]+(B[0]-A[0])*t).toFixed(3),lon:+(A[1]+(B[1]-A[1])*t).toFixed(3)}}),used=D.br.best||"icon_eu";RANB=true;
-function req(mod){return fetch("https://api.open-meteo.com/v1/forecast?latitude="+pts.map(function(p){return p.lat}).join(",")+"&longitude="+pts.map(function(p){return p.lon}).join(",")+"&hourly="+NVARS+"&models="+mod+"&wind_speed_unit=kn&timezone=UTC&forecast_hours=20").then(function(r){if(!r.ok)throw new Error("HTTP "+r.status);return r.json()})}
+function req(mod){return fetch("https://api.open-meteo.com/v1/forecast?latitude="+pts.map(function(p){return p.lat}).join(",")+"&longitude="+pts.map(function(p){return p.lon}).join(",")+"&hourly="+NVARS+"&models="+mod+"&wind_speed_unit=kn&timezone=UTC&forecast_hours=40").then(function(r){if(!r.ok)throw new Error("HTTP "+r.status);return r.json()})}
 req(used).catch(function(){return req("icon_eu")}).then(function(d){var hl=(Array.isArray(d)?d:[d]).map(function(x){return x.hourly}),ms=hl.map(function(x){return navMetrics(x)});RAN=worstOf(ms);RANL=a.value+" → "+b.value;RANB=false;raUpd()}).catch(function(){RAN=null;RANL="";RANB=false;raUpd()})}
 function raUpd(){var root=document.getElementById("ra");if(!root)return;var rn=document.getElementById("ra-nav");if(rn){rn.hidden=RAK!=="nav";if(RAK==="nav"&&!RAN&&!RANB&&!window.__raNavTried){window.__raNavTried=1;var q=document.getElementById("ra-b");try{var sv=(sessionStorage.getItem("ranv")||"").split("|");if(sv.length===2){document.getElementById("ra-a").value=sv[0];q.value=sv[1]}}catch(e){}if(q.selectedIndex===0&&document.getElementById("ra-a").value==="LIRU")q.selectedIndex=1;setTimeout(raNavGo,0)}}
 var m=RAK==="tg"?D.br.liru:RAK==="cons"?D.br.area:(RAN||D.br.all),r=null;try{r=m?vfrRisk(RAK,m):null}catch(e){}
@@ -3758,17 +3765,17 @@ function bhRun(){var el=document.getElementById("bh-b");if(!el||!D.aps)return;va
 a=document.getElementById("nv-a"),b=document.getElementById("nv-b"),A=a&&D.aps[a.value],B=b&&D.aps[b.value],nv=[];
 if(A&&B&&a.value!==b.value)nv=[0,.25,.5,.75,1].map(function(t){return [+(A[0]+(B[0]-A[0])*t).toFixed(3),+(A[1]+(B[1]-A[1])*t).toFixed(3)]});else nv=[[L0[0],L0[1]]].concat((D.bp||[]).filter(function(p){return p.r===50}).map(function(p){return [p.lat,p.lon]}));
 var tgp=[[L0[0],L0[1]]];Object.keys(D.sb||{}).forEach(function(kk){[2.5,5].forEach(function(r){var pp=destp(L0[0],L0[1],D.sb[kk],r);tgp.push([pp[0],pp[1]])})});var sets={tg:tgp,cons:cp.length?cp:[[L0[0],L0[1]]],nav:nv},all=[].concat(sets.tg,sets.cons,sets.nav);
-function req(mod){return fetch("https://api.open-meteo.com/v1/forecast?latitude="+all.map(function(p){return p[0]}).join(",")+"&longitude="+all.map(function(p){return p[1]}).join(",")+"&hourly="+NVARS+"&models="+mod+"&wind_speed_unit=kn&timezone=UTC&forecast_hours=20").then(function(r){if(!r.ok)throw new Error("HTTP "+r.status);return r.json()})}
+function req(mod){return fetch("https://api.open-meteo.com/v1/forecast?latitude="+all.map(function(p){return p[0]}).join(",")+"&longitude="+all.map(function(p){return p[1]}).join(",")+"&hourly="+NVARS+"&models="+mod+"&wind_speed_unit=kn&timezone=UTC&forecast_hours=40").then(function(r){if(!r.ok)throw new Error("HTTP "+r.status);return r.json()})}
 req(D.br.best||"icon_eu").catch(function(){return req("icon_eu")}).then(function(d){var hl=(Array.isArray(d)?d:[d]).map(function(x){return x.hourly}),o=0,H={};["tg","cons","nav"].forEach(function(k){H[k]=hl.slice(o,o+sets[k].length);o+=sets[k].length});
 var nk=new Date().toISOString().slice(0,13)+":00",MM={};["tg","cons","nav"].forEach(function(k){MM[k]=worstOf(H[k].map(function(h){return navMetrics(h,nk)}))});
 if(MM.tg)D.br.liru=MM.tg;if(MM.cons)D.br.area=MM.cons;try{var cb=null;H.cons.forEach(function(h){var m=navMetrics(h,nk),r=vfrRisk("cons",m);if(!cb||(r.lvl||0)<cb.l)cb={l:r.lvl||0,m:m}});if(cb)D.br.cbest=cb.m}catch(e){}if(MM.nav)D.br.all=MM.nav;try{brBtns()}catch(e){}try{raUpd()}catch(e){}
-var t0=new Date();t0.setUTCMinutes(0,0,0);var hrs=[];for(var i=1;i<=12;i++)hrs.push(new Date(t0.getTime()+i*3600000).toISOString().slice(0,16));
+var t0=new Date();t0.setUTCMinutes(0,0,0);var hrs=dayHours(14);if(!hrs.length){var be=document.getElementById("bh-b");if(be)be.innerHTML='<div class="s">'+tr2("Nessuna ora di luce nelle prossime 34 ore.","No daylight hours in the next 34 hours.")+"</div>";return}
 var NM={tg:tr2("Touch and go","Touch and go"),cons:"Consolidation",nav:"Navigation"},IC={tg:"🛫",cons:"🎯",nav:"🧭"},out="",ofr="";
 function loc(iso){return ("0"+new Date(iso+":00Z").getHours()).slice(-2)}
 ["tg","cons","nav"].forEach(function(k){var R=hrs.map(function(t){var ms=H[k].map(function(h){var j=h.time.indexOf(t);if(j<0)return null;var h1={time:[t]};NVARS.split(",").forEach(function(v){h1[v]=[h[v]?h[v][j]:null]});return navMetrics(h1,t)}).filter(Boolean),w=worstOf(ms);return {t:t,r:w?vfrRisk(k,w):{lvl:null,why:[]}}}),
 ok=R.filter(function(x){return x.r.lvl!=null});if(!ok.length){out+='<div class="s">'+NM[k]+': n/d</div>';return}
 var mn=Math.min.apply(null,ok.map(function(x){return x.r.lvl})),best=null,cur=null;R.forEach(function(x,i){if(x.r.lvl===mn){if(!cur)cur={s:i,e:i};else cur.e=i;if(!best||cur.e-cur.s>best.e-best.s)best={s:cur.s,e:cur.e}}else cur=null});
-var bt,bc=mn;if(mn>=2)bt=tr2("Nessuna finestra buona nelle prossime 12 ore. Il meno peggio: ","No good window in the next 12 hours. Least bad: ");else bt=tr2("Finestra migliore: ","Best window: ");
+var bt,bc=mn;if(mn>=2)bt=tr2("Nessuna finestra buona nelle ore di luce mostrate. Il meno peggio: ","No good window in the daylight hours shown. Least bad: ");else bt=tr2("Finestra migliore: ","Best window: ");
 var w1=R[best.s].t.slice(11,13),w2=("0"+((+R[best.e].t.slice(11,13)+1)%24)).slice(-2);
 bt+='<b>'+w1+'–'+w2+'Z</b> ('+loc(R[best.s].t)+'–'+("0"+((+loc(R[best.e].t)+1)%24)).slice(-2)+tr2(" locali","  local")+') · '+tr2("rischio ","risk ")+lw(mn)+(best.e>best.s?' · '+(best.e-best.s+1)+' h':'');
 var bad=R.filter(function(x){return x.r.lvl>=2}),bd="";if(bad.length&&mn<2){bd='<div class="s">'+tr2("Ore critiche: ","Critical hours: ")+bad.map(function(x){return x.t.slice(11,13)+"Z"}).join(", ")+(bad[0].r.why[0]?' ('+tr2(bad[0].r.why[0][1],bad[0].r.why[0][2])+')':'')+'</div>'}
@@ -4220,11 +4227,11 @@ def briefing_html():
     intro = T("Scegli attività e orario: il colore indica il rischio stimato (verde basso, giallo moderato, arancio alto, rosso molto alto). Stima automatica: la decisione finale resta dell'istruttore.",
               "Choose activity and time: the colour shows the estimated risk (green low, yellow moderate, orange high, red very high). Automatic estimate: the final decision rests with the instructor.")
     bh = (f'<div class="card" id="bh"><h2>{T("Ore migliori per attività", "Best hours by activity")}</h2><div class="s">'
-          + T("Prossime 12 ore (orari Z). Ogni casella è un’ora: tocca per aprire il briefing a quell’orario.",
-              "Next 12 hours (Z). Each box is one hour: tap to open the briefing at that time.")
+          + T("Solo ore di luce, tra alba e tramonto di LIRU (orari Z). Ogni casella è un’ora: tocca per aprire il briefing a quell’orario.",
+              "Daylight hours only, between sunrise and sunset at LIRU (Z). Each box is one hour: tap to open the briefing at that time.")
           + '</div><div id="bh-b" class="s">…</div></div>')
     return (bh + f'<div class="card" data-info="brief"><h2>Training activities</h2><div class="s">{intro}</div><div class="stp"><i>1</i>{T("Scegli l’attività", "Choose the activity")}</div><div class="trs">{btns}</div>'
-            f'<div class="stp"><i>2</i>{T("Scegli quando", "Choose when")}</div><label class="tsel">{T("Orario previsto del training", "Planned training time")}<select id="br-t"></select></label>'
+            f'<div class="stp"><i>2</i>{T("Scegli quando", "Choose when")}</div><label class="tsel">{T("Orario previsto del training", "Planned training time")}<select id="br-t"></select></label><div class="s" id="br-night"></div>'
             f'<div id="nav-sel" class="navsel" hidden><div class="stp" style="width:100%;margin:6px 0 0"><i>3</i>{T("Scegli la rotta", "Choose the route")}</div><label>{T("Partenza", "Departure")}<select id="nv-a">{opts}</select></label>'
             f'<label>{T("Destinazione", "Destination")}<select id="nv-b">{opts}</select></label></div></div>'
             '<div id="brief-txt" class="card" hidden></div><div id="brief-host"></div>')
@@ -4464,7 +4471,7 @@ var tabs=document.querySelectorAll(".tab"),tb=document.querySelectorAll(".tabbar
 var ab=document.querySelector(".appbar");if(ab)document.documentElement.style.setProperty("--abh",ab.offsetHeight+"px");(function(){var g=document.getElementById("gate");if(!g)return;var ok=false;try{ok=sessionStorage.getItem("acc")==="1"}catch(e){}
 if(ok)return;g.classList.add("on");document.body.style.overflow="hidden";var ck=document.getElementById("gate-ck"),bt=document.getElementById("gate-ok");
 ck.onchange=function(){bt.disabled=!ck.checked};bt.onclick=function(){if(!ck.checked)return;try{sessionStorage.setItem("acc","1")}catch(e){}g.classList.remove("on");document.body.style.overflow="";if(window.__tourGo)setTimeout(window.__tourGo,250)}})();
-var BG=["office","brief","risk","rw","wx"];
+var BG=["office","brief","risk","wx"];
 (function(){var R=document.getElementById("tour");if(!R)return;var st=[].slice.call(document.querySelectorAll("#tour-src .tour-s")),i=0,hl=document.getElementById("tour-hl"),c=document.getElementById("tour-c"),nx=document.getElementById("tour-next");
 function pos(){var s=st[i];if(!s)return;var el=document.querySelector(s.dataset.sel);if(!el)return;var r=el.getBoundingClientRect(),vh=innerHeight,p=6;
 hl.style.left=(r.left-p)+"px";hl.style.top=(r.top-p)+"px";hl.style.width=(r.width+2*p)+"px";hl.style.height=Math.min(r.height,vh)+2*p+"px";
@@ -5041,7 +5048,7 @@ def render(points, metars, now, missing=(), sat=None, grid=None, apdata=None, da
     panel_js = PANEL_JS.replace("__INFO__", json.dumps(info_dict(), ensure_ascii=False))
     tabs = [("map", "🗺️", "Aeroporti", "Airports"), ("office", "🧭", "Briefing", "Briefing"), ("info", "ℹ️", "Info", "Info")]
     on = ' class="on"'
-    SUBS = [("office", "📋", "Meteo", "Weather"), ("brief", "🛫", "Training", "Training"), ("risk", "⚠️", "Rischio", "Risk"), ("rw", "🛬", "Pista e Sole", "Runway and Sun"), ("wx", "📄", "METAR/TAF", "METAR/TAF")]
+    SUBS = [("office", "📋", "Meteo", "Weather"), ("brief", "🛫", "Training", "Training"), ("risk", "⚠️", "Rischio", "Risk"), ("wx", "📄", "METAR/TAF", "METAR/TAF")]
     def subbar(cur):
         return '<div class="subbar">' + "".join(f'<button data-go="{k}"{on if k == cur else ""}><span class="ic">{ic}</span>{T(a, b)}</button>' for k, ic, a, b in SUBS) + '</div>'
     nav = "".join(f'<button data-t="{k}"{on if k == "map" else ""}><span class="ic">{ic}</span>{T(a, b)}</button>' for k, ic, a, b in tabs)
@@ -5050,7 +5057,7 @@ def render(points, metars, now, missing=(), sat=None, grid=None, apdata=None, da
 <title>Cruscotto LIRU</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet"><style>{CSS}</style></head><body data-wx="{wx}">
 {LANG_JS}
 {gate_html()}{tour_html()}
-<header class="appbar"><div class="ttl"><span class="sweep"></span><div><h1>Cruscotto LIRU</h1><div class="mut sub">50 NM · {MODEL} · {now:%H:%M}Z · v10.29</div></div></div>
+<header class="appbar"><div class="ttl"><span class="sweep"></span><div><h1>Cruscotto LIRU</h1><div class="mut sub">50 NM · {MODEL} · {now:%H:%M}Z · v10.30</div></div></div>
 <div class="rt">{age_js}<button id="rf" class="rf" aria-label="Aggiorna / Refresh" title="Aggiorna / Refresh">⟳</button><div class="lang"><button data-l="it">IT</button><button data-l="en">EN</button><button data-l="fr">FR</button><button data-l="es">ES</button></div></div></header>
 {banner_html(points, now)}
 <main>
@@ -5062,9 +5069,8 @@ def render(points, metars, now, missing=(), sat=None, grid=None, apdata=None, da
 <div class="mut hint">{T("Tocca un settore sulla mappa per METAR/TAF fittizi e immagine prevista.", "Tap a sector on the map for fictitious METAR/TAF and the forecast image.")}</div>{cards}{foot}</section>
 <section id="t-office" class="tab">{subbar("office")}{office}{foot_s}</section>
 <section id="t-risk" class="tab">{subbar("risk")}{risk_html()}{foot_s}</section>
-<section id="t-brief" class="tab">{subbar("brief")}{briefing_html()}{foot_s}</section>
+<section id="t-brief" class="tab">{subbar("brief")}{briefing_html()}{rwblk}{foot_s}</section>
 
-<section id="t-rw" class="tab">{subbar("rw")}{rwblk}{foot_s}</section>
 <section id="t-wx" class="tab">{subbar("wx")}<h2>{T("METAR e TAF", "METAR and TAF")}</h2><div class="s">{chip_key}</div><div class="chips2">{ap_chips}</div>{stations}{foot_s}</section>
 <section id="t-info" class="tab"><div class="card"><button type="button" id="tour-re" class="rreset">🧭 {T4("Rivedi la guida", "Replay the guide", "Revoir le guide", "Ver la guía otra vez")}</button></div>{PAL_HTML}{models_card()}{tutorial_html()}<div class="card"><h2>{T("Come leggere", "How to read")}</h2><div class="s">{legend}</div></div>
 <div class="card"><h2>{T("Stato dei dati", "Data status")}</h2><div class="s">{status}</div></div>
