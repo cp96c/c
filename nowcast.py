@@ -2924,7 +2924,7 @@ CSS += r"""
 #office h3{margin:14px 0 4px;font-size:13px;color:#8f0f18;text-transform:uppercase;letter-spacing:.04em}
 #office ul{margin:4px 0 4px 18px;padding:0}
 .of-p{border-left:6px solid #6fcb8a;padding:6px 10px;margin:6px 0;background:#fff;border-radius:6px;box-shadow:0 0 0 1px #e1e1e1 inset}
-.chart{margin:8px 0}.chart img{width:100%;height:auto;border-radius:8px;box-shadow:0 0 0 1px #e1e1e1}
+.swbtns{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}.swb{border:1px solid #c8102e;background:#fff;color:#8a0f1c;border-radius:14px;padding:5px 11px;font-weight:700}.swb.on{background:#c8102e;color:#fff}.swbad{display:none}.swf.bad .swbad{display:block}.swlink{display:inline-block;margin-top:6px;padding:8px 14px;border-radius:10px;background:#c8102e;color:#fff;font-weight:700;text-decoration:none}\n.chart{margin:8px 0}.chart img{width:100%;height:auto;border-radius:8px;box-shadow:0 0 0 1px #e1e1e1}
 .of-p.c1{border-color:#efca2e}.of-p.c2{border-color:#f29a3c}.of-p.c3{border-color:#e8605a}
 .lang button{padding:5px 7px!important}
 """
@@ -4060,7 +4060,41 @@ def _period_sentence(pd, lg):
     return f"{sky}; {ph_s}{wd}{tp}{bs}."
 
 
-def charts_html(charts, swl_ok=False, sigtxt=""):
+def swll_html(swl, now):
+    """Carte SWLL ufficiali nella scheda Ufficio meteo: carta ritagliata sull'Italia, scelta dell'ora, apertura a pieno schermo.
+    Le immagini sono caricate direttamente dal browser (il sito le protegge e il cruscotto non puo' scaricarle)."""
+    cfg = swll_conf()
+    if not swl:
+        return ""
+    cl = cfg.get("clip") or [0, 0, 0, 0]
+    bd = cfg.get("bounds") or [35.486, -3.363, 47.696, 19.835]
+    mer = lambda la: math.log(math.tan(math.pi / 4 + math.radians(la) / 2))
+    ar = math.radians(bd[3] - bd[1]) / (mer(bd[2]) - mer(bd[0]))
+    fw, fh = 1 - (cl[1] + cl[3]) / 100, 1 - (cl[0] + cl[2]) / 100
+    pad = fh / (fw * ar) * 100
+    fr = sorted(swl, key=lambda z: z["v"])
+    cur = min(range(len(fr)), key=lambda i: abs(fr[i]["v"] - now.timestamp()))
+    btn, box = "", ""
+    for i, f in enumerate(fr):
+        u = html.escape(f["u"])
+        on = i == cur
+        t = dt.datetime.fromtimestamp(f["v"], dt.timezone.utc).strftime("%d %H:%MZ")
+        btn += f'<button type="button" class="swb{" on" if on else ""}" data-i="{i}">{t}</button>'
+        box += (f'<div class="swf" data-i="{i}" style="display:{"block" if on else "none"}"><a href="{u}" target="_blank" rel="noopener">'
+                f'<div style="position:relative;width:100%;padding-top:{pad:.1f}%;overflow:hidden;border-radius:8px;box-shadow:0 0 0 1px #d5dbe2;background:#f2f2f2">'
+                f'<img src="{u}" alt="SWLL" referrerpolicy="no-referrer" loading="lazy" style="position:absolute;top:{-cl[0] / fh:.2f}%;left:{-cl[3] / fw:.2f}%;width:{100 / fw:.1f}%;max-width:none" '
+                f'onerror="this.closest(\'.swf\').classList.add(\'bad\')"></div></a>'
+                f'<div class="s mut swbad">' + T4("La carta non si carica in questo browser: tocca il pulsante qui sotto per aprirla sul sito.", "The chart does not load in this browser: tap the button below to open it on the website.",
+                                               "La carte ne se charge pas dans ce navigateur : touchez le bouton ci-dessous pour l'ouvrir sur le site.", "La carta no se carga en este navegador: toque el botón de abajo para abrirla en el sitio.") + "</div></div>")
+    js = ('<script>(function(){var r=document.currentScript.parentNode;r.querySelectorAll(".swb").forEach(function(b){b.onclick=function(){var i=b.getAttribute("data-i");'
+          'r.querySelectorAll(".swb").forEach(function(x){x.classList.toggle("on",x===b)});r.querySelectorAll(".swf").forEach(function(x){x.style.display=x.getAttribute("data-i")===i?"block":"none"})}})})()</script>')
+    return ('<h3>' + T4("SWLL (tempo significativo a bassa quota)", "SWLL (low-level significant weather)", "SWLL (temps significatif basse altitude)", "SWLL (tiempo significativo a baja altitud)") + '</h3><div class="swll-box">'
+            f'<div class="swbtns">{btn}</div>{box}'
+            '<div class="s"><a class="swlink" href="https://www.deskaeronautico.it/carte-meteo/" target="_blank" rel="noopener">' + T4("Apri le carte sul sito", "Open the charts on the website", "Ouvrir les cartes sur le site", "Abrir las cartas en el sitio") + ' ↗</a></div>'
+            + js + '</div>')
+
+
+def charts_html(charts, swl_ok=False, sigtxt="", swlh=""):
     """Carte ufficiali scaricate da meteoam.it: si aprono a pieno schermo toccandole. sig = blocco SIGMET gia' pronto (FIR di Roma)."""
     charts = charts or {}
     TT = {"sfc": ("Pressione al suolo prevista (ECMWF, Aeronautica Militare)", "Forecast surface pressure (ECMWF, Italian Air Force)", "Pression au sol prévue (ECMWF, Armée de l'air italienne)", "Presión en superficie prevista (ECMWF, Fuerza Aérea italiana)"),
@@ -4077,9 +4111,9 @@ def charts_html(charts, swl_ok=False, sigtxt=""):
             continue
         out += (f'<div class="chart"><div class="s"><b>' + T4(*TT[k]) + f'</b> <span class="mut">· {html.escape(str(v.get("t", "")))}</span></div>'
                 f'<a href="charts/{v["f"]}?v={v["id"][:8]}" target="_blank" rel="noopener"><img loading="lazy" alt="" src="charts/{v["f"]}?v={v["id"][:8]}"></a></div>')
-    if not out and not sigtxt:
+    if not out and not sigtxt and not swlh:
         return ""
-    return (sigtxt + ("<h3>" + T4("Carte ufficiali", "Official charts", "Cartes officielles", "Cartas oficiales") + "</h3>" + out if out else "")
+    return (sigtxt + swlh + ("<h3>" + T4("Carte ufficiali", "Official charts", "Cartes officielles", "Cartas oficiales") + "</h3>" + out if out else "")
             + '<div class="s mut">' + T4("Fonte: Aeronautica Militare (meteoam.it) e Met Office. Toccando una carta si apre a tutto schermo. Informazione di supporto, non un briefing ufficiale.",
                                        "Source: Italian Air Force (meteoam.it) and Met Office. Tap a chart to open it full screen. Support information, not an official briefing.",
                                        "Source : Armée de l'air italienne (meteoam.it) et Met Office. Touchez une carte pour l'ouvrir en plein écran. Information de support, pas un briefing officiel.",
@@ -4117,7 +4151,7 @@ def gafor_html(h_all):
     return rows
 
 
-def office_html(points, center, h_all, td, now, risks, frz_ft, charts=None, swl_ok=False, sigtxt=""):
+def office_html(points, center, h_all, td, now, risks, frz_ft, charts=None, swl_ok=False, sigtxt="", swlh=""):
     """Bollettino testuale della giornata, come lo darebbe un ufficio meteo."""
     LBL = {"it": "Bollettino meteorologico", "en": "Weather bulletin", "fr": "Bulletin météorologique", "es": "Boletín meteorológico"}
     cap = max((p["cape"] for p in points if p["cape"] is not None), default=None)
@@ -4211,7 +4245,7 @@ def office_html(points, center, h_all, td, now, risks, frz_ft, charts=None, swl_
                                        "Dashboard estimate from the model (low cloud base and phenomena) for LIRU: it is not the official GAFOR message, which remains the Air Force one.",
                                        "Estimation du tableau de bord à partir du modèle (base des nuages bas et phénomènes) pour LIRU : ce n'est pas le message GAFOR officiel, qui reste celui de l'Armée de l'air.",
                                        "Estimación del panel a partir del modelo (base de nubes bajas y fenómenos) para LIRU: no es el mensaje GAFOR oficial, que sigue siendo el de la Fuerza Aérea.") + '</div>'
-            + charts_html(charts, swl_ok, sigtxt)
+            + charts_html(charts, swl_ok, sigtxt, swlh)
             + h2("Orografia", "Terrain", "Relief", "Orografía") + '<div id="of-orog" class="s">…</div>'
             + h2("Consigli per le attività", "Advice for the activities", "Conseils pour les activités", "Consejos para las actividades") + '<div id="of-rec" class="s">…</div>'
             + '<div class="s mut">' + T4("Bollettino automatico generato dai modelli: non è un briefing ufficiale. Per il volo consulta sempre le fonti ufficiali (METAR, TAF, SIGMET) e decidi con l'istruttore o il pilota.",
@@ -4319,7 +4353,7 @@ def render(points, metars, now, missing=(), sat=None, grid=None, apdata=None, da
                 shutil.copyfile(_chart_dir() / "sigm.png", DOCS / "charts" / "sigm.png")
     except Exception as e:  # noqa: BLE001
         print("SIGMET:", str(e)[:100])
-    office = office_html(points, center, _hall, MM.get("trend"), now, risks, ft, charts, bool(swl), sigblk)
+    office = office_html(points, center, _hall, MM.get("trend"), now, risks, ft, charts, False, sigblk, swll_html(swl, now))
     off_taf = ap.get("LIRU", {}).get("taf", "")
     liru_tafs = ([("TAF", off_taf, True)] if off_taf else []) + [(T("TAF oggi", "TAF today"), taf_today, False), (T(f"TAF domani {tom:%d/%m}", f"TAF tomorrow {tom:%d/%m}"), taf_tom, False)]
     liru_note = "" if off_taf else ('<div class="s tip">' + T("LIRU pubblica il TAF solo in alcune fasce orarie e non sempre: se quello ufficiale manca, al momento non ce n'è uno valido.",
@@ -4363,7 +4397,7 @@ def render(points, metars, now, missing=(), sat=None, grid=None, apdata=None, da
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Cruscotto LIRU</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet"><style>{CSS}</style></head><body data-wx="{wx}">
 {LANG_JS}
-<header class="appbar"><div class="ttl"><span class="sweep"></span><div><h1>Cruscotto LIRU</h1><div class="mut sub">50 NM · {MODEL} · {now:%H:%M}Z · v10.1</div></div></div>
+<header class="appbar"><div class="ttl"><span class="sweep"></span><div><h1>Cruscotto LIRU</h1><div class="mut sub">50 NM · {MODEL} · {now:%H:%M}Z · v10.2</div></div></div>
 <div class="rt">{age_js}<button id="rf" class="rf" aria-label="Aggiorna / Refresh" title="Aggiorna / Refresh">⟳</button><div class="lang"><button data-l="it">IT</button><button data-l="en">EN</button><button data-l="fr">FR</button><button data-l="es">ES</button></div></div></header>
 {banner_html(points, now)}
 <main>
