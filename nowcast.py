@@ -2683,7 +2683,7 @@ add(g==null?0:kind==="tg"?(g>=35?3:g>=25?2:g>=18?1:0):(g>=40?3:g>=30?2:g>=22?1:0
 add(w==null?0:kind==="tg"?(w>=22?2:w>=15?1:0):(w>=28?2:w>=20?1:0),"Vento medio "+Math.round(w||0)+" kt","Mean wind "+Math.round(w||0)+" kt");
 add(kind==="tg"?(cape>=1500?2:cape>=800?1:0):(cape>=2000?3:cape>=1000?2:cape>=500?1:0),"CAPE "+Math.round(cape)+" J/kg","CAPE "+Math.round(cape)+" J/kg");
 add(code?codeLvl(code):0,"Fenomeno previsto: "+code,"Forecast phenomenon: "+code);
-if((m.lo||0)>=50&&m.base!=null){var mn=kind==="tg"?1500:kind==="cons"?2000:3000;add(m.base<1000?3:m.base<mn?2:m.base<mn+1000?1:0,"Base nubi bassa stimata ~"+Math.round(m.base)+" ft","Estimated low cloud base ~"+Math.round(m.base)+" ft")}
+if((m.lo||0)>=50&&m.base!=null){var mn=kind==="tg"?1200:kind==="cons"?2000:3000;add(kind==="tg"?(m.base<800?3:m.base<1200?2:0):(m.base<1000?3:m.base<mn?2:m.base<mn+1000?1:0),"Base nubi bassa stimata ~"+Math.round(m.base)+" ft","Estimated low cloud base ~"+Math.round(m.base)+" ft")}
 if(kind!=="tg"){if(m.turb!=null&&m.turb>=2)add(m.turb,"Turbolenza stimata","Estimated turbulence");if(m.ice!=null&&m.ice>=2)add(m.ice,"Ghiaccio stimato","Estimated icing");
 if(m.frz!=null&&m.frz<=3000)add(1,"Zero termico basso ("+Math.round(m.frz)+" ft)","Low freezing level ("+Math.round(m.frz)+" ft)")}
 why.sort(function(a,b){return b[0]-a[0]});return {lvl:L,why:why}}
@@ -2786,7 +2786,7 @@ for(var i=1;i<=12;i++){var t=new Date(d.getTime()+i*3600000),iso=t.toISOString()
 sel.innerHTML=o;sel.value=cur}
 function blockTh(T,Td,lo,wg,code,frz,cape){var c=[],r=Math.round,base=(T==null||Td==null)?null:Math.max(0,(T-Td)*400);lo=lo||0;
 if(code){var hv=code.indexOf("TS")>=0||code.charAt(0)==="+";c.push([hv?2:1,[code,code],[code+" previsto nel settore",code+" forecast in the sector"]])}
-if(lo>=50&&base!=null){if(base<2000)c.push([2,["base "+r(base)+" ft","base "+r(base)+" ft"],["nubi basse ("+r(lo)+"%) con base stimata ~"+r(base)+" ft, sotto i 2000 ft","low cloud ("+r(lo)+"%) with estimated base ~"+r(base)+" ft, below 2000 ft"]]);
+if(lo>=50&&base!=null){if(TG&&base>=1200){}else if(base<(TG?1200:2000))c.push([2,["base "+r(base)+" ft","base "+r(base)+" ft"],["nubi basse ("+r(lo)+"%) con base stimata ~"+r(base)+" ft, sotto i "+(TG?1200:2000)+" ft","low cloud ("+r(lo)+"%) with estimated base ~"+r(base)+" ft, below "+(TG?1200:2000)+" ft"]]);
 else if(base<4000)c.push([lo>=75?2:1,["nubi "+r(base)+" ft","cloud "+r(base)+" ft"],["nubi ("+r(lo)+"%) con base stimata ~"+r(base)+" ft dentro il blocco","cloud ("+r(lo)+"%) with estimated base ~"+r(base)+" ft inside the block"]])}
 if(wg!=null&&wg>=22)c.push([wg>=30?2:1,["raff. "+r(wg),"gust "+r(wg)],["raffiche fino a "+r(wg)+" kt","gusts up to "+r(wg)+" kt"]]);
 if(frz!=null&&frz<=4000&&(code||lo>=50))c.push([frz<=2000?2:1,["ghiaccio","icing"],["zero termico a ~"+r(frz)+" ft con nubi o precipitazioni: possibile ghiaccio","freezing level at ~"+r(frz)+" ft with cloud or precipitation: possible icing"]]);
@@ -3595,7 +3595,7 @@ def render(points, metars, now, missing=(), sat=None, grid=None, apdata=None, da
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Cruscotto LIRU</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet"><style>{CSS}</style></head><body data-wx="{wx}">
 {LANG_JS}
-<header class="appbar"><div class="ttl"><span class="sweep"></span><div><h1>Cruscotto LIRU</h1><div class="mut sub">50 NM · {MODEL} · {now:%H:%M}Z · v9.0</div></div></div>
+<header class="appbar"><div class="ttl"><span class="sweep"></span><div><h1>Cruscotto LIRU</h1><div class="mut sub">50 NM · {MODEL} · {now:%H:%M}Z · v9.1</div></div></div>
 <div class="rt">{age_js}<button id="rf" class="rf" aria-label="Aggiorna / Refresh" title="Aggiorna / Refresh">⟳</button><div class="lang"><button data-l="it">IT</button><button data-l="en">EN</button></div></div></header>
 {banner_html(points, now)}
 <main>
