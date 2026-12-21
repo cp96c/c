@@ -3,6 +3,7 @@
 TR = {
 "Airports": ("Aéroports", "Aeropuertos"),
 "Weather office": ("Bureau météo", "Oficina meteorológica"),
+"Risk": ("Risque", "Riesgo"),
 "Training activities": ("Activités d'entraînement", "Actividades de entrenamiento"),
 "METAR/TAF": ("METAR/TAF", "METAR/TAF"),
 "Info": ("Info", "Info"),

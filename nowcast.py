@@ -3010,6 +3010,7 @@ CSS += r"""
 #office ul{margin:4px 0 4px 18px;padding:0}
 .of-p{border-left:6px solid #6fcb8a;padding:6px 10px;margin:6px 0;background:#fff;border-radius:6px;box-shadow:0 0 0 1px #e1e1e1 inset}
 .of-p.c0{background:#eef9f1}.of-p.c1{background:#fff9e0}.of-p.c2{background:#fff0e0}.of-p.c3{background:#fdeaea}.avh{display:inline-block;background:#e8605a;color:#fff;border-radius:5px;padding:0 6px;margin:0 2px;font-weight:700}.rkb{display:inline-block;border-radius:6px;padding:1px 8px;font-weight:700;color:#111}.rkb.c0{background:#6fcb8a}.rkb.c1{background:#efca2e}.rkb.c2{background:#f29a3c}.rkb.c3{background:#e8605a;color:#fff}
+.raq2{margin:10px 0 0}.raqt{font-weight:700;margin-bottom:4px}.rao{display:flex;flex-direction:column;gap:5px}.rop{display:flex;align-items:center;gap:9px;padding:8px 10px;border-radius:8px;border:1.5px solid #d5dbe2;background:#fff;cursor:pointer}.rop input{width:20px;height:20px;flex:none}.rop.o0{border-left:6px solid #6fcb8a}.rop.o1{border-left:6px solid #efca2e}.rop.o2{border-left:6px solid #f29a3c}.rop.o3{border-left:6px solid #e8605a}.rop.sel{background:#fff1e0;border-color:#c8102e}.rop.sel.o0{background:#eef9f1;border-color:#2e9e4f}
 .raq{display:flex;gap:10px;align-items:flex-start;padding:8px 10px;margin:5px 0 0;border-radius:8px;background:#f7f7f7;box-shadow:0 0 0 1px #e1e1e1 inset;cursor:pointer}.raq.on{background:#fff1e0;box-shadow:0 0 0 1.5px #f29a3c inset}.raq input{width:22px;height:22px;flex:none;margin-top:1px}.ram{display:none;margin:3px 0 0 8px;font-size:12.5px;color:#1c5a2e;background:#eaf7ee;border-radius:6px;padding:5px 8px}.rar{display:none;border-radius:10px;padding:11px 13px;font-weight:700;margin-top:8px;color:#111}.rar.l0{background:#6fcb8a}.rar.l1{background:#efca2e}.rar.l2{background:#f29a3c}.rar.l3{background:#e8605a;color:#fff}.rab{border:1px solid #c8102e;background:#fff;color:#8a0f1c;border-radius:14px;padding:5px 11px;font-weight:700}.rab.on{background:#c8102e;color:#fff}
 .ochips{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 4px}.och{border:1px solid #c8102e;background:#fff;color:#8a0f1c;border-radius:16px;padding:7px 13px;font-weight:700;font-size:13px}.och.on{background:#c8102e;color:#fff}
 .swbtns{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}.swb{border:1px solid #c8102e;background:#fff;color:#8a0f1c;border-radius:14px;padding:5px 11px;font-weight:700}.swb.on{background:#c8102e;color:#fff}.swbad{display:none}.swf.bad .swbad{display:block}.swlink{display:inline-block;margin-top:6px;padding:8px 14px;border-radius:10px;background:#c8102e;color:#fff;font-weight:700;text-decoration:none}
@@ -3456,16 +3457,19 @@ function initBr(){document.querySelectorAll(".tr").forEach(function(b){b.onclick
 var na=document.getElementById("nv-a"),nb2=document.getElementById("nv-b");if(na&&nb2)na.onchange=nb2.onchange=function(){if(BRK==="nav")navGo()};brBtns()}
 
 var RAK="tg";
+function vtx(e){var x=e.querySelector("span."+(window.LANG||"it"));return ((x||e).textContent||"").replace("⚠","").trim()}
 function raUpd(){var root=document.getElementById("ra");if(!root)return;var m=RAK==="tg"?D.br.liru:RAK==="cons"?D.br.area:D.br.all,r=null;try{r=m?vfrRisk(RAK,m):null}catch(e){}
-var wl=r&&r.lvl!=null?r.lvl:null,wp=wl==null?0:wl*2,sum=wp,crit=false;
+var wl=r&&r.lvl!=null?r.lvl:null,wp=wl==null?0:wl*2,sum=wp,crit=0,why=[];
 var we=document.getElementById("ra-w");if(we){we.className="of-p c"+(wl==null?0:wl);we.innerHTML=wl==null?tr2("Meteo: dati non disponibili","Weather: data not available"):'<b>'+tr2("Meteo previsto (stima del cruscotto)","Forecast weather (dashboard estimate)")+'</b> <span class="rkb c'+wl+'">'+lw(wl)+'</span> · '+wp+tr2(" punti"," points")+(r.why&&r.why.length?'<br><span class="mut">'+r.why.slice(0,3).map(function(x){return tr2(x[1],x[2])}).join("; ")+'</span>':"")}
 root.querySelectorAll(".rab").forEach(function(b){b.classList.toggle("on",b.dataset.k===RAK)});
-root.querySelectorAll(".raq").forEach(function(q){var i=q.querySelector("input"),mm=q.nextElementSibling;q.classList.toggle("on",i.checked);if(mm&&mm.classList.contains("ram"))mm.style.display=i.checked?"block":"none";if(i.checked){sum+=+i.dataset.w;if(i.dataset.c==="1")crit=true}});
-var lv=sum>=12?3:sum>=8?2:sum>=4?1:0;if((crit||wl>=3)&&lv<2)lv=2;
+root.querySelectorAll(".rop").forEach(function(o){var i=o.querySelector("input");o.classList.toggle("sel",i.checked);if(i.checked){sum+=+i.dataset.w;crit=Math.max(crit,+i.dataset.c);if(+i.dataset.w>=3)why.push(vtx(o.querySelector("span")))}});
+root.querySelectorAll(".raq").forEach(function(q){var i=q.querySelector("input"),mm=q.nextElementSibling;q.classList.toggle("on",i.checked);if(mm&&mm.classList.contains("ram"))mm.style.display=i.checked?"block":"none";if(i.checked){sum+=+i.dataset.w;if(i.dataset.c==="1")crit=Math.max(crit,1);if(+i.dataset.w>=3)why.push(vtx(q.querySelector("span")))}});
+var lv=sum>=15?3:sum>=10?2:sum>=5?1:0;if((crit>=1||wl>=3)&&lv<2)lv=2;if(crit>=2&&lv<3)lv=3;
 root.querySelectorAll(".rar").forEach(function(x){x.style.display=+x.dataset.l===lv?"block":"none"});
-var sc=document.getElementById("ra-sc");if(sc)sc.textContent=sum+tr2(" punti totali"," total points")+(crit?tr2(" · c'è almeno un fattore critico"," · at least one critical factor"):"")}
+var sc=document.getElementById("ra-sc");if(sc)sc.textContent=sum+tr2(" punti totali"," total points")+(crit>=2?tr2(" · c'è una condizione di stop (temporale, visibilità o peggioramento rapido)"," · there is a stop condition (thunderstorm, visibility or rapid deterioration)"):crit?tr2(" · c'è almeno un fattore critico"," · at least one critical factor"):"");
+var wy=document.getElementById("ra-why");if(wy)wy.innerHTML=why.length?'<b>'+tr2("Fattori principali: ","Main factors: ")+'</b>'+why.map(function(x){return '<span class="avh">'+x+'</span>'}).join(" "):""}
 document.addEventListener("click",function(e){var b=e.target.closest&&e.target.closest(".rab");if(b){RAK=b.dataset.k;raUpd()}});
-document.addEventListener("change",function(e){if(e.target.closest&&e.target.closest("#ra"))raUpd()});
+document.addEventListener("change",function(e){if(e.target.closest&&e.target.closest("#ra"))raUpd()});document.addEventListener("click",function(e){if(e.target.closest&&e.target.closest("#ra .rop"))setTimeout(raUpd,0)});
 setTimeout(function(){try{raUpd()}catch(e){}},1200);
 function bhRun(){var el=document.getElementById("bh-b");if(!el||!D.aps)return;var L0=D.aps.LIRU||[41.9519,12.4994],cp=(D.cpt||[]).map(function(q){return [q.lat,q.lon]}),
 a=document.getElementById("nv-a"),b=document.getElementById("nv-b"),A=a&&D.aps[a.value],B=b&&D.aps[b.value],nv=[];
@@ -3815,6 +3819,64 @@ def risk_html():
              ("Condividi piano e limiti: una seconda opinione riduce il rischio.", "Share plan and limits: a second opinion reduces risk.", "Partagez plan et limites : un second avis réduit le risque.", "Comparta plan y límites: una segunda opinión reduce el riesgo.")),
             (2, 0, ("L'attività, la zona o l'aeromobile sono nuovi per me?", "Is the activity, area or aircraft new to me?", "L'activité, la zone ou l'aéronef sont-ils nouveaux pour moi ?", "¿La actividad, zona o aeronave son nuevas para mí?"),
              ("Aggiungi margine: limiti più prudenti o volo con l'istruttore.", "Add margin: more conservative limits or fly with the instructor.", "Ajoutez de la marge : limites plus prudentes ou vol avec l'instructeur.", "Añada margen: límites más prudentes o vuelo con el instructor."))])]
+    O = [(("Che nubi vedi?", "What clouds do you see?", "Quels nuages voyez-vous ?", "¿Qué nubes ve?"), [
+            (0, 0, ("Cielo sereno o nubi alte sottili", "Clear sky or thin high cloud", "Ciel dégagé ou cirrus fins", "Cielo despejado o nubes altas finas")),
+            (1, 0, ("Cumuli piccoli e sparsi (humilis)", "Small scattered cumulus (humilis)", "Petits cumulus épars (humilis)", "Pequeños cúmulos dispersos (humilis)")),
+            (2, 0, ("Strati bassi o nubi frastagliate sotto la base", "Low stratus or ragged cloud under the base", "Stratus bas ou nuages déchiquetés sous la base", "Estratos bajos o nubes deshilachadas bajo la base")),
+            (3, 0, ("Cumuli che crescono in verticale (TCU)", "Towering cumulus growing vertically (TCU)", "Cumulus en développement vertical (TCU)", "Cúmulos con gran desarrollo vertical (TCU)")),
+            (6, 2, ("Cumulonembi, incudine o nubi molto scure", "Cumulonimbus, anvil or very dark cloud", "Cumulonimbus, enclume ou nuages très sombres", "Cumulonimbos, yunque o nubes muy oscuras"))]),
+         (("Quanto si muovono le nubi?", "How fast are the clouds moving?", "À quelle vitesse bougent les nuages ?", "¿Con qué rapidez se mueven las nubes?"), [
+            (0, 0, ("Quasi ferme", "Almost still", "Presque immobiles", "Casi quietas")),
+            (1, 0, ("Lente", "Slow", "Lent", "Lento")),
+            (2, 0, ("Veloci", "Fast", "Rapide", "Rápido")),
+            (3, 0, ("Molto veloci, cambiano a vista d'occhio", "Very fast, changing before your eyes", "Très rapide, changent à vue d'œil", "Muy rápido, cambian a ojos vistas"))]),
+         (("Il tempo ti sembra…", "Does the weather look…", "La météo vous semble…", "El tiempo le parece…"), [
+            (0, 0, ("Stabile o in miglioramento", "Stable or improving", "Stable ou en amélioration", "Estable o mejorando")),
+            (2, 0, ("In lento peggioramento", "Slowly worsening", "En lente dégradation", "Empeorando lentamente")),
+            (4, 1, ("In peggioramento netto", "Clearly worsening", "En nette dégradation", "Empeorando claramente")),
+            (6, 2, ("Si sta chiudendo in fretta", "Closing in fast", "Se dégrade rapidement", "Cerrándose rápidamente"))]),
+         (("Cosa c'è nella direzione da cui arriva il tempo?", "What is in the direction the weather is coming from?", "Que voit-on dans la direction d'où vient le temps ?", "¿Qué hay en la dirección de donde viene el tiempo?"), [
+            (0, 0, ("Cielo libero", "Clear sky", "Ciel dégagé", "Cielo libre")),
+            (2, 0, ("Nubi in aumento", "Increasing cloud", "Nuages en augmentation", "Nubes en aumento")),
+            (4, 1, ("Nubi scure o pioggia in avvicinamento", "Dark cloud or rain approaching", "Nuages sombres ou pluie qui approche", "Nubes oscuras o lluvia acercándose")),
+            (6, 2, ("Lampi, tuoni o rovescio visibile", "Lightning, thunder or visible shower", "Éclairs, tonnerre ou averse visible", "Relámpagos, truenos o chubasco visible"))]),
+         (("Visibilità", "Visibility", "Visibilité", "Visibilidad"), [
+            (0, 0, ("Ottima (oltre 10 km)", "Excellent (over 10 km)", "Excellente (plus de 10 km)", "Excelente (más de 10 km)")),
+            (1, 0, ("Buona (5-10 km)", "Good (5-10 km)", "Bonne (5-10 km)", "Buena (5-10 km)")),
+            (3, 0, ("Ridotta (1,5-5 km)", "Reduced (1.5-5 km)", "Réduite (1,5-5 km)", "Reducida (1,5-5 km)")),
+            (6, 2, ("Scarsa (meno di 1,5 km) o nebbia", "Poor (under 1.5 km) or fog", "Faible (moins de 1,5 km) ou brouillard", "Escasa (menos de 1,5 km) o niebla"))]),
+         (("Pioggia", "Rain", "Pluie", "Lluvia"), [
+            (0, 0, ("Nessuna", "None", "Aucune", "Ninguna")),
+            (1, 0, ("Debole o gocce", "Light or drizzle", "Faible ou bruine", "Débil o llovizna")),
+            (3, 0, ("Moderata", "Moderate", "Modérée", "Moderada")),
+            (5, 1, ("Forte o rovescio", "Heavy or shower", "Forte ou averse", "Fuerte o chubasco"))]),
+         (("Vento a terra (manica a vento, alberi)", "Wind on the ground (windsock, trees)", "Vent au sol (manche à air, arbres)", "Viento en tierra (manga, árboles)"), [
+            (0, 0, ("Leggero e costante", "Light and steady", "Léger et constant", "Ligero y constante")),
+            (1, 0, ("Moderato", "Moderate", "Modéré", "Moderado")),
+            (3, 0, ("Forte o a raffiche, manica che oscilla", "Strong or gusty, windsock swinging", "Fort ou en rafales, manche qui oscille", "Fuerte o racheado, manga oscilando")),
+            (5, 1, ("Molto forte, difficile stare in piedi", "Very strong, hard to stand", "Très fort, difficile de tenir debout", "Muy fuerte, difícil mantenerse en pie"))]),
+         (("Condizione della pista", "Runway condition", "État de la piste", "Estado de la pista"), [
+            (0, 0, ("Asciutta", "Dry", "Sèche", "Seca")),
+            (1, 0, ("Umida", "Damp", "Humide", "Húmeda")),
+            (2, 0, ("Bagnata", "Wet", "Mouillée", "Mojada")),
+            (5, 1, ("Pozzanghere, ghiaccio, fango o detriti", "Puddles, ice, mud or debris", "Flaques, glace, boue ou débris", "Charcos, hielo, barro o residuos"))]),
+         (("Differenza tra temperatura e punto di rugiada", "Temperature minus dew point spread", "Écart température - point de rosée", "Diferencia temperatura - punto de rocío"), [
+            (0, 0, ("Oltre 5 °C", "Over 5 °C", "Plus de 5 °C", "Más de 5 °C")),
+            (1, 0, ("3-5 °C", "3-5 °C", "3-5 °C", "3-5 °C")),
+            (3, 0, ("Meno di 3 °C (nubi basse o foschia probabili)", "Under 3 °C (low cloud or mist likely)", "Moins de 3 °C (nuages bas ou brume probables)", "Menos de 3 °C (probables nubes bajas o neblina)"))]),
+         (("Aria in volo (da chi è già in aria o dall'esperienza)", "Air in flight (from other pilots or experience)", "Air en vol (d'après les autres pilotes ou l'expérience)", "Aire en vuelo (según otros pilotos o la experiencia)"), [
+            (0, 0, ("Calma", "Smooth", "Calme", "Tranquila")),
+            (2, 0, ("Termiche o turbolenza moderata", "Thermals or moderate turbulence", "Thermiques ou turbulence modérée", "Térmicas o turbulencia moderada")),
+            (4, 1, ("Turbolenza forte o riferita come brutta", "Strong turbulence or reported as bad", "Forte turbulence ou signalée mauvaise", "Turbulencia fuerte o notificada como mala"))]),
+         (("Rispetto alla previsione", "Compared with the forecast", "Par rapport à la prévision", "Respecto a la previsión"), [
+            (0, 0, ("Corrisponde", "Matches", "Correspond", "Coincide")),
+            (3, 0, ("Peggio di quanto previsto", "Worse than forecast", "Pire que prévu", "Peor de lo previsto"))])]
+    obody = "<h3>" + T4("Cosa vedi fuori", "What you see outside", "Ce que vous voyez dehors", "Lo que ve fuera") + "</h3>"
+    for qi, (qt, opts) in enumerate(O):
+        obody += '<div class="raq2"><div class="raqt">' + T4(*qt) + '</div><div class="rao">'
+        for w, cr, ot in opts:
+            obody += f'<label class="rop o{min(w, 3) if w < 6 else 3}"><input type="radio" name="ro{qi}" data-w="{w}" data-c="{cr}"><span>' + T4(*ot) + "</span></label>"
+        obody += "</div></div>"
     body = ""
     for gid, gt, items in Q:
         body += "<h3>" + T4(*gt) + "</h3>"
@@ -3832,12 +3894,12 @@ def risk_html():
     rr = "".join(f'<div class="rar l{i}" data-l="{i}">' + T4(*t) + "</div>" for i, t in enumerate(res))
     names = (("tg", "Touch and go"), ("cons", "Consolidation"), ("nav", "Navigation"))
     btns = "".join(f'<button type="button" class="rab{" on" if k == "tg" else ""}" data-k="{k}">{n}</button>' for k, n in names)
-    intro = T4("Rispondi alle domande: spunta quelle che per te sono vere. Il meteo è già stimato dal cruscotto per l'attività scelta. Le domande con ⚠ sono fattori critici.",
-               "Answer the questions: tick the ones that are true for you. The weather is already estimated by the dashboard for the chosen activity. Questions marked ⚠ are critical factors.",
-               "Répondez aux questions : cochez celles qui sont vraies pour vous. La météo est déjà estimée par le tableau pour l'activité choisie. Les questions ⚠ sont des facteurs critiques.",
-               "Responda las preguntas: marque las que son ciertas para usted. El tiempo ya está estimado por el panel para la actividad elegida. Las preguntas ⚠ son factores críticos.")
-    return ('<div class="card" id="ra"><h2>Risk assessment</h2><div class="s">' + intro + f'</div><div class="swbtns">{btns}</div><div id="ra-w" class="of-p c0">…</div>{body}'
-            f'<div id="ra-sc" class="s mut" style="margin-top:8px"></div>{rr}'
+    intro = T4("Guarda fuori e rispondi: scegli per ogni domanda l'opzione che descrive meglio quello che vedi, poi spunta le domande vere su di te e sull'aeromobile (⚠ = fattore critico). Il meteo previsto è già stimato dal cruscotto per l'attività scelta e il rischio si aggiorna mentre rispondi.",
+               "Look outside and answer: for each question pick the option that best describes what you see, then tick the statements that are true about you and the aircraft (⚠ = critical factor). The forecast weather is already estimated by the dashboard for the chosen activity and the risk updates as you answer.",
+               "Regardez dehors et répondez : pour chaque question choisissez l'option qui décrit le mieux ce que vous voyez, puis cochez ce qui est vrai pour vous et l'aéronef (⚠ = facteur critique). La météo prévue est déjà estimée par le tableau pour l'activité choisie et le risque se met à jour au fil des réponses.",
+               "Mire fuera y responda: en cada pregunta elija la opción que mejor describa lo que ve, luego marque lo que es cierto sobre usted y la aeronave (⚠ = factor crítico). El tiempo previsto ya está estimado por el panel para la actividad elegida y el riesgo se actualiza al responder.")
+    return ('<div class="card" id="ra"><h2>Risk assessment</h2><div class="s">' + intro + f'</div><div class="swbtns">{btns}</div><div id="ra-w" class="of-p c0">…</div>{obody}{body}'
+            f'<div id="ra-sc" class="s mut" style="margin-top:8px"></div><div id="ra-why" class="s"></div>{rr}'
             '<div class="s mut">' + T4("Strumento di supporto basato sul modello PAVE/IMSAFE: non sostituisce il giudizio del pilota e dell'istruttore né le procedure della scuola.",
                                         "Support tool based on the PAVE/IMSAFE model: it does not replace the judgement of the pilot and instructor nor the school procedures.",
                                         "Outil d'aide fondé sur le modèle PAVE/IMSAFE : il ne remplace ni le jugement du pilote et de l'instructeur ni les procédures de l'école.",
@@ -4603,14 +4665,14 @@ def render(points, metars, now, missing=(), sat=None, grid=None, apdata=None, da
               + '<a id="actl" href="https://github.com" target="_blank" rel="noopener">GitHub Actions</a>')
     foot = footer_html()
     panel_js = PANEL_JS.replace("__INFO__", json.dumps(info_dict(), ensure_ascii=False))
-    tabs = [("map", "🗺️", "Aeroporti", "Airports"), ("office", "📋", "Ufficio meteo", "Weather office"), ("brief", "🧭", "Training activities", "Training activities"), ("wx", "📄", "METAR/TAF", "METAR/TAF"), ("info", "ℹ️", "Info", "Info")]
+    tabs = [("map", "🗺️", "Aeroporti", "Airports"), ("office", "📋", "Ufficio meteo", "Weather office"), ("brief", "🧭", "Training activities", "Training activities"), ("risk", "⚠️", "Rischio", "Risk"), ("wx", "📄", "METAR/TAF", "METAR/TAF"), ("info", "ℹ️", "Info", "Info")]
     on = ' class="on"'
     nav = "".join(f'<button data-t="{k}"{on if k == "map" else ""}><span class="ic">{ic}</span>{T(a, b)}</button>' for k, ic, a, b in tabs)
     return f"""<!doctype html><html lang="it"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Cruscotto LIRU</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet"><style>{CSS}</style></head><body data-wx="{wx}">
 {LANG_JS}
-<header class="appbar"><div class="ttl"><span class="sweep"></span><div><h1>Cruscotto LIRU</h1><div class="mut sub">50 NM · {MODEL} · {now:%H:%M}Z · v10.7</div></div></div>
+<header class="appbar"><div class="ttl"><span class="sweep"></span><div><h1>Cruscotto LIRU</h1><div class="mut sub">50 NM · {MODEL} · {now:%H:%M}Z · v10.8</div></div></div>
 <div class="rt">{age_js}<button id="rf" class="rf" aria-label="Aggiorna / Refresh" title="Aggiorna / Refresh">⟳</button><div class="lang"><button data-l="it">IT</button><button data-l="en">EN</button><button data-l="fr">FR</button><button data-l="es">ES</button></div></div></header>
 {banner_html(points, now)}
 <main>
@@ -4621,7 +4683,8 @@ def render(points, metars, now, missing=(), sat=None, grid=None, apdata=None, da
 <div class="card" id="notam-card" hidden><h2>NOTAM · <span id="nt-ap">LIRU</span></h2><div id="nt-b"></div><div class="s">{T("Indicativi, da servizio esterno: fa fede solo il NOTAM ufficiale.", "Indicative, from an external service: only the official NOTAM is authoritative.")}</div></div>
 <div class="mut hint">{T("Tocca un settore sulla mappa per METAR/TAF fittizi e immagine prevista.", "Tap a sector on the map for fictitious METAR/TAF and the forecast image.")}</div>{cards}{foot}</section>
 <section id="t-office" class="tab">{office}{foot}</section>
-<section id="t-brief" class="tab">{briefing_html()}{risk_html()}<div class="card">{swll_html(swl, now)}</div>{foot}</section>
+<section id="t-risk" class="tab">{risk_html()}{foot}</section>
+<section id="t-brief" class="tab">{briefing_html()}<div class="card">{swll_html(swl, now)}</div>{foot}</section>
 
 <section id="t-wx" class="tab"><h2>{T("METAR e TAF", "METAR and TAF")}</h2><div class="s">{chip_key}</div><div class="chips2">{ap_chips}</div>{stations}{foot}</section>
 <section id="t-info" class="tab">{PAL_HTML}{models_card()}{tutorial_html()}<div class="card"><h2>{T("Come leggere", "How to read")}</h2><div class="s">{legend}</div></div>
