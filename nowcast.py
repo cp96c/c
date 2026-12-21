@@ -3459,12 +3459,12 @@ var na=document.getElementById("nv-a"),nb2=document.getElementById("nv-b");if(na
 var RAK="tg";
 function vtx(e){var x=e.querySelector("span."+(window.LANG||"it"));return ((x||e).textContent||"").replace("⚠","").trim()}
 function raUpd(){var root=document.getElementById("ra");if(!root)return;var m=RAK==="tg"?D.br.liru:RAK==="cons"?D.br.area:D.br.all,r=null;try{r=m?vfrRisk(RAK,m):null}catch(e){}
-var wl=r&&r.lvl!=null?r.lvl:null,wp=wl==null?0:wl*2,sum=wp,crit=0,why=[];
+var wl=r&&r.lvl!=null?r.lvl:null,wp=wl==null?0:wl,sum=wp,crit=0,why=[];
 var we=document.getElementById("ra-w");if(we){we.className="of-p c"+(wl==null?0:wl);we.innerHTML=wl==null?tr2("Meteo: dati non disponibili","Weather: data not available"):'<b>'+tr2("Meteo previsto (stima del cruscotto)","Forecast weather (dashboard estimate)")+'</b> <span class="rkb c'+wl+'">'+lw(wl)+'</span> · '+wp+tr2(" punti"," points")+(r.why&&r.why.length?'<br><span class="mut">'+r.why.slice(0,3).map(function(x){return tr2(x[1],x[2])}).join("; ")+'</span>':"")}
 root.querySelectorAll(".rab").forEach(function(b){b.classList.toggle("on",b.dataset.k===RAK)});
 root.querySelectorAll(".rop").forEach(function(o){var i=o.querySelector("input");o.classList.toggle("sel",i.checked);if(i.checked){sum+=+i.dataset.w;crit=Math.max(crit,+i.dataset.c);if(+i.dataset.w>=3)why.push(vtx(o.querySelector("span")))}});
 root.querySelectorAll(".raq").forEach(function(q){var i=q.querySelector("input"),mm=q.nextElementSibling;q.classList.toggle("on",i.checked);if(mm&&mm.classList.contains("ram"))mm.style.display=i.checked?"block":"none";if(i.checked){sum+=+i.dataset.w;if(i.dataset.c==="1")crit=Math.max(crit,1);if(+i.dataset.w>=3)why.push(vtx(q.querySelector("span")))}});
-var lv=sum>=15?3:sum>=10?2:sum>=5?1:0;if((crit>=1||wl>=3)&&lv<2)lv=2;if(crit>=2&&lv<3)lv=3;
+var lv=sum>=20?3:sum>=12?2:sum>=6?1:0;if(crit>=1&&lv<2)lv=2;if(crit>=2&&lv<3)lv=3;
 root.querySelectorAll(".rar").forEach(function(x){x.style.display=+x.dataset.l===lv?"block":"none"});
 var sc=document.getElementById("ra-sc");if(sc)sc.textContent=sum+tr2(" punti totali"," total points")+(crit>=2?tr2(" · c'è una condizione di stop (temporale, visibilità o peggioramento rapido)"," · there is a stop condition (thunderstorm, visibility or rapid deterioration)"):crit?tr2(" · c'è almeno un fattore critico"," · at least one critical factor"):"");
 var wy=document.getElementById("ra-why");if(wy)wy.innerHTML=why.length?'<b>'+tr2("Fattori principali: ","Main factors: ")+'</b>'+why.map(function(x){return '<span class="avh">'+x+'</span>'}).join(" "):""}
@@ -3790,56 +3790,56 @@ def risk_html():
     Q = []
     O = [(("Che nubi vedi?", "What clouds do you see?", "Quels nuages voyez-vous ?", "¿Qué nubes ve?"), [
             (0, 0, ("Cielo sereno o nubi alte sottili", "Clear sky or thin high cloud", "Ciel dégagé ou cirrus fins", "Cielo despejado o nubes altas finas")),
-            (1, 0, ("Cumuli piccoli e sparsi (humilis)", "Small scattered cumulus (humilis)", "Petits cumulus épars (humilis)", "Pequeños cúmulos dispersos (humilis)")),
+            (0, 0, ("Cumuli piccoli e sparsi (humilis)", "Small scattered cumulus (humilis)", "Petits cumulus épars (humilis)", "Pequeños cúmulos dispersos (humilis)")),
             (2, 0, ("Strati bassi o nubi frastagliate sotto la base", "Low stratus or ragged cloud under the base", "Stratus bas ou nuages déchiquetés sous la base", "Estratos bajos o nubes deshilachadas bajo la base")),
             (3, 0, ("Cumuli che crescono in verticale (TCU)", "Towering cumulus growing vertically (TCU)", "Cumulus en développement vertical (TCU)", "Cúmulos con gran desarrollo vertical (TCU)")),
             (6, 2, ("Cumulonembi, incudine o nubi molto scure", "Cumulonimbus, anvil or very dark cloud", "Cumulonimbus, enclume ou nuages très sombres", "Cumulonimbos, yunque o nubes muy oscuras"))]),
          (("Quanto si muovono le nubi?", "How fast are the clouds moving?", "À quelle vitesse bougent les nuages ?", "¿Con qué rapidez se mueven las nubes?"), [
             (0, 0, ("Quasi ferme", "Almost still", "Presque immobiles", "Casi quietas")),
-            (1, 0, ("Lente", "Slow", "Lent", "Lento")),
-            (2, 0, ("Veloci", "Fast", "Rapide", "Rápido")),
-            (3, 0, ("Molto veloci, cambiano a vista d'occhio", "Very fast, changing before your eyes", "Très rapide, changent à vue d'œil", "Muy rápido, cambian a ojos vistas"))]),
+            (0, 0, ("Lente", "Slow", "Lent", "Lento")),
+            (1, 0, ("Veloci", "Fast", "Rapide", "Rápido")),
+            (2, 0, ("Molto veloci, cambiano a vista d'occhio", "Very fast, changing before your eyes", "Très rapide, changent à vue d'œil", "Muy rápido, cambian a ojos vistas"))]),
          (("Il tempo ti sembra…", "Does the weather look…", "La météo vous semble…", "El tiempo le parece…"), [
             (0, 0, ("Stabile o in miglioramento", "Stable or improving", "Stable ou en amélioration", "Estable o mejorando")),
             (2, 0, ("In lento peggioramento", "Slowly worsening", "En lente dégradation", "Empeorando lentamente")),
-            (4, 1, ("In peggioramento netto", "Clearly worsening", "En nette dégradation", "Empeorando claramente")),
+            (4, 0, ("In peggioramento netto", "Clearly worsening", "En nette dégradation", "Empeorando claramente")),
             (6, 2, ("Si sta chiudendo in fretta", "Closing in fast", "Se dégrade rapidement", "Cerrándose rápidamente"))]),
          (("Cosa c'è nella direzione da cui arriva il tempo?", "What is in the direction the weather is coming from?", "Que voit-on dans la direction d'où vient le temps ?", "¿Qué hay en la dirección de donde viene el tiempo?"), [
             (0, 0, ("Cielo libero", "Clear sky", "Ciel dégagé", "Cielo libre")),
-            (2, 0, ("Nubi in aumento", "Increasing cloud", "Nuages en augmentation", "Nubes en aumento")),
-            (4, 1, ("Nubi scure o pioggia in avvicinamento", "Dark cloud or rain approaching", "Nuages sombres ou pluie qui approche", "Nubes oscuras o lluvia acercándose")),
+            (1, 0, ("Nubi in aumento", "Increasing cloud", "Nuages en augmentation", "Nubes en aumento")),
+            (4, 0, ("Nubi scure o pioggia in avvicinamento", "Dark cloud or rain approaching", "Nuages sombres ou pluie qui approche", "Nubes oscuras o lluvia acercándose")),
             (6, 2, ("Lampi, tuoni o rovescio visibile", "Lightning, thunder or visible shower", "Éclairs, tonnerre ou averse visible", "Relámpagos, truenos o chubasco visible"))]),
          (("Visibilità", "Visibility", "Visibilité", "Visibilidad"), [
             (0, 0, ("Ottima (oltre 10 km)", "Excellent (over 10 km)", "Excellente (plus de 10 km)", "Excelente (más de 10 km)")),
-            (1, 0, ("Buona (5-10 km)", "Good (5-10 km)", "Bonne (5-10 km)", "Buena (5-10 km)")),
+            (0, 0, ("Buona (5-10 km)", "Good (5-10 km)", "Bonne (5-10 km)", "Buena (5-10 km)")),
             (3, 0, ("Ridotta (1,5-5 km)", "Reduced (1.5-5 km)", "Réduite (1,5-5 km)", "Reducida (1,5-5 km)")),
             (6, 2, ("Scarsa (meno di 1,5 km) o nebbia", "Poor (under 1.5 km) or fog", "Faible (moins de 1,5 km) ou brouillard", "Escasa (menos de 1,5 km) o niebla"))]),
          (("Pioggia", "Rain", "Pluie", "Lluvia"), [
             (0, 0, ("Nessuna", "None", "Aucune", "Ninguna")),
-            (1, 0, ("Debole o gocce", "Light or drizzle", "Faible ou bruine", "Débil o llovizna")),
-            (3, 0, ("Moderata", "Moderate", "Modérée", "Moderada")),
+            (0, 0, ("Debole o gocce", "Light or drizzle", "Faible ou bruine", "Débil o llovizna")),
+            (2, 0, ("Moderata", "Moderate", "Modérée", "Moderada")),
             (5, 1, ("Forte o rovescio", "Heavy or shower", "Forte ou averse", "Fuerte o chubasco"))]),
          (("Vento a terra (manica a vento, alberi)", "Wind on the ground (windsock, trees)", "Vent au sol (manche à air, arbres)", "Viento en tierra (manga, árboles)"), [
             (0, 0, ("Leggero e costante", "Light and steady", "Léger et constant", "Ligero y constante")),
-            (1, 0, ("Moderato", "Moderate", "Modéré", "Moderado")),
-            (3, 0, ("Forte o a raffiche, manica che oscilla", "Strong or gusty, windsock swinging", "Fort ou en rafales, manche qui oscille", "Fuerte o racheado, manga oscilando")),
+            (0, 0, ("Moderato", "Moderate", "Modéré", "Moderado")),
+            (2, 0, ("Forte o a raffiche, manica che oscilla", "Strong or gusty, windsock swinging", "Fort ou en rafales, manche qui oscille", "Fuerte o racheado, manga oscilando")),
             (5, 1, ("Molto forte, difficile stare in piedi", "Very strong, hard to stand", "Très fort, difficile de tenir debout", "Muy fuerte, difícil mantenerse en pie"))]),
          (("Condizione della pista", "Runway condition", "État de la piste", "Estado de la pista"), [
             (0, 0, ("Asciutta", "Dry", "Sèche", "Seca")),
-            (1, 0, ("Umida", "Damp", "Humide", "Húmeda")),
-            (2, 0, ("Bagnata", "Wet", "Mouillée", "Mojada")),
+            (0, 0, ("Umida", "Damp", "Humide", "Húmeda")),
+            (1, 0, ("Bagnata", "Wet", "Mouillée", "Mojada")),
             (5, 1, ("Pozzanghere, ghiaccio, fango o detriti", "Puddles, ice, mud or debris", "Flaques, glace, boue ou débris", "Charcos, hielo, barro o residuos"))]),
          (("Differenza tra temperatura e punto di rugiada", "Temperature minus dew point spread", "Écart température - point de rosée", "Diferencia temperatura - punto de rocío"), [
             (0, 0, ("Oltre 5 °C", "Over 5 °C", "Plus de 5 °C", "Más de 5 °C")),
-            (1, 0, ("3-5 °C", "3-5 °C", "3-5 °C", "3-5 °C")),
-            (3, 0, ("Meno di 3 °C (nubi basse o foschia probabili)", "Under 3 °C (low cloud or mist likely)", "Moins de 3 °C (nuages bas ou brume probables)", "Menos de 3 °C (probables nubes bajas o neblina)"))]),
+            (0, 0, ("3-5 °C", "3-5 °C", "3-5 °C", "3-5 °C")),
+            (2, 0, ("Meno di 3 °C (nubi basse o foschia probabili)", "Under 3 °C (low cloud or mist likely)", "Moins de 3 °C (nuages bas ou brume probables)", "Menos de 3 °C (probables nubes bajas o neblina)"))]),
          (("Aria in volo (da chi è già in aria o dall'esperienza)", "Air in flight (from other pilots or experience)", "Air en vol (d'après les autres pilotes ou l'expérience)", "Aire en vuelo (según otros pilotos o la experiencia)"), [
             (0, 0, ("Calma", "Smooth", "Calme", "Tranquila")),
-            (2, 0, ("Termiche o turbolenza moderata", "Thermals or moderate turbulence", "Thermiques ou turbulence modérée", "Térmicas o turbulencia moderada")),
-            (4, 1, ("Turbolenza forte o riferita come brutta", "Strong turbulence or reported as bad", "Forte turbulence ou signalée mauvaise", "Turbulencia fuerte o notificada como mala"))]),
+            (1, 0, ("Termiche o turbolenza moderata", "Thermals or moderate turbulence", "Thermiques ou turbulence modérée", "Térmicas o turbulencia moderada")),
+            (5, 0, ("Turbolenza forte o riferita come brutta", "Strong turbulence or reported as bad", "Forte turbulence ou signalée mauvaise", "Turbulencia fuerte o notificada como mala"))]),
          (("Rispetto alla previsione", "Compared with the forecast", "Par rapport à la prévision", "Respecto a la previsión"), [
             (0, 0, ("Corrisponde", "Matches", "Correspond", "Coincide")),
-            (3, 0, ("Peggio di quanto previsto", "Worse than forecast", "Pire que prévu", "Peor de lo previsto"))])]
+            (2, 0, ("Peggio di quanto previsto", "Worse than forecast", "Pire que prévu", "Peor de lo previsto"))])]
     obody = "<h3>" + T4("Cosa vedi fuori", "What you see outside", "Ce que vous voyez dehors", "Lo que ve fuera") + "</h3>"
     for qi, (qt, opts) in enumerate(O):
         obody += '<div class="raq2"><div class="raqt">' + T4(*qt) + '</div><div class="rao">'
@@ -4641,7 +4641,7 @@ def render(points, metars, now, missing=(), sat=None, grid=None, apdata=None, da
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Cruscotto LIRU</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet"><style>{CSS}</style></head><body data-wx="{wx}">
 {LANG_JS}
-<header class="appbar"><div class="ttl"><span class="sweep"></span><div><h1>Cruscotto LIRU</h1><div class="mut sub">50 NM · {MODEL} · {now:%H:%M}Z · v10.10</div></div></div>
+<header class="appbar"><div class="ttl"><span class="sweep"></span><div><h1>Cruscotto LIRU</h1><div class="mut sub">50 NM · {MODEL} · {now:%H:%M}Z · v10.11</div></div></div>
 <div class="rt">{age_js}<button id="rf" class="rf" aria-label="Aggiorna / Refresh" title="Aggiorna / Refresh">⟳</button><div class="lang"><button data-l="it">IT</button><button data-l="en">EN</button><button data-l="fr">FR</button><button data-l="es">ES</button></div></div></header>
 {banner_html(points, now)}
 <main>
