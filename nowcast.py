@@ -3951,7 +3951,7 @@ def _period_sentence(pd, lg):
     return f"{sky}; {ph_s}{wd}{tp}{bs}."
 
 
-def charts_html(charts, swl_ok=False, sig=""):
+def charts_html(charts, swl_ok=False, sigtxt=""):
     """Carte ufficiali scaricate da meteoam.it: si aprono a pieno schermo toccandole. sig = blocco SIGMET gia' pronto (FIR di Roma)."""
     charts = charts or {}
     TT = {"sfc": ("Pressione al suolo prevista (ECMWF, Aeronautica Militare)", "Forecast surface pressure (ECMWF, Italian Air Force)", "Pression au sol prévue (ECMWF, Armée de l'air italienne)", "Presión en superficie prevista (ECMWF, Fuerza Aérea italiana)"),
@@ -3967,9 +3967,9 @@ def charts_html(charts, swl_ok=False, sig=""):
             continue
         out += (f'<div class="chart"><div class="s"><b>' + T4(*TT[k]) + f'</b> <span class="mut">· {html.escape(str(v.get("t", "")))}</span></div>'
                 f'<a href="charts/{v["f"]}?v={v["id"][:8]}" target="_blank" rel="noopener"><img loading="lazy" alt="" src="charts/{v["f"]}?v={v["id"][:8]}"></a></div>')
-    if not out and not sig:
+    if not out and not sigtxt:
         return ""
-    return (sig + ("<h3>" + T4("Carte ufficiali", "Official charts", "Cartes officielles", "Cartas oficiales") + "</h3>" + out if out else "")
+    return (sigtxt + ("<h3>" + T4("Carte ufficiali", "Official charts", "Cartes officielles", "Cartas oficiales") + "</h3>" + out if out else "")
             + '<div class="s mut">' + T4("Fonte: Aeronautica Militare (meteoam.it) e Met Office. Toccando una carta si apre a tutto schermo. Informazione di supporto, non un briefing ufficiale.",
                                        "Source: Italian Air Force (meteoam.it) and Met Office. Tap a chart to open it full screen. Support information, not an official briefing.",
                                        "Source : Armée de l'air italienne (meteoam.it) et Met Office. Touchez une carte pour l'ouvrir en plein écran. Information de support, pas un briefing officiel.",
@@ -4007,7 +4007,7 @@ def gafor_html(h_all):
     return rows
 
 
-def office_html(points, center, h_all, td, now, risks, frz_ft, charts=None, swl_ok=False, sig=""):
+def office_html(points, center, h_all, td, now, risks, frz_ft, charts=None, swl_ok=False, sigtxt=""):
     """Bollettino testuale della giornata, come lo darebbe un ufficio meteo."""
     LBL = {"it": "Bollettino meteorologico", "en": "Weather bulletin", "fr": "Bulletin météorologique", "es": "Boletín meteorológico"}
     cap = max((p["cape"] for p in points if p["cape"] is not None), default=None)
@@ -4101,7 +4101,7 @@ def office_html(points, center, h_all, td, now, risks, frz_ft, charts=None, swl_
                                        "Dashboard estimate from the model (low cloud base and phenomena) for LIRU: it is not the official GAFOR message, which remains the Air Force one.",
                                        "Estimation du tableau de bord à partir du modèle (base des nuages bas et phénomènes) pour LIRU : ce n'est pas le message GAFOR officiel, qui reste celui de l'Armée de l'air.",
                                        "Estimación del panel a partir del modelo (base de nubes bajas y fenómenos) para LIRU: no es el mensaje GAFOR oficial, que sigue siendo el de la Fuerza Aérea.") + '</div>'
-            + charts_html(charts, swl_ok, sig)
+            + charts_html(charts, swl_ok, sigtxt)
             + h2("Orografia", "Terrain", "Relief", "Orografía") + '<div id="of-orog" class="s">…</div>'
             + h2("Consigli per le attività", "Advice for the activities", "Conseils pour les activités", "Consejos para las actividades") + '<div id="of-rec" class="s">…</div>'
             + '<div class="s mut">' + T4("Bollettino automatico generato dai modelli: non è un briefing ufficiale. Per il volo consulta sempre le fonti ufficiali (METAR, TAF, SIGMET) e decidi con l'istruttore o il pilota.",
