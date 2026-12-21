@@ -3009,6 +3009,7 @@ CSS += r"""
 #office h3{margin:14px 0 4px;font-size:13px;color:#8f0f18;text-transform:uppercase;letter-spacing:.04em}
 #office ul{margin:4px 0 4px 18px;padding:0}
 .of-p{border-left:6px solid #6fcb8a;padding:6px 10px;margin:6px 0;background:#fff;border-radius:6px;box-shadow:0 0 0 1px #e1e1e1 inset}
+.ochips{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 4px}.och{border:1px solid #c8102e;background:#fff;color:#8a0f1c;border-radius:16px;padding:7px 13px;font-weight:700;font-size:13px}.och.on{background:#c8102e;color:#fff}
 .swbtns{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}.swb{border:1px solid #c8102e;background:#fff;color:#8a0f1c;border-radius:14px;padding:5px 11px;font-weight:700}.swb.on{background:#c8102e;color:#fff}.swbad{display:none}.swf.bad .swbad{display:block}.swlink{display:inline-block;margin-top:6px;padding:8px 14px;border-radius:10px;background:#c8102e;color:#fff;font-weight:700;text-decoration:none}\n.chart{margin:8px 0}.chart img{width:100%;height:auto;border-radius:8px;box-shadow:0 0 0 1px #e1e1e1}
 .of-p.c1{border-color:#efca2e}.of-p.c2{border-color:#f29a3c}.of-p.c3{border-color:#e8605a}
 .lang button{padding:5px 7px!important}
@@ -4173,7 +4174,14 @@ def swll_html(swl, now):
             + js + '</div>')
 
 
-def charts_html(charts, swl_ok=False, sigtxt="", swlh=""):
+def charts_note():
+    return ('<div class="s mut">' + T4("Fonte: Aeronautica Militare (meteoam.it) e Met Office. Toccando una carta si apre a tutto schermo. Informazione di supporto, non un briefing ufficiale.",
+                                       "Source: Italian Air Force (meteoam.it) and Met Office. Tap a chart to open it full screen. Support information, not an official briefing.",
+                                       "Source : Armée de l'air italienne (meteoam.it) et Met Office. Touchez une carte pour l'ouvrir en plein écran. Information de support, pas un briefing officiel.",
+                                       "Fuente: Fuerza Aérea italiana (meteoam.it) y Met Office. Toque una carta para abrirla a pantalla completa. Información de apoyo, no un briefing oficial.") + "</div>")
+
+
+def charts_html(charts, swl_ok=False, keys=("sfc", "sfc_f", "obs", "sw_f", "gafor_f", "swh"), title=True):
     """Carte ufficiali scaricate da meteoam.it: si aprono a pieno schermo toccandole. sig = blocco SIGMET gia' pronto (FIR di Roma)."""
     charts = charts or {}
     TT = {"sfc": ("Pressione al suolo prevista (ECMWF, Aeronautica Militare)", "Forecast surface pressure (ECMWF, Italian Air Force)", "Pression au sol prévue (ECMWF, Armée de l'air italienne)", "Presión en superficie prevista (ECMWF, Fuerza Aérea italiana)"),
@@ -4185,19 +4193,15 @@ def charts_html(charts, swl_ok=False, sigtxt="", swlh=""):
     TT["gafor_f"] = ("FITTIZIA - GAFOR stimato dal modello (visibilità, base nubi, pioggia)", "FICTITIOUS - GAFOR estimated from the model (visibility, cloud base, rain)", "FICTIVE - GAFOR estimé par le modèle (visibilité, base des nuages, pluie)", "FICTICIA - GAFOR estimado por el modelo (visibilidad, base de nubes, lluvia)")
     TT["sw_f"] = ("FITTIZIA - Tempo significativo stimato dal modello", "FICTITIOUS - Significant weather estimated from the model", "FICTIVE - Temps significatif estimé par le modèle", "FICTICIA - Tiempo significativo estimado por el modelo")
     out = ""
-    for k in ("sfc", "sfc_f", "obs", "sw_f", "gafor_f", "swh"):
+    for k in keys:
         v = charts.get(k)
         if not v or (k == "sfc_f" and charts.get("sfc")) or (k == "sw_f" and swl_ok):
             continue
         out += (f'<div class="chart"><div class="s"><b>' + T4(*TT[k]) + f'</b> <span class="mut">· {html.escape(str(v.get("t", "")))}</span></div>'
                 f'<a href="charts/{v["f"]}?v={v["id"][:8]}" target="_blank" rel="noopener"><img loading="lazy" alt="" src="charts/{v["f"]}?v={v["id"][:8]}"></a></div>')
-    if not out and not sigtxt and not swlh:
+    if not out:
         return ""
-    return (sigtxt + swlh + ("<h3>" + T4("Carte ufficiali", "Official charts", "Cartes officielles", "Cartas oficiales") + "</h3>" + out if out else "")
-            + '<div class="s mut">' + T4("Fonte: Aeronautica Militare (meteoam.it) e Met Office. Toccando una carta si apre a tutto schermo. Informazione di supporto, non un briefing ufficiale.",
-                                       "Source: Italian Air Force (meteoam.it) and Met Office. Tap a chart to open it full screen. Support information, not an official briefing.",
-                                       "Source : Armée de l'air italienne (meteoam.it) et Met Office. Touchez une carte pour l'ouvrir en plein écran. Information de support, pas un briefing officiel.",
-                                       "Fuente: Fuerza Aérea italiana (meteoam.it) y Met Office. Toque una carta para abrirla a pantalla completa. Información de apoyo, no un briefing oficial.") + "</div>")
+    return (("<h3>" + T4("Carte", "Charts", "Cartes", "Cartas") + "</h3>" if title else "") + out)
 
 
 def _gafor_hour(h):
@@ -4356,20 +4360,29 @@ def office_html(points, center, h_all, td, now, risks, frz_ft, charts=None, swl_
     h2 = lambda a, b, c, d: "<h3>" + T4(a, b, c, d) + "</h3>"
     hdr = T4(f"{LBL['it']} · LIRU e area 50 NM · emesso alle {now:%H:%M}Z", f"{LBL['en']} · LIRU and 50 NM area · issued at {now:%H:%M}Z",
              f"{LBL['fr']} · LIRU et zone 50 NM · émis à {now:%H:%M}Z", f"{LBL['es']} · LIRU y área de 50 NM · emitido a las {now:%H:%M}Z")
+    CH = (("b", "Bollettino", "Bulletin", "Bulletin", "Boletín"), ("a", "SIGMET / AIRMET", "SIGMET / AIRMET", "SIGMET / AIRMET", "SIGMET / AIRMET"), ("g", "GAFOR", "GAFOR", "GAFOR", "GAFOR"), ("c", "Carte", "Charts", "Cartes", "Cartas"))
+    chips = ('<div class="ochips">' + "".join(f'<button type="button" class="och{" on" if k == "b" else ""}" data-s="{k}">' + T4(a_, b_, c_, d_) + "</button>" for k, a_, b_, c_, d_ in CH) + '</div>'
+             '<script>(function(){var r=document.currentScript.parentNode;r.querySelectorAll(".och").forEach(function(b){b.onclick=function(){var k=b.getAttribute("data-s");'
+             'r.querySelectorAll(".och").forEach(function(x){x.classList.toggle("on",x===b)});r.querySelectorAll(".osec").forEach(function(x){x.style.display=x.getAttribute("data-s")===k?"":"none"});window.scrollTo(0,0)}})})()</script>')
     return ('<div class="card" id="office"><h2>' + T4("Ufficio meteo", "Weather office", "Bureau météo", "Oficina meteorológica") + '</h2>'
             f'<div class="s mut">{hdr}</div>'
+            + chips
+            + '<div class="osec" data-s="b">'
             + h2("Situazione generale", "General situation", "Situation générale", "Situación general") + f'<div class="s">{gen}</div>'
             + h2("Evoluzione nelle prossime 24 ore", "Evolution over the next 24 hours", "Évolution sur les 24 prochaines heures", "Evolución en las próximas 24 horas") + ev
             + h2("Fenomeni significativi", "Significant phenomena", "Phénomènes significatifs", "Fenómenos significativos") + ph + tr_txt
             + h2("Quota di zero termico, ghiaccio, turbolenza", "Freezing level, icing, turbulence", "Isotherme 0 °C, givrage, turbulence", "Isoterma 0 °C, engelamiento, turbulencia") + f'<div class="s">{alt}</div>'
-            + h2("GAFOR stimato", "Estimated GAFOR", "GAFOR estimé", "GAFOR estimado") + gafor_html(h_all) + gafor_tab_html()
-            + '<div class="s mut">' + T4("Stima del cruscotto dal modello (base delle nubi basse e fenomeni) per LIRU: non è il messaggio GAFOR ufficiale, che resta quello dell'Aeronautica Militare.",
-                                       "Dashboard estimate from the model (low cloud base and phenomena) for LIRU: it is not the official GAFOR message, which remains the Air Force one.",
-                                       "Estimation du tableau de bord à partir du modèle (base des nuages bas et phénomènes) pour LIRU : ce n'est pas le message GAFOR officiel, qui reste celui de l'Armée de l'air.",
-                                       "Estimación del panel a partir del modelo (base de nubes bajas y fenómenos) para LIRU: no es el mensaje GAFOR oficial, que sigue siendo el de la Fuerza Aérea.") + '</div>'
-            + charts_html(charts, swl_ok, sigtxt, swlh)
             + h2("Orografia", "Terrain", "Relief", "Orografía") + '<div id="of-orog" class="s">…</div>'
             + h2("Consigli per le attività", "Advice for the activities", "Conseils pour les activités", "Consejos para las actividades") + '<div id="of-rec" class="s">…</div>'
+            + '</div><div class="osec" data-s="a" style="display:none">' + (sigtxt or "") + '</div>'
+            + '<div class="osec" data-s="g" style="display:none">'
+            + h2("GAFOR stimato", "Estimated GAFOR", "GAFOR estimé", "GAFOR estimado") + charts_html(charts, False, ("gafor_f",), False) + gafor_tab_html()
+            + h2("GAFOR per LIRU, ora per ora", "GAFOR for LIRU, hour by hour", "GAFOR pour LIRU, heure par heure", "GAFOR para LIRU, hora por hora") + gafor_html(h_all)
+            + '<div class="s mut">' + T4("Stima del cruscotto dal modello: non è il messaggio GAFOR ufficiale, che resta quello dell'Aeronautica Militare.",
+                                       "Dashboard estimate from the model: it is not the official GAFOR message, which remains the Air Force one.",
+                                       "Estimation du tableau de bord à partir du modèle : ce n'est pas le message GAFOR officiel, qui reste celui de l'Armée de l'air.",
+                                       "Estimación del panel a partir del modelo: no es el mensaje GAFOR oficial, que sigue siendo el de la Fuerza Aérea.") + '</div></div>'
+            + '<div class="osec" data-s="c" style="display:none">' + (swlh or "") + charts_html(charts, False, ("sfc", "sfc_f", "sw_f", "obs", "swh")) + charts_note() + '</div>'
             + '<div class="s mut">' + T4("Bollettino automatico generato dai modelli: non è un briefing ufficiale. Per il volo consulta sempre le fonti ufficiali (METAR, TAF, SIGMET) e decidi con l'istruttore o il pilota.",
                                        "Automatic bulletin generated from models: it is not an official briefing. Before flying always check official sources (METAR, TAF, SIGMET) and decide with the instructor or pilot.",
                                        "Bulletin automatique généré à partir de modèles : ce n'est pas un briefing officiel. Avant le vol, consultez toujours les sources officielles (METAR, TAF, SIGMET) et décidez avec l'instructeur ou le pilote.",
@@ -4519,7 +4532,7 @@ def render(points, metars, now, missing=(), sat=None, grid=None, apdata=None, da
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Cruscotto LIRU</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet"><style>{CSS}</style></head><body data-wx="{wx}">
 {LANG_JS}
-<header class="appbar"><div class="ttl"><span class="sweep"></span><div><h1>Cruscotto LIRU</h1><div class="mut sub">50 NM · {MODEL} · {now:%H:%M}Z · v10.5</div></div></div>
+<header class="appbar"><div class="ttl"><span class="sweep"></span><div><h1>Cruscotto LIRU</h1><div class="mut sub">50 NM · {MODEL} · {now:%H:%M}Z · v10.6</div></div></div>
 <div class="rt">{age_js}<button id="rf" class="rf" aria-label="Aggiorna / Refresh" title="Aggiorna / Refresh">⟳</button><div class="lang"><button data-l="it">IT</button><button data-l="en">EN</button><button data-l="fr">FR</button><button data-l="es">ES</button></div></div></header>
 {banner_html(points, now)}
 <main>
