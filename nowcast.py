@@ -563,7 +563,7 @@ def swll_conf():
 
 
 MM_API = "https://cm.meteoam.it/content/published/api/v1.1/"
-MM_TOK = {"swll": "98b13e8e1bae4b9baf957b0062164421", "swh": "a41b6ce975f141c2859c6202515b13fd", "suolo_prev": "910b4338aa294dd9803c6ae32891c531"}
+MM_TOK = {"airmet": "f2e045c739f841179a0c9601efd7903c", "obs": "107940e81913435895778c08e747ce4b", "swll": "98b13e8e1bae4b9baf957b0062164421", "swh": "a41b6ce975f141c2859c6202515b13fd", "suolo_prev": "910b4338aa294dd9803c6ae32891c531"}
 MM_UA = {"User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124 Safari/537.36", "Accept": "*/*"}
 
 
@@ -641,6 +641,53 @@ def fetch_sigmets(now):
     return out
 
 
+def _ll(m):
+    return (int(m.group(2)) + int(m.group(3)) / 60) * (1 if m.group(1) == "N" else -1), (int(m.group(5)) + int(m.group(6)) / 60) * (1 if m.group(4) == "E" else -1)
+
+
+def fetch_airmets(now):
+    """AIRMET validi della FIR di Roma (LIRR) dal canale testi di meteoam.it."""
+    its = _mm_items("airmet", 30)
+    out, cnl = [], set()
+    t = now.timestamp()
+    for it in its:
+        b = _fv(it, "body") or ""
+        b1 = re.sub(r"\s+", " ", b)
+        m = re.search(r"(LIRR|LIMM) AIRMET (\d+) VALID (\d{6})/(\d{6})", b1)
+        if not m or m.group(1) != "LIRR":
+            continue
+        try:
+            ed = dt.datetime.fromisoformat(str(_fv(it, "enddate")).replace("Z", "+00:00")).timestamp()
+            sd = dt.datetime.fromisoformat(str(_fv(it, "startdate")).replace("Z", "+00:00")).timestamp()
+        except (TypeError, ValueError):
+            continue
+        if re.search(r"CNL AIRMET (\d+)", b1):
+            cnl.add(re.search(r"CNL AIRMET (\d+)", b1).group(1))
+            continue
+        co = [{"lat": a, "lon": o} for a, o in (_ll(x) for x in re.finditer(r"(N|S)(\d{2})(\d{2}) (E|W)(\d{3})(\d{2})", b1))]
+        hz = re.search(r"FIR (.*?) (?:FCST|OBS )", b1)
+        out.append({"id": m.group(2), "hz": (hz.group(1) if hz else "AIRMET"), "q": "", "f": sd, "to": ed, "top": None, "base": None, "raw": b1.strip(" ="),
+                    "co": [[c["lat"], c["lon"]] for c in co], "d": round(_sig_dist(co), 0) if co else None})
+    return [x for x in out if x["id"] not in cnl and x["to"] >= t]
+
+
+def _state(name, fn, now):
+    p = _chart_dir() / name
+    old = {}
+    try:
+        old = json.loads(p.read_text())
+    except (OSError, ValueError):
+        pass
+    try:
+        lst = fn(now)
+        old = {"ts": now.timestamp(), "l": lst}
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_text(json.dumps(old))
+    except Exception as e:  # noqa: BLE001
+        print(name, "non scaricato:", str(e)[:100])
+    return [x for x in old.get("l", []) if (x.get("to") or 0) >= now.timestamp()], old.get("ts")
+
+
 def sigmets_state(now):
     """Elenco SIGMET con ripiego sull'ultima copia; ritorna (lista, aggiornato_alle_epoch)."""
     p = _chart_dir() / "sigmet.json"
@@ -659,7 +706,7 @@ def sigmets_state(now):
     return [x for x in old.get("l", []) if (x.get("to") or 0) >= now.timestamp()], old.get("ts")
 
 
-def draw_sigmet_map(sigs, now):
+def draw_sigmet_map(sigs, now, airs=()):
     """Mappa dei SIGMET della FIR di Roma con LIRU e il cerchio di 50 NM. Ritorna il nome del file o None."""
     try:
         import numpy as np
@@ -684,13 +731,18 @@ def draw_sigmet_map(sigs, now):
             near = x.get("d") is not None and x["d"] <= 50
             ax.fill([c[1] for c in co], [c[0] for c in co], color="#e8302a" if near else "#f0a030", alpha=0.45, ec="#8a0f1c", lw=1)
             ax.text(sum(c[1] for c in co) / len(co), sum(c[0] for c in co) / len(co), f'{x.get("hz")}\n{x["id"].split("-")[0]}', ha="center", va="center", fontsize=8, weight="bold")
+    for x in airs:
+        co = x.get("co") or []
+        if len(co) >= 3:
+            ax.fill([c[1] for c in co], [c[0] for c in co], color="#2f6fd0", alpha=0.35, ec="#1f4e9c", lw=1, hatch="//")
+            ax.text(sum(c[1] for c in co) / len(co), sum(c[0] for c in co) / len(co), f'AIRMET\n{x["id"]}', ha="center", va="center", fontsize=8, weight="bold", color="#1f3a7a")
     ax.set_xlim(6, 19)
     ax.set_ylim(35.5, 46.5)
     ax.set_aspect(1 / math.cos(math.radians(41)))
     ax.set_xticks([])
     ax.set_yticks([])
-    fig.text(0.5, 0.965, "SIGMET validi - FIR Roma (LIRR)", ha="center", fontsize=10, weight="bold", color="#8a0f1c")
-    fig.text(0.5, 0.93, "rosso = entro 50 NM da LIRU, arancio = nel resto della FIR - " + now.strftime("%d %H:%MZ"), ha="center", fontsize=8.5, color="#444")
+    fig.text(0.5, 0.965, "SIGMET e AIRMET validi - FIR Roma (LIRR)", ha="center", fontsize=10, weight="bold", color="#8a0f1c")
+    fig.text(0.5, 0.93, "SIGMET: rosso entro 50 NM da LIRU, arancio resto FIR; AIRMET: azzurro - " + now.strftime("%d %H:%MZ"), ha="center", fontsize=8.5, color="#444")
     d = _chart_dir()
     d.mkdir(parents=True, exist_ok=True)
     fig.savefig(d / "sigm.png", dpi=100)
@@ -698,14 +750,14 @@ def draw_sigmet_map(sigs, now):
     return "sigm.png"
 
 
-def sigmet_html(sigs, ts, now):
+def sigmet_html(sigs, ts, now, kind="SIGMET"):
     """Sezione di testo con i SIGMET validi per la FIR di Roma e quanto distano da LIRU."""
     HZ = {"TS": ("temporale", "thunderstorm", "orage", "tormenta"), "TURB": ("turbolenza", "turbulence", "turbulence", "turbulencia"), "ICE": ("ghiaccio", "icing", "givrage", "engelamiento"),
           "MTW": ("onde orografiche", "mountain waves", "ondes orographiques", "ondas orográficas"), "VA": ("cenere vulcanica", "volcanic ash", "cendres volcaniques", "ceniza volcánica"),
           "GR": ("grandine", "hail", "grêle", "granizo"), "SEV TURB": ("turbolenza forte", "severe turbulence", "forte turbulence", "turbulencia fuerte")}
     stale = ts is None or (now.timestamp() - ts) > 3600
     if ts is None:
-        return '<div class="s mut">' + T4("SIGMET non disponibili in questo momento.", "SIGMET not available right now.", "SIGMET indisponibles pour le moment.", "SIGMET no disponibles por ahora.") + "</div>"
+        return '<div class="s mut">' + T4(f"{kind} non disponibili in questo momento.", f"{kind} not available right now.", f"{kind} indisponibles pour le moment.", f"{kind} no disponibles por ahora.") + "</div>"
     out = ""
     for x in sorted(sigs, key=lambda z: z["d"] if z["d"] is not None else 999):
         d = x["d"]
@@ -715,10 +767,11 @@ def sigmet_html(sigs, ts, now):
         fl = f' · FL{x["top"] // 100}' if x.get("top") else ""
         where = (T4("interessa l'area di LIRU", "affects the LIRU area", "concerne la zone de LIRU", "afecta el área de LIRU") if near else
                  T4(f"a circa {d:.0f} NM da LIRU", f"about {d:.0f} NM from LIRU", f"à environ {d:.0f} NM de LIRU", f"a unos {d:.0f} NM de LIRU")) if d is not None else ""
-        out += (f'<div class="of-p c{3 if near else 1}"><b>SIGMET {html.escape(str(x["id"]).split("-")[0])}</b> · ' + T4(*hz) + f' · {a:%H:%M}–{b:%H:%M}Z{fl}<br><b>{where}</b>'
+        out += (f'<div class="of-p c{3 if near else 1}"><b>{kind} {html.escape(str(x["id"]).split("-")[0])}</b> · ' + T4(*hz) + f' · {a:%H:%M}–{b:%H:%M}Z{fl}<br><b>{where}</b>'
                 f'<div class="mut" style="font-size:11px;margin-top:3px">{html.escape(x["raw"])}</div></div>')
     if not out:
-        out = '<div class="of-p c0">' + T4("Nessun SIGMET valido per la FIR di Roma (LIRR).", "No valid SIGMET for the Rome FIR (LIRR).", "Aucun SIGMET valide pour la FIR de Rome (LIRR).", "Ningún SIGMET válido para la FIR de Roma (LIRR).") + "</div>"
+        out = '<div class="of-p c0">' + (T4("Nessun SIGMET valido per la FIR di Roma (LIRR).", "No valid SIGMET for the Rome FIR (LIRR).", "Aucun SIGMET valide pour la FIR de Rome (LIRR).", "Ningún SIGMET válido para la FIR de Roma (LIRR).") if kind == "SIGMET" else
+                                         T4("Nessun AIRMET pubblicato per la FIR di Roma (LIRR).", "No AIRMET published for the Rome FIR (LIRR).", "Aucun AIRMET publié pour la FIR de Rome (LIRR).", "Ningún AIRMET publicado para la FIR de Roma (LIRR).")) + "</div>"
     if stale:
         out += '<div class="s mut">' + T4("Attenzione: elenco non aggiornato di recente.", "Warning: list not refreshed recently.", "Attention : liste non actualisée récemment.", "Atención: lista no actualizada recientemente.") + "</div>"
     return out
@@ -750,7 +803,7 @@ def fetch_charts(old=None):
             plan.append(("sfc", "suolo_prev", it, t.strftime("%Y-%m-%dT%H:%MZ")))
     except Exception as e:  # noqa: BLE001
         print("Carta al suolo:", str(e)[:100])
-    for key, tok, pref in (("air", "swll", "WAIY31"), ("swh", "swh", "SWM-AreaEUR")):
+    for key, tok, pref in (("swh", "swh", "SWM-AreaEUR"), ("obs", "obs", "TBAC")):
         try:
             its = _mm_items(tok, 30)
             it = next((i for i in its if pref in (i.get("name") or "")), None)
@@ -890,11 +943,21 @@ def fetch_swll():
     now = dt.datetime.now(dt.timezone.utc)
     out = {}
     urls = []
+    sp = _chart_dir() / "swll_urls.json"
     try:
         urls = scrape_swll_urls()
         print("SWLL: indirizzi letti dal sito:", len(urls))
+        if urls:
+            sp.parent.mkdir(parents=True, exist_ok=True)
+            sp.write_text(json.dumps(urls))
     except Exception as e:  # noqa: BLE001
         print("SWLL: lettura automatica non riuscita:", str(e)[:100])
+    if not urls:
+        try:
+            urls = json.loads(sp.read_text())
+            print("SWLL: uso l'ultimo elenco salvato:", len(urls))
+        except (OSError, ValueError):
+            urls = []
     for u in (urls or swll_conf().get("urls", [])):
         m = SWLL_RE2.search(u)
         if not m:
@@ -3957,11 +4020,12 @@ def charts_html(charts, swl_ok=False, sigtxt=""):
     TT = {"sfc": ("Pressione al suolo prevista (ECMWF, Aeronautica Militare)", "Forecast surface pressure (ECMWF, Italian Air Force)", "Pression au sol prévue (ECMWF, Armée de l'air italienne)", "Presión en superficie prevista (ECMWF, Fuerza Aérea italiana)"),
           "sig": ("SIGMET sull'Italia (grafico)", "SIGMET over Italy (chart)", "SIGMET sur l'Italie (carte)", "SIGMET sobre Italia (gráfico)"),
           "air": ("AIRMET su tutta l'Italia (cerca la zona di Roma)", "AIRMET for all of Italy (look for the Rome area)", "AIRMET pour toute l'Italie (cherchez la zone de Rome)", "AIRMET para toda Italia (busque la zona de Roma)"),
+          "obs": ("Osservazioni al suolo sull'Italia (Aeronautica Militare)", "Surface observations over Italy (Italian Air Force)", "Observations au sol sur l'Italie (Armée de l'air italienne)", "Observaciones en superficie sobre Italia (Fuerza Aérea italiana)"),
           "swh": ("Tempo significativo alto livello, Europa (Met Office)", "High-level significant weather, Europe (Met Office)", "Temps significatif haut niveau, Europe (Met Office)", "Tiempo significativo alto nivel, Europa (Met Office)")}
     TT["sfc_f"] = ("FITTIZIA - Pressione al suolo stimata dal modello", "FICTITIOUS - Surface pressure estimated from the model", "FICTIVE - Pression au sol estimée par le modèle", "FICTICIA - Presión en superficie estimada por el modelo")
     TT["sw_f"] = ("FITTIZIA - Tempo significativo stimato dal modello", "FICTITIOUS - Significant weather estimated from the model", "FICTIVE - Temps significatif estimé par le modèle", "FICTICIA - Tiempo significativo estimado por el modelo")
     out = ""
-    for k in ("sfc", "sfc_f", "sw_f", "air", "swh"):
+    for k in ("sfc", "sfc_f", "obs", "sw_f", "swh"):
         v = charts.get(k)
         if not v or (k == "sfc_f" and charts.get("sfc")) or (k == "sw_f" and swl_ok):
             continue
@@ -4174,7 +4238,7 @@ def render(points, metars, now, missing=(), sat=None, grid=None, apdata=None, da
     pe.update({"turb": tl_, "ice": il, "frz": ft})
     best_id = max(MM["weights"], key=MM["weights"].get) if MM.get("weights") else MODEL
     try:
-        swl = cached("swll", 60, fetch_swll, now) or []
+        swl = cached("swll", 10, fetch_swll, now) or []
     except Exception as e:  # noqa: BLE001
         print("SWLL non disponibile:", e)
         swl = []
@@ -4200,7 +4264,9 @@ def render(points, metars, now, missing=(), sat=None, grid=None, apdata=None, da
     try:
         sgs, sts = sigmets_state(now)
         sigblk = "<h3>" + T4("SIGMET FIR Roma (LIRR)", "SIGMET Rome FIR (LIRR)", "SIGMET FIR de Rome (LIRR)", "SIGMET FIR de Roma (LIRR)") + "</h3>" + sigmet_html(sgs, sts, now)
-        if sgs and draw_sigmet_map(sgs, now):
+        ars, ats = _state("airmet.json", fetch_airmets, now)
+        sigblk += "<h3>" + T4("AIRMET FIR Roma (LIRR)", "AIRMET Rome FIR (LIRR)", "AIRMET FIR de Rome (LIRR)", "AIRMET FIR de Roma (LIRR)") + "</h3>" + sigmet_html(ars, ats, now, "AIRMET")
+        if (sgs or ars) and draw_sigmet_map(sgs, now, ars):
             sigblk += (f'<div class="chart"><a href="charts/sigm.png?v={int(now.timestamp()) // 300}" target="_blank" rel="noopener"><img loading="lazy" alt="" src="charts/sigm.png?v={int(now.timestamp()) // 300}"></a></div>')
             if (_chart_dir() / "sigm.png").exists() and _chart_dir().resolve() != (DOCS / "charts").resolve():
                 (DOCS / "charts").mkdir(parents=True, exist_ok=True)
@@ -4251,7 +4317,7 @@ def render(points, metars, now, missing=(), sat=None, grid=None, apdata=None, da
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Cruscotto LIRU</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet"><style>{CSS}</style></head><body data-wx="{wx}">
 {LANG_JS}
-<header class="appbar"><div class="ttl"><span class="sweep"></span><div><h1>Cruscotto LIRU</h1><div class="mut sub">50 NM · {MODEL} · {now:%H:%M}Z · v9.9</div></div></div>
+<header class="appbar"><div class="ttl"><span class="sweep"></span><div><h1>Cruscotto LIRU</h1><div class="mut sub">50 NM · {MODEL} · {now:%H:%M}Z · v10.0</div></div></div>
 <div class="rt">{age_js}<button id="rf" class="rf" aria-label="Aggiorna / Refresh" title="Aggiorna / Refresh">⟳</button><div class="lang"><button data-l="it">IT</button><button data-l="en">EN</button><button data-l="fr">FR</button><button data-l="es">ES</button></div></div></header>
 {banner_html(points, now)}
 <main>
