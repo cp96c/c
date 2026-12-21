@@ -1,18 +1,5 @@
-err Expecting value: line 1 column 1 (char 0)
-## airmet_page 200
-  AIRMET/WAIY31LIIB211011.TXT | 2026-12-21T10:11:11.720+00:00 | keys=['date', 'enddate', 'location', 'mapimage', 'mapimage_list', 'startdate', 'body']
-  AIRMET/WAIY31LIIB211010.TXT | 2026-12-21T10:10:11.931+00:00 | keys=['date', 'enddate', 'location', 'mapimage', 'mapimage_list', 'startdate', 'body']
-  AIRMET/WAIY31LIIB210856.TXT | 2026-12-21T08:56:14.876+00:00 | keys=['date', 'enddate', 'location', 'mapimage', 'mapimage_list', 'startdate', 'body']
-  AIRMET/WAIY32LIIB210817.TXT | 2026-12-21T08:18:07.787+00:00 | keys=['date', 'enddate', 'location', 'mapimage', 'mapimage_list', 'startdate', 'body']
-  AIRMET/WAIY33LIIB210816.TXT | 2026-12-21T08:16:11.255+00:00 | keys=['date', 'enddate', 'location', 'mapimage', 'mapimage_list', 'startdate', 'body']
-  AIRMET/WAIY33LIIB210812.TXT | 2026-12-21T08:12:10.162+00:00 | keys=['date', 'enddate', 'location', 'mapimage', 'mapimage_list', 'startdate', 'body']
-  first: {"id": "0a207b94-9ea3-4be6-a7a7-4d3db8f32125", "type": "Integration-Sigmet", "name": "AIRMET/WAIY31LIIB211011.TXT", "slug": "1797847871_AIRMET_WAIY31LIIB211011.TXT", "fields": {"date": {"value": "2026-12-21T10:11:11.720+00:00", "timezone": "UTC"}, "enddate": {"value": "2026-12-21T13:30:00.000+00:00", "timezone": "UTC"}, "location": "WAIY31", "mapimage": {"links": [{"href": "https://cm.meteoam.it/content/published/api/v1.1/item/1f274c8d-3d1c-4fbb-9355-7973ae5b94c8?channelToken=f2e045c739f841179a0c9601efd7903c"}], "id": "1f274c8d-3d1c-4fbb-9355-7973ae5b94c8", "Integration-Type": "Integration-Image"}, "mapimage_list": [{"links": [{"href": "https://cm.meteoam.it/content/published/api/v1.1/item/1f274c8d-3d1c-4fbb-9355-7973ae5b94c8?channelToken=f2e045c739f841179a0c9601efd7903c"}], "id": "1f274c8d-3d1c-4fbb-9355-7973ae5b94c8", "Integration-Type": "Integration-Image"}], "startdate": {"value": "2026-12-21T10:30:00.000+00:00", "timezone": "UTC"}, "body": "WAIY31 LIIB 211011\r\r\nLIMM AIRMET 10 VALID 211030/211330 LIIB-\r\r\nLIMM MILANO FIR MT OBSC FCST WI N4342 E01151 - N4355 E01115 - N4358\r\r\nE01027 - N4412 E00947 - N4429 E00859 - N4446 E00859 - N4435 E01059 -\r\r\nN4357 E01230 - N4337 E0
-## sigmet_page 200
-  SIGMET/WSIY32LIIB211032.TXT | 2026-12-21T10:32:12.211+00:00 | keys=['date', 'enddate', 'location', 'mapimage', 'mapimage_list', 'startdate', 'body']
-  SIGMET/WSIY32LIIB211031.TXT | 2026-12-21T10:31:13.538+00:00 | keys=['date', 'enddate', 'location', 'mapimage', 'mapimage_list', 'startdate', 'body']
-  SIGMET/WSIY32LIIB210528.TXT | 2026-12-21T05:28:05.941+00:00 | keys=['date', 'enddate', 'location', 'mapimage', 'mapimage_list', 'startdate', 'body']
-  SIGMET/WSIY32LIIB201836.TXT | 2026-12-20T18:37:12.733+00:00 | keys=['date', 'enddate', 'location', 'mapimage', 'mapimage_list', 'startdate', 'body']
-  SIGMET/WSIY31LIIB201650.TXT | 2026-12-20T16:51:13.215+00:00 | keys=['date', 'enddate', 'location', 'mapimage', 'mapimage_list', 'startdate', 'body']
-  SIGMET/WSIY33LIIB201333.TXT | 2026-12-20T13:34:08.019+00:00 | keys=['date', 'enddate', 'location', 'mapimage', 'mapimage_list', 'startdate', 'body']
-  first: {"id": "ab52da87-f9d0-47ca-bd15-df5f41e64de9", "type": "Integration-Sigmet", "name": "SIGMET/WSIY32LIIB211032.TXT", "slug": "1797849132_SIGMET_WSIY32LIIB211032.TXT", "fields": {"date": {"value": "2026-12-21T10:32:12.211+00:00", "timezone": "UTC"}, "enddate": {"value": "2026-12-21T12:00:00.000+00:00", "timezone": "UTC"}, "location": "WSIY32", "mapimage": {"links": [{"href": "https://cm.meteoam.it/content/published/api/v1.1/item/c6948c3d-0eee-41cf-b5f8-fb013b96af72?channelToken=751e525e64c445389043bc1cf6bc0b74"}], "id": "c6948c3d-0eee-41cf-b5f8-fb013b96af72", "Integration-Type": "Integration-Image"}, "mapimage_list": [{"links": [{"href": "https://cm.meteoam.it/content/published/api/v1.1/item/c6948c3d-0eee-41cf-b5f8-fb013b96af72?channelToken=751e525e64c445389043bc1cf6bc0b74"}], "id": "c6948c3d-0eee-41cf-b5f8-fb013b96af72", "Integration-Type": "Integration-Image"}], "startdate": {"value": "2026-12-21T10:35:00.000+00:00", "timezone": "UTC"}, "body": "WSIY32 LIIB 211032\r\r\nLIRR SIGMET 6 VALID 211035/211200 LIIB-\r\r\nLIRR ROMA FIR SQL TS FCST WI N3632 E01543 - N3632 E01640 - N3721\r\r\nE01703 - N3738 E01627 - N3634 E01529 - N3632 E01543 - N3632 E01543\r\r\nTOP FL330 MOV ENE NC=\r\r\n\r
-## generic90 200
+try 0: 200 text/html 13454
+try 1: 200 text/html 13479
+try 2: 200 text/html 13489
+try 3: 200 text/html 13449
+try 4: 200 text/html 13492
