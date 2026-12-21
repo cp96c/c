@@ -3787,18 +3787,7 @@ def map_data(points, sat, grid=None, apdata=None, extra=None):
 
 def risk_html():
     """Risk assessment: domande su pilota, aeromobile, ambiente e pressioni esterne (modello PAVE / IMSAFE) + stima meteo del cruscotto."""
-    Q = [("P", ("Pilota", "Pilot", "Pilote", "Piloto"), [
-            (2, 0, ("Ho dormito meno di 7 ore o mi sento stanco?", "Did I sleep less than 7 hours or do I feel tired?", "Ai-je dormi moins de 7 heures ou suis-je fatigué ?", "¿He dormido menos de 7 horas o me siento cansado?"),
-             ("Riposa o vola con l'istruttore; evita le attività impegnative.", "Rest or fly with the instructor; avoid demanding activities.", "Reposez-vous ou volez avec l'instructeur ; évitez les activités exigeantes.", "Descanse o vuele con el instructor; evite actividades exigentes.")),
-            (3, 1, ("Ho malessere, raffreddore o assumo farmaci?", "Am I unwell, have a cold or take medication?", "Suis-je malade, enrhumé ou sous médicaments ?", "¿Estoy enfermo, resfriado o tomo medicamentos?"),
-             ("Non volare finché non stai bene; chiedi al medico aeronautico.", "Do not fly until you feel well; ask the aviation doctor.", "Ne volez pas tant que vous n'allez pas bien ; consultez le médecin aéronautique.", "No vuele hasta estar bien; consulte al médico aeronáutico.")),
-            (2, 0, ("Sono sotto stress o distratto da altri pensieri?", "Am I stressed or distracted by other matters?", "Suis-je stressé ou distrait par d'autres soucis ?", "¿Estoy estresado o distraído por otros asuntos?"),
-             ("Fai una pausa e un briefing con calma; se non passa, rimanda.", "Take a break and brief calmly; if it does not pass, postpone.", "Faites une pause et un briefing au calme ; sinon, reportez.", "Haga una pausa y un briefing con calma; si no pasa, posponga.")),
-            (1, 0, ("Non ho mangiato o bevuto regolarmente nelle ultime ore?", "Have I not eaten or drunk regularly in the last hours?", "Ai-je mal mangé ou bu ces dernières heures ?", "¿No he comido o bebido con regularidad en las últimas horas?"),
-             ("Mangia e bevi prima del volo; porta acqua a bordo.", "Eat and drink before the flight; bring water on board.", "Mangez et buvez avant le vol ; emportez de l'eau.", "Coma y beba antes del vuelo; lleve agua a bordo.")),
-            (2, 0, ("Ho volato meno di 3 volte negli ultimi 30 giorni?", "Have I flown fewer than 3 times in the last 30 days?", "Ai-je volé moins de 3 fois ces 30 derniers jours ?", "¿He volado menos de 3 veces en los últimos 30 días?"),
-             ("Fai un volo con l'istruttore o limita il programma a manovre semplici.", "Fly with an instructor or limit the plan to simple manoeuvres.", "Volez avec un instructeur ou limitez-vous à des manœuvres simples.", "Vuele con un instructor o limite el plan a maniobras simples."))]),
-         ("A", ("Aeromobile", "Aircraft", "Aéronef", "Aeronave"), [
+    Q = [("A", ("Aeromobile", "Aircraft", "Aéronef", "Aeronave"), [
             (3, 1, ("L'aeromobile ha avarie, limitazioni o manutenzione in sospeso?", "Does the aircraft have defects, limitations or pending maintenance?", "L'aéronef a-t-il des pannes, limitations ou une maintenance en attente ?", "¿La aeronave tiene averías, limitaciones o mantenimiento pendiente?"),
              ("Non partire finché non è risolto o approvato dalla manutenzione.", "Do not depart until resolved or approved by maintenance.", "Ne partez pas avant résolution ou accord de la maintenance.", "No salga hasta que se resuelva o lo apruebe mantenimiento.")),
             (3, 1, ("Il carburante non copre volo, riserva e un margine?", "Does the fuel not cover the flight, reserve and a margin?", "Le carburant ne couvre-t-il pas le vol, la réserve et une marge ?", "¿El combustible no cubre el vuelo, la reserva y un margen?"),
@@ -3894,10 +3883,10 @@ def risk_html():
     rr = "".join(f'<div class="rar l{i}" data-l="{i}">' + T4(*t) + "</div>" for i, t in enumerate(res))
     names = (("tg", "Touch and go"), ("cons", "Consolidation"), ("nav", "Navigation"))
     btns = "".join(f'<button type="button" class="rab{" on" if k == "tg" else ""}" data-k="{k}">{n}</button>' for k, n in names)
-    intro = T4("Guarda fuori e rispondi: scegli per ogni domanda l'opzione che descrive meglio quello che vedi, poi spunta le domande vere su di te e sull'aeromobile (⚠ = fattore critico). Il meteo previsto è già stimato dal cruscotto per l'attività scelta e il rischio si aggiorna mentre rispondi.",
-               "Look outside and answer: for each question pick the option that best describes what you see, then tick the statements that are true about you and the aircraft (⚠ = critical factor). The forecast weather is already estimated by the dashboard for the chosen activity and the risk updates as you answer.",
-               "Regardez dehors et répondez : pour chaque question choisissez l'option qui décrit le mieux ce que vous voyez, puis cochez ce qui est vrai pour vous et l'aéronef (⚠ = facteur critique). La météo prévue est déjà estimée par le tableau pour l'activité choisie et le risque se met à jour au fil des réponses.",
-               "Mire fuera y responda: en cada pregunta elija la opción que mejor describa lo que ve, luego marque lo que es cierto sobre usted y la aeronave (⚠ = factor crítico). El tiempo previsto ya está estimado por el panel para la actividad elegida y el riesgo se actualiza al responder.")
+    intro = T4("Guarda fuori e rispondi: scegli per ogni domanda l'opzione che descrive meglio quello che vedi, poi spunta le domande vere sull'aeromobile e sulla pianificazione (⚠ = fattore critico). Il meteo previsto è già stimato dal cruscotto per l'attività scelta e il rischio si aggiorna mentre rispondi.",
+               "Look outside and answer: for each question pick the option that best describes what you see, then tick the statements that are true about the aircraft and the planning (⚠ = critical factor). The forecast weather is already estimated by the dashboard for the chosen activity and the risk updates as you answer.",
+               "Regardez dehors et répondez : pour chaque question choisissez l'option qui décrit le mieux ce que vous voyez, puis cochez ce qui est vrai pour l'aéronef et la planification (⚠ = facteur critique). La météo prévue est déjà estimée par le tableau pour l'activité choisie et le risque se met à jour au fil des réponses.",
+               "Mire fuera y responda: en cada pregunta elija la opción que mejor describa lo que ve, luego marque lo que es cierto sobre la aeronave y la planificación (⚠ = factor crítico). El tiempo previsto ya está estimado por el panel para la actividad elegida y el riesgo se actualiza al responder.")
     return ('<div class="card" id="ra"><h2>Risk assessment</h2><div class="s">' + intro + f'</div><div class="swbtns">{btns}</div><div id="ra-w" class="of-p c0">…</div>{obody}{body}'
             f'<div id="ra-sc" class="s mut" style="margin-top:8px"></div><div id="ra-why" class="s"></div>{rr}'
             '<div class="s mut">' + T4("Strumento di supporto basato sul modello PAVE/IMSAFE: non sostituisce il giudizio del pilota e dell'istruttore né le procedure della scuola.",
@@ -4672,7 +4661,7 @@ def render(points, metars, now, missing=(), sat=None, grid=None, apdata=None, da
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Cruscotto LIRU</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet"><style>{CSS}</style></head><body data-wx="{wx}">
 {LANG_JS}
-<header class="appbar"><div class="ttl"><span class="sweep"></span><div><h1>Cruscotto LIRU</h1><div class="mut sub">50 NM · {MODEL} · {now:%H:%M}Z · v10.8</div></div></div>
+<header class="appbar"><div class="ttl"><span class="sweep"></span><div><h1>Cruscotto LIRU</h1><div class="mut sub">50 NM · {MODEL} · {now:%H:%M}Z · v10.9</div></div></div>
 <div class="rt">{age_js}<button id="rf" class="rf" aria-label="Aggiorna / Refresh" title="Aggiorna / Refresh">⟳</button><div class="lang"><button data-l="it">IT</button><button data-l="en">EN</button><button data-l="fr">FR</button><button data-l="es">ES</button></div></div></header>
 {banner_html(points, now)}
 <main>
