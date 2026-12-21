@@ -3468,8 +3468,11 @@ var lv=sum>=20?3:sum>=12?2:sum>=6?1:0;if(crit>=1&&lv<2)lv=2;if(crit>=2&&lv<3)lv=
 root.querySelectorAll(".rar").forEach(function(x){x.style.display=+x.dataset.l===lv?"block":"none"});
 var sc=document.getElementById("ra-sc");if(sc)sc.textContent=sum+tr2(" punti totali"," total points")+(crit>=2?tr2(" · c'è una condizione critica (temporale, visibilità o peggioramento rapido)"," · there is a critical condition (thunderstorm, visibility or rapid deterioration)"):crit?tr2(" · c'è almeno un fattore critico"," · at least one critical factor"):"");
 var wy=document.getElementById("ra-why");if(wy)wy.innerHTML=why.length?'<h3>'+tr2("Fattori e consigli","Factors and advice")+'</h3>'+why.map(function(x){var tp=root.querySelector('.ratip[data-q="'+x.q+'"]');return '<div class="of-p c'+(x.w>=5?3:x.w>=3?2:1)+'"><b>'+x.t+'</b>'+(tp?'<br>'+tp.innerHTML:"")+'</div>'}).join(""):""}
-document.addEventListener("click",function(e){var b=e.target.closest&&e.target.closest(".rab");if(b){RAK=b.dataset.k;raUpd()}});
-document.addEventListener("change",function(e){if(e.target.closest&&e.target.closest("#ra"))raUpd()});document.addEventListener("click",function(e){if(e.target.closest&&e.target.closest("#ra .rop"))setTimeout(raUpd,0)});
+document.addEventListener("click",function(e){var b=e.target.closest&&e.target.closest(".rab");if(b){RAK=b.dataset.k;raUpd();raSave()}});
+function raSave(){try{var o={ts:Date.now(),k:RAK,s:{}};document.querySelectorAll("#ra .rop input").forEach(function(i,n){if(i.checked){var g=[].slice.call(document.querySelectorAll('#ra input[name="'+i.name+'"]'));o.s[i.name]=g.indexOf(i)}});sessionStorage.setItem("ra",JSON.stringify(o))}catch(e){}}
+function raRestore(){try{var o=JSON.parse(sessionStorage.getItem("ra")||"null");if(!o||Date.now()-o.ts>21600000)return;RAK=o.k||RAK;Object.keys(o.s).forEach(function(nm){var g=document.querySelectorAll('#ra input[name="'+nm+'"]');if(g[o.s[nm]])g[o.s[nm]].checked=true});raUpd()}catch(e){}}
+setTimeout(raRestore,400);
+document.addEventListener("change",function(e){if(e.target.closest&&e.target.closest("#ra"))raUpd();raSave()});document.addEventListener("click",function(e){if(e.target.closest&&e.target.closest("#ra .rop"))setTimeout(function(){raUpd();raSave()},0)});
 setTimeout(function(){try{raUpd()}catch(e){}},1200);
 function bhRun(){var el=document.getElementById("bh-b");if(!el||!D.aps)return;var L0=D.aps.LIRU||[41.9519,12.4994],cp=(D.cpt||[]).map(function(q){return [q.lat,q.lon]}),
 a=document.getElementById("nv-a"),b=document.getElementById("nv-b"),A=a&&D.aps[a.value],B=b&&D.aps[b.value],nv=[];
@@ -4240,7 +4243,7 @@ function reloadNow(){try{sessionStorage.setItem("tab",(document.querySelector(".
 location.replace(location.pathname+"?r="+Date.now())}
 window.__reload=reloadNow;
 var rfb=document.getElementById("rf");if(rfb)rfb.onclick=function(){rfb.classList.add("spin");reloadNow()};
-setInterval(function(){var q=document.getElementById("sheet");if(q&&!q.hidden)return;reloadNow()},300000);
+setInterval(function(){var q=document.getElementById("sheet");if(q&&!q.hidden)return;var rk=document.getElementById("t-risk");if(rk&&rk.classList.contains("on")&&rk.querySelector("input:checked"))return;reloadNow()},300000);
 var al=document.getElementById("actl");if(al){var hn=location.hostname.split(".")[0],pn=location.pathname.split("/").filter(Boolean)[0];if(location.hostname.indexOf("github.io")>0&&pn)al.href="https://github.com/"+hn+"/"+pn+"/actions"}
 if(window.__age)window.__age();
 document.querySelectorAll(".lang button").forEach(function(x){x.classList.toggle("on",x.dataset.l===window.LANG)});
@@ -4770,7 +4773,7 @@ def render(points, metars, now, missing=(), sat=None, grid=None, apdata=None, da
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Cruscotto LIRU</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet"><style>{CSS}</style></head><body data-wx="{wx}">
 {LANG_JS}
-<header class="appbar"><div class="ttl"><span class="sweep"></span><div><h1>Cruscotto LIRU</h1><div class="mut sub">50 NM · {MODEL} · {now:%H:%M}Z · v10.13</div></div></div>
+<header class="appbar"><div class="ttl"><span class="sweep"></span><div><h1>Cruscotto LIRU</h1><div class="mut sub">50 NM · {MODEL} · {now:%H:%M}Z · v10.14</div></div></div>
 <div class="rt">{age_js}<button id="rf" class="rf" aria-label="Aggiorna / Refresh" title="Aggiorna / Refresh">⟳</button><div class="lang"><button data-l="it">IT</button><button data-l="en">EN</button><button data-l="fr">FR</button><button data-l="es">ES</button></div></div></header>
 {banner_html(points, now)}
 <main>
