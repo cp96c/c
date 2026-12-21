@@ -2760,7 +2760,7 @@ main{padding:14px 0 0;max-width:none}
 #t-brief.on,#t-wx.on,#t-info.on{max-width:1200px;margin:0 auto}
 #t-brief.on{display:grid;grid-template-columns:minmax(380px,36%) 1fr;gap:16px;align-items:start}
 #t-brief>*{grid-column:1/-1}
-#t-brief>.card[data-info="brief"]{grid-column:1;grid-row:1 / span 3}
+#t-brief>.subbar{grid-row:1}#t-brief>.card[data-info="brief"]{grid-column:1;grid-row:2 / span 3}
 #t-brief>#brief-txt,#t-brief>#brief-host{grid-column:2}
 #t-brief #map{aspect-ratio:auto;height:60vh;min-height:420px}
 }
@@ -3010,7 +3010,11 @@ CSS += r"""
 #office ul{margin:4px 0 4px 18px;padding:0}
 .of-p{border-left:6px solid #6fcb8a;padding:6px 10px;margin:6px 0;background:#fff;border-radius:6px;box-shadow:0 0 0 1px #e1e1e1 inset}
 .of-p.c0{background:#eef9f1}.of-p.c1{background:#fff9e0}.of-p.c2{background:#fff0e0}.of-p.c3{background:#fdeaea}.avh{display:inline-block;background:#e8605a;color:#fff;border-radius:5px;padding:0 6px;margin:0 2px;font-weight:700}.rkb{display:inline-block;border-radius:6px;padding:1px 8px;font-weight:700;color:#111}.rkb.c0{background:#6fcb8a}.rkb.c1{background:#efca2e}.rkb.c2{background:#f29a3c}.rkb.c3{background:#e8605a;color:#fff}
-.actip{margin-top:5px;padding:5px 8px;border-radius:6px;background:rgba(255,255,255,.7);font-weight:600}.raq2{margin:10px 0 0}.raqt{font-weight:700;margin-bottom:4px}.rao{display:flex;flex-direction:column;gap:5px}.rop{display:flex;align-items:center;gap:9px;padding:8px 10px;border-radius:8px;border:1.5px solid #d5dbe2;background:#fff;cursor:pointer}.rop input{width:20px;height:20px;flex:none}.rop.o0{border-left:6px solid #6fcb8a}.rop.o1{border-left:6px solid #efca2e}.rop.o2{border-left:6px solid #f29a3c}.rop.o3{border-left:6px solid #e8605a}.rop.sel{background:#fff1e0;border-color:#c8102e}.rop.sel.o0{background:#eef9f1;border-color:#2e9e4f}
+.actip{margin-top:5px;padding:5px 8px;border-radius:6px;background:rgba(255,255,255,.7);font-weight:600}.subbar{position:sticky;top:var(--abh,58px);z-index:30;display:flex;gap:6px;padding:8px 2px;margin:0 0 10px;background:#fff;grid-column:1/-1}
+.subbar button{flex:1;display:flex;flex-direction:column;align-items:center;gap:1px;padding:7px 2px;border:2px solid #e0242c;border-radius:12px;background:#fff;color:#7a0d12;font-size:12px;font-weight:700;font-family:inherit}
+.subbar button .ic{font-size:18px;line-height:1.1}
+.subbar button.on{background:#e0242c;color:#fff}
+.raq2{margin:10px 0 0}.raqt{font-weight:700;margin-bottom:4px}.rao{display:flex;flex-direction:column;gap:5px}.rop{display:flex;align-items:center;gap:9px;padding:8px 10px;border-radius:8px;border:1.5px solid #d5dbe2;background:#fff;cursor:pointer}.rop input{width:20px;height:20px;flex:none}.rop.o0{border-left:6px solid #6fcb8a}.rop.o1{border-left:6px solid #efca2e}.rop.o2{border-left:6px solid #f29a3c}.rop.o3{border-left:6px solid #e8605a}.rop.sel{background:#fff1e0;border-color:#c8102e}.rop.sel.o0{background:#eef9f1;border-color:#2e9e4f}
 .raq{display:flex;gap:10px;align-items:flex-start;padding:8px 10px;margin:5px 0 0;border-radius:8px;background:#f7f7f7;box-shadow:0 0 0 1px #e1e1e1 inset;cursor:pointer}.raq.on{background:#fff1e0;box-shadow:0 0 0 1.5px #f29a3c inset}.raq input{width:22px;height:22px;flex:none;margin-top:1px}.ram{display:none;margin:3px 0 0 8px;font-size:12.5px;color:#1c5a2e;background:#eaf7ee;border-radius:6px;padding:5px 8px}.rar{display:none;border-radius:10px;padding:11px 13px;font-weight:700;margin-top:8px;color:#111}.rar.l0{background:#6fcb8a}.rar.l1{background:#efca2e}.rar.l2{background:#f29a3c}.rar.l3{background:#e8605a;color:#fff}.rab{border:1px solid #c8102e;background:#fff;color:#8a0f1c;border-radius:14px;padding:5px 11px;font-weight:700}.rab.on{background:#c8102e;color:#fff}
 .ochips{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 4px}.och{border:1px solid #c8102e;background:#fff;color:#8a0f1c;border-radius:16px;padding:7px 13px;font-weight:700;font-size:13px}.och.on{background:#c8102e;color:#fff}
 .swbtns{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}.swb{border:1px solid #c8102e;background:#fff;color:#8a0f1c;border-radius:14px;padding:5px 11px;font-weight:700}.swb.on{background:#c8102e;color:#fff}.swbad{display:none}.swf.bad .swbad{display:block}.swlink{display:inline-block;margin-top:6px;padding:8px 14px;border-radius:10px;background:#c8102e;color:#fff;font-weight:700;text-decoration:none}
@@ -4257,10 +4261,12 @@ if(!document.body.classList.contains("noanim")&&!matchMedia("(prefers-reduced-mo
 var t=b.textContent.trim();if(!/^[0-9]+$/.test(t))return;var v=+t,s0=performance.now();
 (function f(n){var p=Math.min((n-s0)/800,1);b.textContent=Math.round(v*(1-Math.pow(1-p,3)));if(p<1)requestAnimationFrame(f)})(s0)});
 var tabs=document.querySelectorAll(".tab"),tb=document.querySelectorAll(".tabbar button");
-function openTab(id){tabs.forEach(function(t){t.classList.toggle("on",t.id==="t-"+id)});tb.forEach(function(x){x.classList.toggle("on",x.dataset.t===id)});
+var ab=document.querySelector(".appbar");if(ab)document.documentElement.style.setProperty("--abh",ab.offsetHeight+"px");var BG=["office","brief","risk","wx"];
+function openTab(id){tabs.forEach(function(t){t.classList.toggle("on",t.id==="t-"+id)});var gid=BG.indexOf(id)>=0?"office":id;tb.forEach(function(x){x.classList.toggle("on",x.dataset.t===gid)});try{if(BG.indexOf(id)>=0)sessionStorage.setItem("sub",id)}catch(e){}
 if(id==="map"&&window.__mount)window.__mount(null);if(id==="brief"&&window.__brShow)window.__brShow();
 if(window.__map)setTimeout(function(){window.__map.invalidateSize()},60);window.scrollTo(0,0)}
-tb.forEach(function(b){b.onclick=function(){openTab(b.dataset.t)}});
+tb.forEach(function(b){b.onclick=function(){var t=b.dataset.t;if(t==="office"){try{t=sessionStorage.getItem("sub")||"office"}catch(e){t="office"}}openTab(t)}});
+document.querySelectorAll(".subbar button").forEach(function(b){b.onclick=function(){openTab(b.dataset.go)}});
 try{var t0=sessionStorage.getItem("tab");if(t0){sessionStorage.removeItem("tab");if(t0!=="map")openTab(t0)}}catch(e){}
 document.querySelectorAll(".hb").forEach(function(b){b.onclick=function(){var s=b.closest(".sp");
 s.querySelectorAll(".hb").forEach(function(x){x.classList.toggle("on",x==b)});
@@ -4768,14 +4774,17 @@ def render(points, metars, now, missing=(), sat=None, grid=None, apdata=None, da
               + '<a id="actl" href="https://github.com" target="_blank" rel="noopener">GitHub Actions</a>')
     foot = footer_html()
     panel_js = PANEL_JS.replace("__INFO__", json.dumps(info_dict(), ensure_ascii=False))
-    tabs = [("map", "🗺️", "Aeroporti", "Airports"), ("office", "📋", "Ufficio meteo", "Weather office"), ("brief", "🧭", "Training activities", "Training activities"), ("risk", "⚠️", "Rischio", "Risk"), ("wx", "📄", "METAR/TAF", "METAR/TAF"), ("info", "ℹ️", "Info", "Info")]
+    tabs = [("map", "🗺️", "Aeroporti", "Airports"), ("office", "🧭", "Briefing", "Briefing"), ("info", "ℹ️", "Info", "Info")]
     on = ' class="on"'
+    SUBS = [("office", "📋", "Meteo", "Weather"), ("brief", "🛫", "Training", "Training"), ("risk", "⚠️", "Rischio", "Risk"), ("wx", "📄", "METAR/TAF", "METAR/TAF")]
+    def subbar(cur):
+        return '<div class="subbar">' + "".join(f'<button data-go="{k}"{on if k == cur else ""}><span class="ic">{ic}</span>{T(a, b)}</button>' for k, ic, a, b in SUBS) + '</div>'
     nav = "".join(f'<button data-t="{k}"{on if k == "map" else ""}><span class="ic">{ic}</span>{T(a, b)}</button>' for k, ic, a, b in tabs)
     return f"""<!doctype html><html lang="it"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Cruscotto LIRU</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet"><style>{CSS}</style></head><body data-wx="{wx}">
 {LANG_JS}
-<header class="appbar"><div class="ttl"><span class="sweep"></span><div><h1>Cruscotto LIRU</h1><div class="mut sub">50 NM · {MODEL} · {now:%H:%M}Z · v10.15</div></div></div>
+<header class="appbar"><div class="ttl"><span class="sweep"></span><div><h1>Cruscotto LIRU</h1><div class="mut sub">50 NM · {MODEL} · {now:%H:%M}Z · v10.16</div></div></div>
 <div class="rt">{age_js}<button id="rf" class="rf" aria-label="Aggiorna / Refresh" title="Aggiorna / Refresh">⟳</button><div class="lang"><button data-l="it">IT</button><button data-l="en">EN</button><button data-l="fr">FR</button><button data-l="es">ES</button></div></div></header>
 {banner_html(points, now)}
 <main>
@@ -4785,11 +4794,11 @@ def render(points, metars, now, missing=(), sat=None, grid=None, apdata=None, da
 {map_card}
 <div class="card" id="notam-card" hidden><h2>NOTAM · <span id="nt-ap">LIRU</span></h2><div id="nt-b"></div><div class="s">{T("Indicativi, da servizio esterno: fa fede solo il NOTAM ufficiale.", "Indicative, from an external service: only the official NOTAM is authoritative.")}</div></div>
 <div class="mut hint">{T("Tocca un settore sulla mappa per METAR/TAF fittizi e immagine prevista.", "Tap a sector on the map for fictitious METAR/TAF and the forecast image.")}</div>{cards}{foot}</section>
-<section id="t-office" class="tab">{office}{foot}</section>
-<section id="t-risk" class="tab">{risk_html()}{foot}</section>
-<section id="t-brief" class="tab">{briefing_html()}<div class="card">{swll_html(swl, now)}</div>{foot}</section>
+<section id="t-office" class="tab">{subbar("office")}{office}{foot}</section>
+<section id="t-risk" class="tab">{subbar("risk")}{risk_html()}{foot}</section>
+<section id="t-brief" class="tab">{subbar("brief")}{briefing_html()}<div class="card">{swll_html(swl, now)}</div>{foot}</section>
 
-<section id="t-wx" class="tab"><h2>{T("METAR e TAF", "METAR and TAF")}</h2><div class="s">{chip_key}</div><div class="chips2">{ap_chips}</div>{stations}{foot}</section>
+<section id="t-wx" class="tab">{subbar("wx")}<h2>{T("METAR e TAF", "METAR and TAF")}</h2><div class="s">{chip_key}</div><div class="chips2">{ap_chips}</div>{stations}{foot}</section>
 <section id="t-info" class="tab">{PAL_HTML}{models_card()}{tutorial_html()}<div class="card"><h2>{T("Come leggere", "How to read")}</h2><div class="s">{legend}</div></div>
 <div class="card"><h2>{T("Stato dei dati", "Data status")}</h2><div class="s">{status}</div></div>
 <div class="card"><h2>{T("Crediti", "Credits")}</h2><div class="s">{credits}</div></div>{foot}</section>
