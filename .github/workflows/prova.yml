@@ -23,7 +23,7 @@ jobs:
                   print("DL", fn, r.status_code, len(r.content)); open("prova_img/"+fn, "wb").write(r.content)
               except Exception as e: print("DLERR", fn, e)
           pats = collections.OrderedDict()
-          its = n._mm_items("obs", 500)
+          its = n._mm_items("obs", 150)
           for it in its:
               nm = it.get("name") or ""
               p = re.sub(r"\d{8,12}", "#", nm)
@@ -41,7 +41,7 @@ jobs:
           for k in ("swll", "swh"):
               print("=== PATTERNS", k)
               q = collections.OrderedDict()
-              for it in n._mm_items(k, 300):
+              for it in n._mm_items(k, 120):
                   q.setdefault(re.sub(r"\d{8,12}", "#", it.get("name") or ""), []).append(it)
               for p, l in q.items(): print(len(l), p)
           PY
