@@ -875,6 +875,36 @@ def fetch_charts(old=None):
     return out
 
 
+GAF_OFF = (0, 3, 6, 9)
+
+
+def _gx(x, y):
+    """Punto dell'immagine delle aree GAFOR (pixel) -> (lat, lon): ricavato da Sardegna e Sicilia, vale solo come stima."""
+    lon = 8.13 + (x - 352) / 68.0
+    md = lambda la: math.degrees(math.log(math.tan(math.pi / 4 + math.radians(la) / 2)))
+    m = md(38.86) + (850 - y) / 68.0
+    return round(math.degrees(2 * math.atan(math.exp(math.radians(m))) - math.pi / 2), 3), round(lon, 3)
+
+
+_GP = {1: [(433, 33), (640, 80), (445, 265), (375, 230), (300, 122)], 2: [(640, 80), (738, 240), (692, 313), (445, 265)],
+       13: [(187, 192), (300, 122), (375, 230), (445, 265), (268, 398), (247, 300)], 3: [(445, 265), (692, 313), (767, 408), (625, 408)],
+       12: [(445, 265), (268, 398), (283, 445), (370, 445), (470, 510), (615, 600), (612, 515)], 4: [(445, 265), (625, 408), (690, 410), (690, 515), (612, 515)],
+       6: [(612, 515), (780, 515), (825, 612), (615, 625)], 5: [(690, 410), (767, 408), (850, 510), (1015, 585), (1055, 675), (825, 612), (780, 515), (690, 515)],
+       7: [(795, 617), (1055, 675), (1075, 800), (1003, 860)], 8: [(615, 625), (795, 617), (1003, 860), (862, 1005)],
+       9: [(615, 625), (862, 1005), (845, 1015), (845, 1200), (580, 1225), (535, 1075)], 10: [(470, 510), (615, 600), (535, 1075), (415, 1025), (410, 850), (362, 780)],
+       11: [(175, 610), (362, 780), (470, 510), (370, 445), (283, 445), (268, 398), (247, 300), (187, 192), (175, 200)]}
+GAFOR_AREAS = {n: [_gx(x, y) for x, y in p] for n, p in _GP.items()}
+
+
+def _pip(x, y, poly):
+    """Punto (lon x, lat y) dentro un poligono di coppie (lat, lon)."""
+    ins = False
+    for (la1, lo1), (la2, lo2) in zip(poly, poly[1:] + poly[:1]):
+        if (la1 > y) != (la2 > y) and x < (lo2 - lo1) * (y - la1) / (la2 - la1) + lo1:
+            ins = not ins
+    return ins
+
+
 def fetch_fictitious(now, force=()):
     """Carte FITTIZIE disegnate dal cruscotto con i dati dei modelli (Open-Meteo), per quando mancano quelle ufficiali:
     sfc_f = pressione al suolo (isobare ogni 2 hPa, A/B); sw_f = tempo significativo (nubi basse, precipitazione, CAPE)."""
@@ -884,7 +914,7 @@ def fetch_fictitious(now, force=()):
     import matplotlib.pyplot as plt
     lats, lons = [35.5 + i for i in range(12)], [6.0 + j for j in range(14)]
     pts = [(a, o) for a in lats for o in lons]
-    P, CL, PR, CA, VI, TT_, TD_ = {}, {}, {}, {}, {}, {}, {}
+    P, CL, PR, CA, VI, TT_, TD_, SER = {}, {}, {}, {}, {}, {}, {}, {}
     ti = None
     for k in range(0, len(pts), 45):
         ch = pts[k:k + 45]
@@ -902,6 +932,10 @@ def fetch_fictitious(now, force=()):
                 tlab = h["time"][ti][:13].replace("T", " ") + "Z"
             P[(a, o)], CL[(a, o)], PR[(a, o)], CA[(a, o)] = (h["pressure_msl"][ti], h["cloud_cover_low"][ti], h["precipitation"][ti], h["cape"][ti])
             VI[(a, o)], TT_[(a, o)], TD_[(a, o)] = h["visibility"][ti], h["temperature_2m"][ti], h["dew_point_2m"][ti]
+            SER[(a, o)] = [{"vi": h["visibility"][min(ti + k, len(h["time"]) - 1)], "T": h["temperature_2m"][min(ti + k, len(h["time"]) - 1)], "Td": h["dew_point_2m"][min(ti + k, len(h["time"]) - 1)],
+                            "cl": h["cloud_cover_low"][min(ti + k, len(h["time"]) - 1)], "pr": h["precipitation"][min(ti + k, len(h["time"]) - 1)]} for k in GAF_OFF]
+            if ti is not None and "gt" not in SER:
+                SER["gt"] = [h["time"][min(ti + k, len(h["time"]) - 1)][11:13] for k in GAF_OFF]
     grid = lambda D: np.array([[D[(a, o)] if D[(a, o)] is not None else np.nan for o in lons] for a in lats], dtype=float)
     coast = json.loads((DOCS / "italia.json").read_text())["data"]["coast"]
     X, Y = np.meshgrid(lons, lats)
@@ -950,24 +984,33 @@ def fetch_fictitious(now, force=()):
         ax.text(6.2, 35.7, "grigio = nubi basse   azzurro/blu = pioggia debole/moderata/forte   stella rossa = CAPE >= 500 J/kg (temporali possibili)", fontsize=6, color="#222", bbox=dict(fc="white", ec="none", alpha=0.8))
         res["sw_f"] = fig
     if "gafor_f" in force or not force:
-        fig, ax = base("GAFOR stimato - classi D / O / M / X")
         COL = ["#2e9e4f", "#f2d23c", "#f29a3c", "#d4001a"]
-        for a_, la_ in enumerate(lats):
-            for o_, lo_ in enumerate(lons):
-                key = (la_, lo_)
-                vi = VI[key]
-                cl_ = (CL[key] or 0)
-                base_ = (TT_[key] - TD_[key]) * 400 if TT_[key] is not None and TD_[key] is not None and cl_ >= 50 else None
-                cv = 0 if vi is None or vi >= 8000 else 1 if vi >= 5000 else 2 if vi >= 1500 else 3
-                cc = 0 if base_ is None or base_ >= 2000 else 1 if base_ >= 1000 else 2 if base_ >= 500 else 3
-                c = max(cv, cc, 1 if (PR[key] or 0) >= 0.3 else 0)
-                ax.add_patch(plt.Rectangle((lo_ - 0.5, la_ - 0.5), 1, 1, color=COL[c], alpha=0.55, lw=0))
+        cls_cell = lambda e: max(0 if e["vi"] is None or e["vi"] >= 8000 else 1 if e["vi"] >= 5000 else 2 if e["vi"] >= 1500 else 3,
+                                 0 if (e["cl"] or 0) < 50 or e["T"] is None or e["Td"] is None or (e["T"] - e["Td"]) * 400 >= 2000 else 1 if (e["T"] - e["Td"]) * 400 >= 1000 else 2 if (e["T"] - e["Td"]) * 400 >= 500 else 3,
+                                 1 if (e["pr"] or 0) >= 0.3 else 0)
+        tab = {}
+        for n_, poly in GAFOR_AREAS.items():
+            cx, cy = sum(p[1] for p in poly) / len(poly), sum(p[0] for p in poly) / len(poly)
+            cells = [(la_, lo_) for la_ in lats for lo_ in lons if _pip(lo_, la_, poly)]
+            cells.append(min(((la_, lo_) for la_ in lats for lo_ in lons), key=lambda c: (c[0] - cy) ** 2 + (c[1] - cx) ** 2))
+            row = []
+            for k in range(len(GAF_OFF)):
+                cs_ = sorted(cls_cell(SER[c][k]) for c in set(cells))
+                row.append(cs_[min(len(cs_) - 1, int(len(cs_) * 0.8))])
+            tab[n_] = row
+        fig, ax = base("GAFOR stimato per area - classi D / O / M / X")
+        for n_, poly in GAFOR_AREAS.items():
+            ax.add_patch(plt.Polygon([(p[1], p[0]) for p in poly], closed=True, fc=COL[tab[n_][0]], ec="#222", lw=1.2, alpha=0.6))
+            cx, cy = sum(p[1] for p in poly) / len(poly), sum(p[0] for p in poly) / len(poly)
+            ax.text(cx, cy, f'{n_}\n{"DOMX"[tab[n_][0]]}', ha="center", va="center", fontsize=10, weight="bold", color="#111")
         for ln in coast:
-            ax.plot([p[0] for p in ln], [p[1] for p in ln], color="#222", lw=0.9)
+            ax.plot([p[0] for p in ln], [p[1] for p in ln], color="#222", lw=0.7)
         for i_, (lab, txt) in enumerate((("D", "facile: vis > 8 km e base > 2000 ft"), ("O", "aperta: vis 5-8 km o base 1000-2000 ft"), ("M", "difficile: vis 1,5-5 km o base 500-1000 ft"), ("X", "impraticabile: vis < 1,5 km o base < 500 ft"))):
             ax.add_patch(plt.Rectangle((6.2, 37.3 - i_ * 0.5), 0.35, 0.35, color=COL[i_], alpha=0.8))
             ax.text(6.7, 37.45 - i_ * 0.5, f"{lab} = {txt}", fontsize=6.5, va="center", bbox=dict(fc="white", ec="none", alpha=0.7, pad=0.5))
         res["gafor_f"] = fig
+        (d_ := _chart_dir()).mkdir(parents=True, exist_ok=True)
+        (d_ / "gafor.json").write_text(json.dumps({"t": SER.get("gt"), "a": tab, "ep": now.timestamp()}))
     out = {}
     d = _chart_dir()
     for k, fig in res.items():
@@ -4149,6 +4192,26 @@ def _gafor_hour(h):
     return c
 
 
+def gafor_tab_html():
+    """Tabella GAFOR stimata per area (1-13) e per ora, dal file scritto da fetch_fictitious."""
+    try:
+        g = json.loads((_chart_dir() / "gafor.json").read_text())
+    except (OSError, ValueError):
+        return ""
+    CO = ["#2e9e4f", "#f2d23c", "#f29a3c", "#d4001a"]
+    th = "".join(f"<th>{t}Z</th>" for t in g["t"])
+    rows = ""
+    for n in sorted(g["a"], key=int):
+        mine = n == "6"
+        rows += f'<tr{" style=background:#fde8ea" if mine else ""}><td><b>{n}</b>{" · LIRU" if mine else ""}</td>' + "".join(
+            f'<td style="text-align:center"><span style="display:inline-block;min-width:26px;padding:2px 0;border-radius:6px;font-weight:700;background:{CO[c]};color:{"#fff" if c == 3 else "#111"}">{"DOMX"[c]}</span></td>' for c in g["a"][n]) + "</tr>"
+    return ('<table style="width:100%;border-collapse:collapse;margin:6px 0;font-size:13px"><tr><th style="text-align:left">' + T4("Area", "Area", "Zone", "Área") + f'</th>{th}</tr>{rows}</table>'
+            '<div class="s mut">' + T4("Le aree 1-13 sono disegnate a mano dall'immagine delle aree GAFOR di meteoam.it: i confini sono approssimati. LIRU ricade nell'area 6.",
+                                       "Areas 1-13 are drawn by hand from the GAFOR areas image of meteoam.it: boundaries are approximate. LIRU falls in area 6.",
+                                       "Les zones 1-13 sont tracées à la main d'après l'image des zones GAFOR de meteoam.it : les limites sont approximatives. LIRU se trouve dans la zone 6.",
+                                       "Las áreas 1-13 están trazadas a mano a partir de la imagen de las áreas GAFOR de meteoam.it: los límites son aproximados. LIRU cae en el área 6.") + "</div>")
+
+
 def gafor_html(h_all):
     GL = "DOMX"
     DS = {"D": ("Facile", "Easy", "Facile", "Fácil"), "O": ("Aperta", "Open", "Ouverte", "Abierta"), "M": ("Difficile", "Difficult", "Difficile", "Difícil"),
@@ -4255,7 +4318,7 @@ def office_html(points, center, h_all, td, now, risks, frz_ft, charts=None, swl_
             + h2("Evoluzione nelle prossime 24 ore", "Evolution over the next 24 hours", "Évolution sur les 24 prochaines heures", "Evolución en las próximas 24 horas") + ev
             + h2("Fenomeni significativi", "Significant phenomena", "Phénomènes significatifs", "Fenómenos significativos") + ph + tr_txt
             + h2("Quota di zero termico, ghiaccio, turbolenza", "Freezing level, icing, turbulence", "Isotherme 0 °C, givrage, turbulence", "Isoterma 0 °C, engelamiento, turbulencia") + f'<div class="s">{alt}</div>'
-            + h2("GAFOR stimato", "Estimated GAFOR", "GAFOR estimé", "GAFOR estimado") + gafor_html(h_all)
+            + h2("GAFOR stimato", "Estimated GAFOR", "GAFOR estimé", "GAFOR estimado") + gafor_html(h_all) + gafor_tab_html()
             + '<div class="s mut">' + T4("Stima del cruscotto dal modello (base delle nubi basse e fenomeni) per LIRU: non è il messaggio GAFOR ufficiale, che resta quello dell'Aeronautica Militare.",
                                        "Dashboard estimate from the model (low cloud base and phenomena) for LIRU: it is not the official GAFOR message, which remains the Air Force one.",
                                        "Estimation du tableau de bord à partir du modèle (base des nuages bas et phénomènes) pour LIRU : ce n'est pas le message GAFOR officiel, qui reste celui de l'Armée de l'air.",
@@ -4412,7 +4475,7 @@ def render(points, metars, now, missing=(), sat=None, grid=None, apdata=None, da
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Cruscotto LIRU</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet"><style>{CSS}</style></head><body data-wx="{wx}">
 {LANG_JS}
-<header class="appbar"><div class="ttl"><span class="sweep"></span><div><h1>Cruscotto LIRU</h1><div class="mut sub">50 NM · {MODEL} · {now:%H:%M}Z · v10.3</div></div></div>
+<header class="appbar"><div class="ttl"><span class="sweep"></span><div><h1>Cruscotto LIRU</h1><div class="mut sub">50 NM · {MODEL} · {now:%H:%M}Z · v10.4</div></div></div>
 <div class="rt">{age_js}<button id="rf" class="rf" aria-label="Aggiorna / Refresh" title="Aggiorna / Refresh">⟳</button><div class="lang"><button data-l="it">IT</button><button data-l="en">EN</button><button data-l="fr">FR</button><button data-l="es">ES</button></div></div></header>
 {banner_html(points, now)}
 <main>
