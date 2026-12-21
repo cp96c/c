@@ -2429,6 +2429,11 @@ CSS += r"""
 .tile .tl,.tile .tt{font-size:8.5px!important;letter-spacing:0!important;overflow-wrap:break-word!important}
 .tile .ti{font-size:13px!important}
 """
+CSS += r"""
+.bhk{margin:10px 0 14px}.bhs{display:grid;grid-template-columns:repeat(12,1fr);gap:3px;margin:6px 0}
+.bhc{border:1.5px solid #15090b;border-radius:7px;padding:6px 0;font:600 11px Inter,sans-serif;color:#1a0507;cursor:pointer}
+.bhc.c0{background:#6fcb8a}.bhc.c1{background:#efca2e}.bhc.c2{background:#f29a3c}.bhc.c3{background:#e8605a}.bhc.cn{background:#d3d7dc}
+"""
 MAP_HTML = """<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <div class="card mapcard">
 <div class="viewbar"><label for="ap"><span class="it">Vista</span><span class="en">View</span></label><select id="ap"><option value="" data-it="LIRU · 50 NM" data-en="LIRU · 50 NM">LIRU · 50 NM</option><option value="IT" data-it="Italia intera" data-en="Whole Italy">Italia intera</option>__APOPT__</select></div>
@@ -2829,7 +2834,29 @@ slotData(function(sd){BRR=function(){brFill(slotNote()+ptCards(sd))};consTop(sd)
 else{var nb=document.getElementById("nv-b");if(nb.selectedIndex===0)nb.selectedIndex=1;navGo()}}
 function initBr(){document.querySelectorAll(".tr").forEach(function(b){b.onclick=function(){openBr(b.dataset.k)}});fillTimes();var bt=document.getElementById("br-t");if(bt)bt.onchange=function(){TSEL=this.value;if(BRK)openBr(BRK)};
 var na=document.getElementById("nv-a"),nb2=document.getElementById("nv-b");if(na&&nb2)na.onchange=nb2.onchange=function(){if(BRK==="nav")navGo()};brBtns()}
+
+function bhRun(){var el=document.getElementById("bh-b");if(!el||!D.aps)return;var L0=D.aps.LIRU||[41.9519,12.4994],cp=(D.cpt||[]).map(function(q){return [q.lat,q.lon]}),
+a=document.getElementById("nv-a"),b=document.getElementById("nv-b"),A=a&&D.aps[a.value],B=b&&D.aps[b.value],nv=[];
+if(A&&B&&a.value!==b.value)nv=[0,.25,.5,.75,1].map(function(t){return [+(A[0]+(B[0]-A[0])*t).toFixed(3),+(A[1]+(B[1]-A[1])*t).toFixed(3)]});else nv=[[L0[0],L0[1]]].concat((D.bp||[]).filter(function(p){return p.r===50}).map(function(p){return [p.lat,p.lon]}));
+var sets={tg:[[L0[0],L0[1]]],cons:cp.length?cp:[[L0[0],L0[1]]],nav:nv},all=[].concat(sets.tg,sets.cons,sets.nav);
+function req(mod){return fetch("https://api.open-meteo.com/v1/forecast?latitude="+all.map(function(p){return p[0]}).join(",")+"&longitude="+all.map(function(p){return p[1]}).join(",")+"&hourly="+NVARS+"&models="+mod+"&wind_speed_unit=kn&timezone=UTC&forecast_hours=20").then(function(r){if(!r.ok)throw new Error("HTTP "+r.status);return r.json()})}
+req(D.br.best||"icon_eu").catch(function(){return req("icon_eu")}).then(function(d){var hl=(Array.isArray(d)?d:[d]).map(function(x){return x.hourly}),o=0,H={};["tg","cons","nav"].forEach(function(k){H[k]=hl.slice(o,o+sets[k].length);o+=sets[k].length});
+var t0=new Date();t0.setUTCMinutes(0,0,0);var hrs=[];for(var i=1;i<=12;i++)hrs.push(new Date(t0.getTime()+i*3600000).toISOString().slice(0,16));
+var NM={tg:tr2("Touch and go","Touch and go"),cons:"Consolidation",nav:"Navigation"},IC={tg:"🛫",cons:"🎯",nav:"🧭"},out="";
+function loc(iso){return ("0"+new Date(iso+":00Z").getHours()).slice(-2)}
+["tg","cons","nav"].forEach(function(k){var R=hrs.map(function(t){var ms=H[k].map(function(h){var j=h.time.indexOf(t);if(j<0)return null;var h1={time:[t]};NVARS.split(",").forEach(function(v){h1[v]=[h[v]?h[v][j]:null]});return navMetrics(h1,t)}).filter(Boolean),w=worstOf(ms);return {t:t,r:w?vfrRisk(k,w):{lvl:null,why:[]}}}),
+ok=R.filter(function(x){return x.r.lvl!=null});if(!ok.length){out+='<div class="s">'+NM[k]+': n/d</div>';return}
+var mn=Math.min.apply(null,ok.map(function(x){return x.r.lvl})),best=null,cur=null;R.forEach(function(x,i){if(x.r.lvl===mn){if(!cur)cur={s:i,e:i};else cur.e=i;if(!best||cur.e-cur.s>best.e-best.s)best={s:cur.s,e:cur.e}}else cur=null});
+var bt,bc=mn;if(mn>=2)bt=tr2("Nessuna finestra buona nelle prossime 12 ore. Il meno peggio: ","No good window in the next 12 hours. Least bad: ");else bt=tr2("Finestra migliore: ","Best window: ");
+var w1=R[best.s].t.slice(11,13),w2=("0"+((+R[best.e].t.slice(11,13)+1)%24)).slice(-2);
+bt+='<b>'+w1+'–'+w2+'Z</b> ('+loc(R[best.s].t)+'–'+("0"+((+loc(R[best.e].t)+1)%24)).slice(-2)+tr2(" locali","  local")+') · '+tr2("rischio ","risk ")+lw(mn)+(best.e>best.s?' · '+(best.e-best.s+1)+' h':'');
+var bad=R.filter(function(x){return x.r.lvl>=2}),bd="";if(bad.length&&mn<2){bd='<div class="s">'+tr2("Da evitare: ","Avoid: ")+bad.map(function(x){return x.t.slice(11,13)+"Z"}).join(", ")+(bad[0].r.why[0]?' ('+tr2(bad[0].r.why[0][1],bad[0].r.why[0][2])+')':'')+'</div>'}
+out+='<div class="bhk"><b>'+IC[k]+' '+NM[k]+'</b><div class="bhs">'+R.map(function(x){return '<button class="bhc c'+(x.r.lvl==null?"n":x.r.lvl)+'" data-k="'+k+'" data-t="'+x.t+'">'+x.t.slice(11,13)+'</button>'}).join("")+'</div><div class="s">'+bt+'</div>'+bd+'</div>'});
+el.innerHTML=out+'<div class="s mut">'+tr2("Basato su "+(D.br.bestName||"modello")+". Per Navigation usa la rotta scelta più sotto (o l’area a 50 NM da LIRU). È una stima: decide sempre l’istruttore.","Based on "+(D.br.bestName||"model")+". Navigation uses the route chosen below (or the 50 NM area around LIRU). Estimate only: the instructor always decides.")+'</div>';
+el.querySelectorAll(".bhc").forEach(function(c){c.onclick=function(){TSEL=c.dataset.t;fillTimes();openBr(c.dataset.k);var f=document.getElementById("brief-txt");if(f&&f.scrollIntoView)setTimeout(function(){f.scrollIntoView({behavior:"smooth",block:"start"})},300)}})
+}).catch(function(e){el.innerHTML='<div class="s">'+tr2("Dati non disponibili: ","Data not available: ")+esc(e&&e.message||e)+'</div>'})}
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",initBr);else initBr();
+setTimeout(bhRun,600);(function(){var x=document.getElementById("nv-a"),y=document.getElementById("nv-b");[x,y].forEach(function(e){if(e)e.addEventListener("change",bhRun)})})();
 window.__mount=function(host){if(host){host.appendChild(MC)}else{var h=document.getElementById("t-map");if(MC.parentNode!==h){h.insertBefore(MC,(document.getElementById("aptiles")||{}).nextSibling||h.firstChild);NAV.clearLayers();MC.classList.remove("big");if(APM&&BRK==="nav"){$("ap").value="";$("ap").onchange()}fitTo(L.latLng(C).toBounds(190000));CONS=false;TG=false;CT.hidden=true;CONSD=null;if(fr.length)show(ix)}}setTimeout(function(){map.invalidateSize()},60)};
 window.__brShow=function(){if(BRK){document.getElementById("brief-host").appendChild(MC);setTimeout(function(){map.invalidateSize()},60)}};
 window.__brLang=function(){brBtns();if(BRR)BRR()};
@@ -3123,7 +3150,11 @@ def briefing_html():
     btns = "".join(f'<button class="tr cn" data-k="{k}" data-ic="{ic}"><b>{n}</b><span class="rk">…</span></button>' for (k, n), ic in zip(names, ("🛫", "🎯", "🧭")))
     intro = T("Scegli il tipo di attività: il colore indica il rischio stimato per un volo VFR di quel tipo (verde basso, giallo moderato, arancio alto, rosso molto alto). È una stima automatica del modello: la decisione spetta sempre all'istruttore e al pilota.",
               "Choose the type of activity: the colour shows the estimated risk for a VFR flight of that kind (green low, yellow moderate, orange high, red very high). It is an automatic model estimate: the decision always rests with the instructor and the pilot.")
-    return (f'<div class="card" data-info="brief"><h2>Training activities</h2><div class="s">{intro}</div><div class="stp"><i>1</i>{T("Scegli l’attività", "Choose the activity")}</div><div class="trs">{btns}</div>'
+    bh = (f'<div class="card" id="bh"><h2>{T("Ore migliori per attività", "Best hours by activity")}</h2><div class="s">'
+          + T("Stima automatica delle prossime 12 ore (orari Z = UTC). Ogni casella è un’ora: il colore è il rischio stimato per quell’attività. Tocca un’ora per aprire il briefing completo a quell’orario.",
+              "Automatic estimate for the next 12 hours (Z = UTC). Each box is one hour: the colour is the estimated risk for that activity. Tap an hour to open the full briefing at that time.")
+          + '</div><div id="bh-b" class="s">…</div></div>')
+    return (bh + f'<div class="card" data-info="brief"><h2>Training activities</h2><div class="s">{intro}</div><div class="stp"><i>1</i>{T("Scegli l’attività", "Choose the activity")}</div><div class="trs">{btns}</div>'
             f'<div class="stp"><i>2</i>{T("Scegli quando", "Choose when")}</div><label class="tsel">{T("Orario previsto del training", "Planned training time")}<select id="br-t"></select></label>'
             f'<div id="nav-sel" class="navsel" hidden><div class="stp" style="width:100%;margin:6px 0 0"><i>3</i>{T("Scegli la rotta", "Choose the route")}</div><label>{T("Partenza", "Departure")}<select id="nv-a">{opts}</select></label>'
             f'<label>{T("Destinazione", "Destination")}<select id="nv-b">{opts}</select></label></div></div>'
@@ -3524,7 +3555,7 @@ def render(points, metars, now, missing=(), sat=None, grid=None, apdata=None, da
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Cruscotto LIRU</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet"><style>{CSS}</style></head><body data-wx="{wx}">
 {LANG_JS}
-<header class="appbar"><div class="ttl"><span class="sweep"></span><div><h1>Cruscotto LIRU</h1><div class="mut sub">50 NM · {MODEL} · {now:%H:%M}Z · v8.8</div></div></div>
+<header class="appbar"><div class="ttl"><span class="sweep"></span><div><h1>Cruscotto LIRU</h1><div class="mut sub">50 NM · {MODEL} · {now:%H:%M}Z · v8.9</div></div></div>
 <div class="rt">{age_js}<button id="rf" class="rf" aria-label="Aggiorna / Refresh" title="Aggiorna / Refresh">⟳</button><div class="lang"><button data-l="it">IT</button><button data-l="en">EN</button></div></div></header>
 {banner_html(points, now)}
 <main>
