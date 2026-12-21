@@ -750,6 +750,52 @@ def draw_sigmet_map(sigs, now, airs=()):
     return "sigm.png"
 
 
+_COAST = []
+
+
+def mini_map_svg(co, near=False, blue=False):
+    """Mini mappa in SVG (costa + area del messaggio + LIRU con cerchio di 50 NM), da mettere sotto ogni SIGMET/AIRMET."""
+    global _COAST
+    if len(co) < 3:
+        return ""
+    if not _COAST:
+        try:
+            _COAST = json.loads((DOCS / "italia.json").read_text())["data"]["coast"]
+        except (OSError, ValueError, KeyError):
+            _COAST = []
+    la = [c[0] for c in co]
+    lo = [c[1] for c in co]
+    mla, mlo = (min(la) + max(la)) / 2, (min(lo) + max(lo)) / 2
+    half = max((max(la) - min(la)) / 2 + 0.8, 1.6)
+    k = math.cos(math.radians(mla))
+    halfx = max((max(lo) - min(lo)) / 2 + 0.8 / k, 1.6 / k, half / k)
+    x0, x1, y0, y1 = mlo - halfx, mlo + halfx, mla - half, mla + half
+    W = 300.0
+    H = W * (y1 - y0) / ((x1 - x0) * k)
+    px = lambda lon_: (lon_ - x0) / (x1 - x0) * W
+    py = lambda lat_: (y1 - lat_) / (y1 - y0) * H
+    out = [f'<svg viewBox="0 0 {W:.0f} {H:.0f}" width="100%" style="max-width:340px;background:#eef3f8;border-radius:8px;box-shadow:0 0 0 1px #d5dbe2;margin-top:6px" xmlns="http://www.w3.org/2000/svg">']
+    for ln in _COAST:
+        seg = []
+        for p in ln:
+            if x0 - 0.5 <= p[0] <= x1 + 0.5 and y0 - 0.5 <= p[1] <= y1 + 0.5:
+                seg.append(f"{px(p[0]):.1f},{py(p[1]):.1f}")
+            elif len(seg) > 1:
+                out.append(f'<polyline points="{" ".join(seg)}" fill="none" stroke="#555" stroke-width="1"/>')
+                seg = []
+            else:
+                seg = []
+        if len(seg) > 1:
+            out.append(f'<polyline points="{" ".join(seg)}" fill="none" stroke="#555" stroke-width="1"/>')
+    col, ec = ("#2f6fd0", "#1f4e9c") if blue else (("#e8302a", "#8a0f1c") if near else ("#f0a030", "#8a5a00"))
+    out.append(f'<polygon points="{" ".join(f"{px(c[1]):.1f},{py(c[0]):.1f}" for c in co)}" fill="{col}" fill-opacity="0.4" stroke="{ec}" stroke-width="1.6"/>')
+    if x0 < CENTER[1] < x1 and y0 < CENTER[0] < y1:
+        out.append(f'<ellipse cx="{px(CENTER[1]):.1f}" cy="{py(CENTER[0]):.1f}" rx="{50 / 60 / k / (x1 - x0) * W:.1f}" ry="{50 / 60 / (y1 - y0) * H:.1f}" fill="none" stroke="#c8102e" stroke-width="1.2" stroke-dasharray="4 3"/>')
+        out.append(f'<circle cx="{px(CENTER[1]):.1f}" cy="{py(CENTER[0]):.1f}" r="3" fill="#c8102e"/><text x="{px(CENTER[1]) + 5:.1f}" y="{py(CENTER[0]) - 4:.1f}" font-size="9" font-weight="bold" fill="#c8102e">LIRU</text>')
+    out.append("</svg>")
+    return "".join(out)
+
+
 def sigmet_html(sigs, ts, now, kind="SIGMET"):
     """Sezione di testo con i SIGMET validi per la FIR di Roma e quanto distano da LIRU."""
     HZ = {"TS": ("temporale", "thunderstorm", "orage", "tormenta"), "TURB": ("turbolenza", "turbulence", "turbulence", "turbulencia"), "ICE": ("ghiaccio", "icing", "givrage", "engelamiento"),
@@ -768,7 +814,7 @@ def sigmet_html(sigs, ts, now, kind="SIGMET"):
         where = (T4("interessa l'area di LIRU", "affects the LIRU area", "concerne la zone de LIRU", "afecta el área de LIRU") if near else
                  T4(f"a circa {d:.0f} NM da LIRU", f"about {d:.0f} NM from LIRU", f"à environ {d:.0f} NM de LIRU", f"a unos {d:.0f} NM de LIRU")) if d is not None else ""
         out += (f'<div class="of-p c{3 if near else 1}"><b>{kind} {html.escape(str(x["id"]).split("-")[0])}</b> · ' + T4(*hz) + f' · {a:%H:%M}–{b:%H:%M}Z{fl}<br><b>{where}</b>'
-                f'<div class="mut" style="font-size:11px;margin-top:3px">{html.escape(x["raw"])}</div></div>')
+                f'<div class="mut" style="font-size:11px;margin-top:3px">{html.escape(x["raw"])}</div>{mini_map_svg(x.get("co") or [], near, kind == "AIRMET")}</div>')
     if not out:
         out = '<div class="of-p c0">' + (T4("Nessun SIGMET valido per la FIR di Roma (LIRR).", "No valid SIGMET for the Rome FIR (LIRR).", "Aucun SIGMET valide pour la FIR de Rome (LIRR).", "Ningún SIGMET válido para la FIR de Roma (LIRR).") if kind == "SIGMET" else
                                          T4("Nessun AIRMET pubblicato per la FIR di Roma (LIRR).", "No AIRMET published for the Rome FIR (LIRR).", "Aucun AIRMET publié pour la FIR de Rome (LIRR).", "Ningún AIRMET publicado para la FIR de Roma (LIRR).")) + "</div>"
@@ -4317,7 +4363,7 @@ def render(points, metars, now, missing=(), sat=None, grid=None, apdata=None, da
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Cruscotto LIRU</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet"><style>{CSS}</style></head><body data-wx="{wx}">
 {LANG_JS}
-<header class="appbar"><div class="ttl"><span class="sweep"></span><div><h1>Cruscotto LIRU</h1><div class="mut sub">50 NM · {MODEL} · {now:%H:%M}Z · v10.0</div></div></div>
+<header class="appbar"><div class="ttl"><span class="sweep"></span><div><h1>Cruscotto LIRU</h1><div class="mut sub">50 NM · {MODEL} · {now:%H:%M}Z · v10.1</div></div></div>
 <div class="rt">{age_js}<button id="rf" class="rf" aria-label="Aggiorna / Refresh" title="Aggiorna / Refresh">⟳</button><div class="lang"><button data-l="it">IT</button><button data-l="en">EN</button><button data-l="fr">FR</button><button data-l="es">ES</button></div></div></header>
 {banner_html(points, now)}
 <main>
