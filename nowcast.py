@@ -1562,6 +1562,19 @@ def tour_html():
             f'<button type="button" id="tour-next" class="tb1">{T4("Avanti", "Next", "Suivant", "Siguiente")}</button></div></div><div id="tour-src" hidden>{st}</div></div>')
 
 
+def eph_card():
+    """Effemeridi dell'aeroporto scelto (calcolate nel browser)."""
+    tx = lambda cls, *a: f'<span class="{cls}">' + T4(*a) + "</span>"
+    return ('<div class="card" id="eph"><h3>☀️ ' + T4("Effemeridi", "Ephemeris", "Éphémérides", "Efemérides") + ' · <span id="eph-ap">LIRU</span></h3>'
+            '<div id="eph-b" class="eph"></div><div class="s mut">' + T4(
+                "Calcolo astronomico per l'aeroporto scelto. Orari locali e UTC (Z). Alba e tramonto: bordo superiore del Sole. I limiti del volo VFR si verificano sulla normativa e sull'AIP.",
+                "Astronomical calculation for the chosen airport. Local and UTC (Z) times. Sunrise and sunset: upper limb of the Sun. VFR flight limits must be checked against regulations and the AIP.",
+                "Calcul astronomique pour l'aéroport choisi. Heures locales et UTC (Z). Lever et coucher : bord supérieur du Soleil. Les limites du vol VFR se vérifient dans la réglementation et l'AIP.",
+                "Cálculo astronómico para el aeropuerto elegido. Horas locales y UTC (Z). Salida y puesta: borde superior del Sol. Los límites del vuelo VFR se comprueban en la normativa y el AIP.") + '</div>'
+            '<div id="eph-t" hidden>' + tx("e-r", "Alba", "Sunrise", "Lever", "Salida") + tx("e-s", "Tramonto", "Sunset", "Coucher", "Puesta") + tx("e-t", "Oggi", "Today", "Aujourd'hui", "Hoy") + tx("e-m", "Domani", "Tomorrow", "Demain", "Mañana")
+            + tx("e-n", "Dopodomani", "Day after", "Après-demain", "Pasado mañana") + '</div></div>')
+
+
 def rw_html(metar_txt, hrs, now):
     """Pagina Pista e Sole: animazione del vento sulla pista di LIRU ed effemeridi (calcolate nel browser)."""
     import html as _h
@@ -1599,14 +1612,6 @@ def rw_html(metar_txt, hrs, now):
                                   "Valeurs calculées à partir du vent à 10 m : à titre de référence seulement. Limites de l'avion, expérience et décision restent à l'instructeur.",
                                   "Valores calculados con el viento a 10 m: solo como referencia. Límites de la aeronave, experiencia y decisión quedan al instructor.") + '</div>'
         '<div id="rw-txt" hidden>' + labels + '</div></div>'
-        '<div class="card" id="eph"><h3>☀️ ' + T4("Effemeridi", "Ephemeris", "Éphémérides", "Efemérides") + ' · LIRU</h3>'
-        '<div id="eph-b" class="eph"></div><div class="s mut">' + T4(
-            "Calcolo astronomico per Roma Urbe (41,95° N, 12,50° E). Orari locali e UTC (Z). Alba e tramonto: bordo superiore del Sole. I limiti del volo VFR si verificano sulla normativa e sull'AIP.",
-            "Astronomical calculation for Roma Urbe (41.95° N, 12.50° E). Local and UTC (Z) times. Sunrise and sunset: upper limb of the Sun. VFR flight limits must be checked against regulations and the AIP.",
-            "Calcul astronomique pour Rome Urbe (41,95° N, 12,50° E). Heures locales et UTC (Z). Lever et coucher : bord supérieur du Soleil. Les limites du vol VFR se vérifient dans la réglementation et l'AIP.",
-            "Cálculo astronómico para Roma Urbe (41,95° N, 12,50° E). Horas locales y UTC (Z). Salida y puesta: borde superior del Sol. Los límites del vuelo VFR se comprueban en la normativa y el AIP.") + '</div>'
-        '<div id="eph-t" hidden>' + tx("e-r", "Alba", "Sunrise", "Lever", "Salida") + tx("e-s", "Tramonto", "Sunset", "Coucher", "Puesta") + tx("e-t", "Oggi", "Today", "Aujourd'hui", "Hoy") + tx("e-m", "Domani", "Tomorrow", "Demain", "Mañana")
-        + tx("e-n", "Dopodomani", "Day after", "Après-demain", "Pasado mañana") + '</div></div>'
         '<script>' + RW_JS + '</script>')
 
 
@@ -1664,7 +1669,7 @@ function eph(){var now=new Date(),h='<div class="eph-g">';
 [["t",0],["m",1],["n",2]].forEach(function(q){var d=new Date(Date.UTC(now.getUTCFullYear(),now.getUTCMonth(),now.getUTCDate()+q[1]));var y=d.getUTCFullYear(),m=d.getUTCMonth(),dd=d.getUTCDate(),s=st(y,m,dd,-.833);if(!s)return;
 if(q[1]===0)h+='<div class="eph-big"><div class="eph-t1"><span class="eph-i">🌅</span><small>'+E("r")+'</small><big>'+f(s[0],"Europe/Rome")+'</big><em>'+f(s[0],"UTC")+'Z</em></div><div class="eph-t1"><span class="eph-i">🌇</span><small>'+E("s")+'</small><big>'+f(s[1],"Europe/Rome")+'</big><em>'+f(s[1],"UTC")+'Z</em></div></div>';
 else h+='<div class="eph-l"><b>'+E(q[0])+'</b><span>🌅 '+f(s[0],"Europe/Rome")+' <em>('+f(s[0],"UTC")+'Z)</em></span><span>🌇 '+f(s[1],"Europe/Rome")+' <em>('+f(s[1],"UTC")+'Z)</em></span></div>'});
-document.getElementById("eph-b").innerHTML=h+"</div>"}eph();window.__rwUpd=function(){upd();eph()}})();
+}window.__rwUpd=function(){upd();if(window.__ephUpd)window.__ephUpd()}})();
 """
 
 
@@ -2665,7 +2670,7 @@ def day_hrs(hourly, a, b):
     return out
 
 
-def sector_card(sec, by, now):
+def sector_card(sec, by, now, sc_only=False):
     pts = [by[(sec, r)] for r in RINGS_NM]
     codes = [_worst(pts[0], pts[1], i) for i in range(len(pts[0]["hrs"]))]
     wc = max((c for c in codes if c), key=lambda c: RANK[c], default=None)
@@ -2698,6 +2703,8 @@ def sector_card(sec, by, now):
                    for i, h in enumerate(hours))
     note = T("METAR e TAF FITTIZI generati dal modello: non sono ufficiali, non usarli per la navigazione. Immagine: situazione prevista nell'ora che termina all'orario scelto.",
              "FICTITIOUS METAR and TAF generated by the model: not official, do not use for navigation. Image: situation forecast for the hour ending at the selected time.")
+    if sc_only:
+        return f'<div class="of-sec">{head}<div class="sc">{sector_map(sec, by)}<div class="info">{rings}</div></div></div>'
     return (f'<div class="card sp" id="sp-{sec}" hidden>{head}<pre class="taf">{html.escape(sector_metar(sec, by, now) + chr(10) + chr(10) + taf_text(sec, by, now))}</pre>'
             f'<div class="s">{note}</div>'
             f'<div class="ctl">{btns}</div><div class="sc">{sector_map(sec, by)}<div class="info">{rings}</div></div></div>')
@@ -2968,8 +2975,8 @@ main{padding:14px 0 0;max-width:none}
 .tabbar button{flex-direction:row;gap:8px;padding:8px 18px;font-size:13px;border-radius:999px;max-width:none;white-space:nowrap}.tabbar button .ic{font-size:16px}
 #t-map.on{display:grid;grid-template-columns:minmax(380px,32%) 1fr;gap:16px;align-items:start}
 #t-map>*{grid-column:1/-1;margin:0}
-#t-map>#aptop,#t-map>#aptiles,#t-map>#notam-card{grid-column:1}
-#t-map>.mapcard{grid-column:1/-1;grid-row:auto}
+#t-map>#aptop,#t-map>#aptiles,#t-map>#eph,#t-map>#notam-card{grid-column:1}
+#t-map>.mapcard{grid-column:2;grid-row:1 / span 5}
 #t-map>.mapcard #map{aspect-ratio:auto;height:calc(100vh - 230px);min-height:520px;max-height:none}
 #t-map .tiles{grid-template-columns:repeat(3,1fr)!important}
 #t-map>.hint{grid-column:1/-1;margin-top:6px}
@@ -3458,7 +3465,7 @@ function tlApInit(){var a=document.getElementById("tl-ap");if(!a||a.dataset.i)re
 function tlInit(){tlApInit();var s=document.getElementById("tl-t");if(!s||s.dataset.i)return;s.dataset.i=1;var d=new Date();d.setUTCMinutes(0,0,0);var o='<option value="">'+tr2("Adesso","Now")+'</option>';
 for(var i=1;i<=12;i++){var t=new Date(d.getTime()+i*3600000).toISOString().slice(0,13)+":00";o+='<option value="'+t+'">'+t.slice(11,16)+"Z</option>"}s.innerHTML=o;s.onchange=function(){apTiles(TLA)}}
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",tlInit);else tlInit();
-function apTiles(v){var sa=document.getElementById("tl-ap");if(sa)sa.value=(v&&v!=="IT"&&D.ap[v])?v:"LIRU";var box=document.getElementById("aptiles-b"),hd=document.getElementById("aptl"),st=document.getElementById("aptiles-s"),ms=document.getElementById("aptiles-m");if(!box)return;tlInit();
+function apTiles(v){try{ephUpd((v&&v!=="IT"&&D.ap[v])?v:"LIRU")}catch(e){}var sa=document.getElementById("tl-ap");if(sa)sa.value=(v&&v!=="IT"&&D.ap[v])?v:"LIRU";var box=document.getElementById("aptiles-b"),hd=document.getElementById("aptl"),st=document.getElementById("aptiles-s"),ms=document.getElementById("aptiles-m");if(!box)return;tlInit();
 if(v===undefined)v=TLA;TLA=v;var ap=(v&&v!=="IT"&&D.ap[v])?v:"LIRU",tsel=document.getElementById("tl-t").value;ntShow(ap);
 if(!TL0)TL0={b:box.innerHTML,h:hd.innerHTML,s:st.innerHTML,m:ms?ms.innerHTML:""};var my=++TLV;
 if(ap==="LIRU"&&!tsel){box.innerHTML=TL0.b;hd.innerHTML=TL0.h;st.innerHTML=TL0.s;if(ms)ms.innerHTML=TL0.m;return}
@@ -3650,12 +3657,19 @@ var pl=tr2("Alle "+hh+": ","At "+hh+": ")+lw(r0.lvl);
 return briefBlock("tg",sd.area,"Touch and go training",{cls:r0.lvl==null?"n":r0.lvl,pill:pl})+'<div class="s">'+tr2("Il badge indica l'ora scelta; i valori qui sotto sono i peggiori delle 3 ore successive (rischio massimo in quel periodo: ","The badge is for the chosen hour; values below are the worst of the following 3 hours (maximum risk in that period: ")+lw(rw.lvl)+").</div>"}
 function slotNote(){return TSEL?'<div class="s">'+tr2("Orario scelto: ","Chosen time: ")+'<b>'+TSEL.slice(11,16)+'Z</b>'+tr2(" (previsione per le 3 ore successive).",
 " (forecast for the following 3 hours).")+'</div>':'<div class="s">'+tr2("Orario: prossime 3 ore.","Time: next 3 hours.")+'</div>'}
-function sunT(y,m,d){var lat=41.9515,lon=12.4986,r=Math.PI/180,z=-.833,n=Math.round(Date.UTC(y,m,d,12)/864e5+2440587.5-2451545+.0008),Js=n-lon/360,M=(357.5291+.98560028*Js)%360,
+function sunT(y,m,d,la,lo){var lat=la==null?41.9515:la,lon=lo==null?12.4986:lo,r=Math.PI/180,z=-.833,n=Math.round(Date.UTC(y,m,d,12)/864e5+2440587.5-2451545+.0008),Js=n-lon/360,M=(357.5291+.98560028*Js)%360,
 C=1.9148*Math.sin(M*r)+.02*Math.sin(2*M*r)+.0003*Math.sin(3*M*r),lm=(M+C+180+102.9372)%360,Jt=2451545+Js+.0053*Math.sin(M*r)-.0069*Math.sin(2*lm*r),
 sd=Math.sin(lm*r)*Math.sin(23.4397*r),cd=Math.cos(Math.asin(sd)),c=(Math.sin(z*r)-Math.sin(lat*r)*sd)/(Math.cos(lat*r)*cd);if(c<-1||c>1)return null;var w=Math.acos(c)/r;
 return [(Jt-w/360-2440587.5)*864e5,(Jt+w/360-2440587.5)*864e5]}
 function isDay(ms){var d=new Date(ms),s=sunT(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate());return !!s&&ms+3600000>s[0]&&ms<s[1]}
 function dayHours(max){var t0=new Date();t0.setUTCMinutes(0,0,0);var o=[];for(var i=1;i<=34&&o.length<max;i++){var ms=t0.getTime()+i*3600000;if(isDay(ms)){var iso=new Date(ms).toISOString().slice(0,16);if(o.length&&iso.slice(0,10)!==o[0].slice(0,10))break;o.push(iso)}}return o}
+function ephUpd(ap){var a=ap||window.__ephAp||"LIRU";window.__ephAp=a;var el=document.getElementById("eph-b");if(!el)return;var q=(a==="LIRU"||a==="IT"||!D.ap[a])?{lat:C[0],lon:C[1]}:D.ap[a],nm=(a==="IT"||!D.ap[a])?"LIRU":a;var an=document.getElementById("eph-ap");if(an)an.textContent=nm;
+var E=function(c){var e=document.querySelector("#eph-t .e-"+c),z=e&&(e.querySelector("span."+(window.LANG||"it"))||e);return z?z.textContent:""},f=function(ms,tz){return new Intl.DateTimeFormat("it-IT",{hour:"2-digit",minute:"2-digit",timeZone:tz,hour12:false}).format(new Date(ms))},now=new Date(),h='<div class="eph-g">';
+[["t",0],["m",1],["n",2]].forEach(function(w){var d=new Date(Date.UTC(now.getUTCFullYear(),now.getUTCMonth(),now.getUTCDate()+w[1])),s=sunT(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate(),q.lat,q.lon);if(!s)return;
+if(w[1]===0)h+='<div class="eph-big"><div class="eph-t1"><span class="eph-i">🌅</span><small>'+E("r")+'</small><big>'+f(s[0],"Europe/Rome")+'</big><em>'+f(s[0],"UTC")+'Z</em></div><div class="eph-t1"><span class="eph-i">🌇</span><small>'+E("s")+'</small><big>'+f(s[1],"Europe/Rome")+'</big><em>'+f(s[1],"UTC")+'Z</em></div></div>';
+else h+='<div class="eph-l"><b>'+E(w[0]==="m"?"m":"n")+'</b><span>🌅 '+f(s[0],"Europe/Rome")+' <em>('+f(s[0],"UTC")+'Z)</em></span><span>🌇 '+f(s[1],"Europe/Rome")+' <em>('+f(s[1],"UTC")+'Z)</em></span></div>'});
+el.innerHTML=h+"</div>"}
+window.__ephUpd=function(){ephUpd()};setTimeout(function(){ephUpd("LIRU")},300);
 function sunTxt(){var h=dayHours(1),n=h.length?new Date(h[0]+":00Z"):new Date(),s=sunT(n.getUTCFullYear(),n.getUTCMonth(),n.getUTCDate()),f=function(ms){return new Date(ms).toISOString().slice(11,16)+"Z"};return s?f(s[0])+"–"+f(s[1]):""}
 function fillTimes(){var sel=document.getElementById("br-t");if(!sel)return;var cur=TSEL,d=new Date();d.setUTCMinutes(0,0,0);var dayNow=isDay(d.getTime()),o=dayNow?'<option value="">'+tr2("Adesso (prossime 3 ore)","Now (next 3 hours)")+'</option>':'';
 dayHours(14).forEach(function(iso){var t=new Date(iso+":00Z"),lt=("0"+t.getHours()).slice(-2)+":00";o+='<option value="'+iso+'">'+iso.slice(8,10)+"/"+iso.slice(5,7)+" "+iso.slice(11,16)+"Z ("+lt+tr2(" locale"," local")+")</option>"});
@@ -3799,7 +3813,7 @@ if(BRK&&typeof BRR==="function")try{BRR()}catch(e){}
 }).catch(function(e){el.innerHTML='<div class="s">'+tr2("Dati non disponibili: ","Data not available: ")+esc(e&&e.message||e)+'</div>'})}
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",initBr);else initBr();
 setTimeout(bhRun,600);(function(){var x=document.getElementById("nv-a"),y=document.getElementById("nv-b");[x,y].forEach(function(e){if(e)e.addEventListener("change",bhRun)})})();
-window.__mount=function(host){if(host){host.appendChild(MC)}else{var h=document.getElementById("t-map");if(MC.parentNode!==h){h.insertBefore(MC,h.firstChild);NAV.clearLayers();MC.classList.remove("big");if(APM&&BRK==="nav"){$("ap").value="";$("ap").onchange()}fitTo(L.latLng(C).toBounds(190000));CONS=false;TG=false;CT.hidden=true;CONSD=null;if(fr.length)show(ix)}}setTimeout(function(){map.invalidateSize()},60)};
+window.__mount=function(host){if(host){host.appendChild(MC)}else{var h=document.getElementById("t-map");if(MC.parentNode!==h){h.insertBefore(MC,(document.getElementById("eph")||document.getElementById("aptiles")||{}).nextSibling||h.firstChild);NAV.clearLayers();MC.classList.remove("big");if(APM&&BRK==="nav"){$("ap").value="";$("ap").onchange()}fitTo(L.latLng(C).toBounds(190000));CONS=false;TG=false;CT.hidden=true;CONSD=null;if(fr.length)show(ix)}}setTimeout(function(){map.invalidateSize()},60)};
 window.__brShow=function(){if(BRK){document.getElementById("brief-host").appendChild(MC);setTimeout(function(){map.invalidateSize()},60)}};
 window.__brLang=function(){brBtns();if(BRR)BRR()};
 window.__br={risk:vfrRisk,open:openBr};
@@ -4814,7 +4828,7 @@ def gafor_html(h_all):
     return rows
 
 
-def office_html(points, center, h_all, td, now, risks, frz_ft, charts=None, swl_ok=False, sigtxt="", swlh=""):
+def office_html(points, center, h_all, td, now, risks, frz_ft, charts=None, swl_ok=False, sigtxt="", swlh="", secs=""):
     """Bollettino testuale della giornata, come lo darebbe un ufficio meteo."""
     LBL = {"it": "Bollettino meteorologico", "en": "Weather bulletin", "fr": "Bulletin météorologique", "es": "Boletín meteorológico"}
     cap = max((p["cape"] for p in points if p["cape"] is not None), default=None)
@@ -4910,6 +4924,7 @@ def office_html(points, center, h_all, td, now, risks, frz_ft, charts=None, swl_
             + h2("Evoluzione nelle prossime 24 ore", "Evolution over the next 24 hours", "Évolution sur les 24 prochaines heures", "Evolución en las próximas 24 horas") + ev
             + h2("Fenomeni significativi", "Significant phenomena", "Phénomènes significatifs", "Fenómenos significativos") + ph + tr_txt
             + h2("Quota di zero termico, ghiaccio, turbolenza", "Freezing level, icing, turbulence", "Isotherme 0 °C, givrage, turbulence", "Isoterma 0 °C, engelamiento, turbulencia") + f'<div class="s">{alt}</div>'
+            + h2("Settori (25 e 50 NM)", "Sectors (25 and 50 NM)", "Secteurs (25 et 50 NM)", "Sectores (25 y 50 NM)") + (secs or "")
             + h2("Orografia", "Terrain", "Relief", "Orografía") + '<div id="of-orog" class="s">…</div>'
             + '</div><div class="osec" data-s="a" style="display:none">' + (sigtxt or "") + '</div>'
             + '<div class="osec" data-s="g" style="display:none">'
@@ -5018,7 +5033,7 @@ def render(points, metars, now, missing=(), sat=None, grid=None, apdata=None, da
         sigblk += "<h3>" + T4("AIRMET FIR Roma (LIRR)", "AIRMET Rome FIR (LIRR)", "AIRMET FIR de Rome (LIRR)", "AIRMET FIR de Roma (LIRR)") + "</h3>" + sigmet_html(ars, ats, now, "AIRMET")
     except Exception as e:  # noqa: BLE001
         print("SIGMET:", str(e)[:100])
-    office = office_html(points, center, _hall, MM.get("trend"), now, risks, ft, charts, False, sigblk, swll_html(swl, now))
+    office = office_html(points, center, _hall, MM.get("trend"), now, risks, ft, charts, False, sigblk, swll_html(swl, now), "".join(sector_card(sc_, by, now, True) for sc_ in order))
     off_taf = ap.get("LIRU", {}).get("taf", "")
     liru_tafs = ([("TAF", off_taf, True)] if off_taf else []) + [(T("TAF oggi", "TAF today"), taf_today, False), (T(f"TAF domani {tom:%d/%m}", f"TAF tomorrow {tom:%d/%m}"), taf_tom, False)]
     liru_note = "" if off_taf else ('<div class="s tip">' + T("LIRU pubblica il TAF solo in alcune fasce orarie e non sempre: se quello ufficiale manca, al momento non ce n'è uno valido.",
@@ -5067,16 +5082,17 @@ def render(points, metars, now, missing=(), sat=None, grid=None, apdata=None, da
 <title>Cruscotto LIRU</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet"><style>{CSS}</style></head><body data-wx="{wx}">
 {LANG_JS}
 {gate_html()}{tour_html()}
-<header class="appbar"><div class="ttl"><span class="sweep"></span><div><h1>Cruscotto LIRU</h1><div class="mut sub">50 NM · {MODEL} · {now:%H:%M}Z · v10.34</div></div></div>
+<header class="appbar"><div class="ttl"><span class="sweep"></span><div><h1>Cruscotto LIRU</h1><div class="mut sub">50 NM · {MODEL} · {now:%H:%M}Z · v10.35</div></div></div>
 <div class="rt">{age_js}<button id="rf" class="rf" aria-label="Aggiorna / Refresh" title="Aggiorna / Refresh">⟳</button><div class="lang"><button data-l="it">IT</button><button data-l="en">EN</button><button data-l="fr">FR</button><button data-l="es">ES</button></div></div></header>
 {banner_html(points, now)}
 <main>
-<section id="t-map" class="tab on">{map_card}
+<section id="t-map" class="tab on"><div class="card" id="aptop"><div class="s" id="aptiles-s">{liru_ph} · {T("Regime", "Regime")}: {regime(points)}<br>{top}</div><div id="aptiles-m">{missing_note(missing)}</div></div>
+<div class="card" id="aptiles"><h2 id="aptl">LIRU</h2><label class="tsel">{T("Orario", "Time")}<select id="tl-t"></select></label><div class="tiles" id="aptiles-b">{tiles}</div>
+<div class="s tip">{T("Tocca una tessera per capire cosa significa e vedere la prospettiva oraria.", "Tap a tile to see what it means and its hourly outlook.")}</div></div>{eph_card()}
+{map_card}
 <div class="card" id="notam-card" hidden><h2>NOTAM · <span id="nt-ap">LIRU</span></h2><div id="nt-b"></div><div class="s">{T("Indicativi, da servizio esterno: fa fede solo il NOTAM ufficiale.", "Indicative, from an external service: only the official NOTAM is authoritative.")}</div></div>
 <div class="mut hint">{T("Tocca un settore sulla mappa per METAR/TAF fittizi e immagine prevista.", "Tap a sector on the map for fictitious METAR/TAF and the forecast image.")}</div>{cards}{foot}</section>
-<section id="t-office" class="tab">{subbar("office")}<div class="card" id="aptop"><div class="s" id="aptiles-s">{liru_ph} · {T("Regime", "Regime")}: {regime(points)}<br>{top}</div><div id="aptiles-m">{missing_note(missing)}</div></div>
-<div class="card" id="aptiles"><h2 id="aptl">LIRU</h2><label class="tsel">{T("Aeroporto", "Airport")}<select id="tl-ap"><option value="LIRU">LIRU</option>{AP_OPTS}</select></label><label class="tsel">{T("Orario", "Time")}<select id="tl-t"></select></label><div class="tiles" id="aptiles-b">{tiles}</div>
-<div class="s tip">{T("Tocca una tessera per capire cosa significa e vedere la prospettiva oraria.", "Tap a tile to see what it means and its hourly outlook.")}</div></div>{office}{foot_s}</section>
+<section id="t-office" class="tab">{subbar("office")}{office}{foot_s}</section>
 <section id="t-risk" class="tab">{subbar("risk")}{risk_html()}{foot_s}</section>
 <section id="t-brief" class="tab">{subbar("brief")}{briefing_html()}<h2>{T("METAR e TAF", "METAR and TAF")}</h2><div class="s">{chip_key}</div><div class="chips2">{ap_chips}</div>{stations}{rwblk}{foot_s}</section>
 
