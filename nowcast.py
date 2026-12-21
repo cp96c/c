@@ -602,6 +602,128 @@ def _chart_dir():
     return _cdir(False) / "charts"
 
 
+def _nm_xy(lat, lon):
+    return ((lon - CENTER[1]) * math.cos(math.radians(CENTER[0])) * 60, (lat - CENTER[0]) * 60)
+
+
+def _sig_dist(coords):
+    """Distanza in NM tra LIRU e l'area del SIGMET (0 se LIRU e' dentro)."""
+    P = [_nm_xy(c["lat"], c["lon"]) for c in coords]
+    if len(P) < 3:
+        return min((math.hypot(x, y) for x, y in P), default=999)
+    ins = False
+    for (x1, y1), (x2, y2) in zip(P, P[1:] + P[:1]):
+        if (y1 > 0) != (y2 > 0) and 0 < (x2 - x1) * (0 - y1) / (y2 - y1) + x1:
+            ins = not ins
+    if ins:
+        return 0.0
+    best = 999.0
+    for (x1, y1), (x2, y2) in zip(P, P[1:] + P[:1]):
+        for k in range(21):
+            t = k / 20
+            best = min(best, math.hypot(x1 + t * (x2 - x1), y1 + t * (y2 - y1)))
+    return best
+
+
+def fetch_sigmets(now):
+    """SIGMET validi della FIR di Roma (LIRR) da aviationweather.gov, con distanza da LIRU."""
+    r = requests.get("https://aviationweather.gov/api/data/isigmet?format=json&loc=eur", headers=MM_UA, timeout=20)
+    r.raise_for_status()
+    out = []
+    t = now.timestamp()
+    for x in r.json():
+        if x.get("firId") != "LIRR" or (x.get("validTimeTo") or 0) < t:
+            continue
+        co = x.get("coords") or []
+        out.append({"id": f'{x.get("seriesId")}-{x.get("validTimeFrom")}', "hz": x.get("hazard"), "q": x.get("qualifier"), "f": x.get("validTimeFrom"), "to": x.get("validTimeTo"),
+                    "top": x.get("top"), "base": x.get("base"), "raw": (x.get("rawSigmet") or "").replace("\n", " "), "co": [[c["lat"], c["lon"]] for c in co],
+                    "d": round(_sig_dist(co), 0) if co else None})
+    return out
+
+
+def sigmets_state(now):
+    """Elenco SIGMET con ripiego sull'ultima copia; ritorna (lista, aggiornato_alle_epoch)."""
+    p = _chart_dir() / "sigmet.json"
+    old = {}
+    try:
+        old = json.loads(p.read_text())
+    except (OSError, ValueError):
+        pass
+    try:
+        lst = fetch_sigmets(now)
+        old = {"ts": now.timestamp(), "l": lst}
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_text(json.dumps(old))
+    except Exception as e:  # noqa: BLE001
+        print("SIGMET non scaricati:", str(e)[:100])
+    return [x for x in old.get("l", []) if (x.get("to") or 0) >= now.timestamp()], old.get("ts")
+
+
+def draw_sigmet_map(sigs, now):
+    """Mappa dei SIGMET della FIR di Roma con LIRU e il cerchio di 50 NM. Ritorna il nome del file o None."""
+    try:
+        import numpy as np
+        import matplotlib
+        matplotlib.use("Agg")
+        import matplotlib.pyplot as plt
+        coast = json.loads((DOCS / "italia.json").read_text())["data"]["coast"]
+    except Exception as e:  # noqa: BLE001
+        print("Mappa SIGMET non disegnabile:", str(e)[:80])
+        return None
+    fig = plt.figure(figsize=(7.2, 6.0), dpi=100)
+    ax = fig.add_axes([0.01, 0.01, 0.98, 0.91])
+    for ln in coast:
+        ax.plot([p[0] for p in ln], [p[1] for p in ln], color="#444", lw=0.8)
+    th = np.linspace(0, 2 * math.pi, 120)
+    ax.plot(CENTER[1] + 50 / 60 / math.cos(math.radians(CENTER[0])) * np.cos(th), CENTER[0] + 50 / 60 * np.sin(th), color="#c8102e", lw=1.3, ls="--")
+    ax.plot([CENTER[1]], [CENTER[0]], "o", color="#c8102e", ms=5)
+    ax.text(CENTER[1] - 0.6, CENTER[0] - 1.1, "LIRU 50 NM", fontsize=8, color="#c8102e", weight="bold")
+    for x in sigs:
+        co = x.get("co") or []
+        if len(co) >= 3:
+            near = x.get("d") is not None and x["d"] <= 50
+            ax.fill([c[1] for c in co], [c[0] for c in co], color="#e8302a" if near else "#f0a030", alpha=0.45, ec="#8a0f1c", lw=1)
+            ax.text(sum(c[1] for c in co) / len(co), sum(c[0] for c in co) / len(co), f'{x.get("hz")}\n{x["id"].split("-")[0]}', ha="center", va="center", fontsize=8, weight="bold")
+    ax.set_xlim(6, 19)
+    ax.set_ylim(35.5, 46.5)
+    ax.set_aspect(1 / math.cos(math.radians(41)))
+    ax.set_xticks([])
+    ax.set_yticks([])
+    fig.text(0.5, 0.965, "SIGMET validi - FIR Roma (LIRR)", ha="center", fontsize=10, weight="bold", color="#8a0f1c")
+    fig.text(0.5, 0.93, "rosso = entro 50 NM da LIRU, arancio = nel resto della FIR - " + now.strftime("%d %H:%MZ"), ha="center", fontsize=8.5, color="#444")
+    d = _chart_dir()
+    d.mkdir(parents=True, exist_ok=True)
+    fig.savefig(d / "sigm.png", dpi=100)
+    plt.close(fig)
+    return "sigm.png"
+
+
+def sigmet_html(sigs, ts, now):
+    """Sezione di testo con i SIGMET validi per la FIR di Roma e quanto distano da LIRU."""
+    HZ = {"TS": ("temporale", "thunderstorm", "orage", "tormenta"), "TURB": ("turbolenza", "turbulence", "turbulence", "turbulencia"), "ICE": ("ghiaccio", "icing", "givrage", "engelamiento"),
+          "MTW": ("onde orografiche", "mountain waves", "ondes orographiques", "ondas orográficas"), "VA": ("cenere vulcanica", "volcanic ash", "cendres volcaniques", "ceniza volcánica"),
+          "GR": ("grandine", "hail", "grêle", "granizo"), "SEV TURB": ("turbolenza forte", "severe turbulence", "forte turbulence", "turbulencia fuerte")}
+    stale = ts is None or (now.timestamp() - ts) > 3600
+    if ts is None:
+        return '<div class="s mut">' + T4("SIGMET non disponibili in questo momento.", "SIGMET not available right now.", "SIGMET indisponibles pour le moment.", "SIGMET no disponibles por ahora.") + "</div>"
+    out = ""
+    for x in sorted(sigs, key=lambda z: z["d"] if z["d"] is not None else 999):
+        d = x["d"]
+        near = d is not None and d <= 50
+        hz = HZ.get(x["hz"], (x["hz"] or "?",) * 4)
+        a, b = dt.datetime.fromtimestamp(x["f"], dt.timezone.utc), dt.datetime.fromtimestamp(x["to"], dt.timezone.utc)
+        fl = f' · FL{x["top"] // 100}' if x.get("top") else ""
+        where = (T4("interessa l'area di LIRU", "affects the LIRU area", "concerne la zone de LIRU", "afecta el área de LIRU") if near else
+                 T4(f"a circa {d:.0f} NM da LIRU", f"about {d:.0f} NM from LIRU", f"à environ {d:.0f} NM de LIRU", f"a unos {d:.0f} NM de LIRU")) if d is not None else ""
+        out += (f'<div class="of-p c{3 if near else 1}"><b>SIGMET {html.escape(str(x["id"]).split("-")[0])}</b> · ' + T4(*hz) + f' · {a:%H:%M}–{b:%H:%M}Z{fl}<br><b>{where}</b>'
+                f'<div class="mut" style="font-size:11px;margin-top:3px">{html.escape(x["raw"])}</div></div>')
+    if not out:
+        out = '<div class="of-p c0">' + T4("Nessun SIGMET valido per la FIR di Roma (LIRR).", "No valid SIGMET for the Rome FIR (LIRR).", "Aucun SIGMET valide pour la FIR de Rome (LIRR).", "Ningún SIGMET válido para la FIR de Roma (LIRR).") + "</div>"
+    if stale:
+        out += '<div class="s mut">' + T4("Attenzione: elenco non aggiornato di recente.", "Warning: list not refreshed recently.", "Attention : liste non actualisée récemment.", "Atención: lista no actualizada recientemente.") + "</div>"
+    return out
+
+
 def fetch_charts(old=None):
     """Carte ufficiali (Aeronautica Militare): pressione al suolo prevista (ECMWF), SIGMET e AIRMET in grafico, SWH alto livello (Met Office).
     Scarica solo se c'e' un elemento nuovo; ogni voce e' indipendente, se una fallisce resta la vecchia."""
@@ -628,7 +750,7 @@ def fetch_charts(old=None):
             plan.append(("sfc", "suolo_prev", it, t.strftime("%Y-%m-%dT%H:%MZ")))
     except Exception as e:  # noqa: BLE001
         print("Carta al suolo:", str(e)[:100])
-    for key, tok, pref in (("sig", "swll", "WSIY32"), ("air", "swll", "WAIY31"), ("swh", "swh", "SWM-AreaEUR")):
+    for key, tok, pref in (("air", "swll", "WAIY31"), ("swh", "swh", "SWM-AreaEUR")):
         try:
             its = _mm_items(tok, 30)
             it = next((i for i in its if pref in (i.get("name") or "")), None)
@@ -3829,26 +3951,25 @@ def _period_sentence(pd, lg):
     return f"{sky}; {ph_s}{wd}{tp}{bs}."
 
 
-def charts_html(charts):
-    """Carte ufficiali scaricate da meteoam.it: si aprono a pieno schermo toccandole."""
-    if not charts:
-        return ""
+def charts_html(charts, swl_ok=False, sig=""):
+    """Carte ufficiali scaricate da meteoam.it: si aprono a pieno schermo toccandole. sig = blocco SIGMET gia' pronto (FIR di Roma)."""
+    charts = charts or {}
     TT = {"sfc": ("Pressione al suolo prevista (ECMWF, Aeronautica Militare)", "Forecast surface pressure (ECMWF, Italian Air Force)", "Pression au sol prévue (ECMWF, Armée de l'air italienne)", "Presión en superficie prevista (ECMWF, Fuerza Aérea italiana)"),
           "sig": ("SIGMET sull'Italia (grafico)", "SIGMET over Italy (chart)", "SIGMET sur l'Italie (carte)", "SIGMET sobre Italia (gráfico)"),
-          "air": ("AIRMET sull'Italia (grafico)", "AIRMET over Italy (chart)", "AIRMET sur l'Italie (carte)", "AIRMET sobre Italia (gráfico)"),
+          "air": ("AIRMET su tutta l'Italia (cerca la zona di Roma)", "AIRMET for all of Italy (look for the Rome area)", "AIRMET pour toute l'Italie (cherchez la zone de Rome)", "AIRMET para toda Italia (busque la zona de Roma)"),
           "swh": ("Tempo significativo alto livello, Europa (Met Office)", "High-level significant weather, Europe (Met Office)", "Temps significatif haut niveau, Europe (Met Office)", "Tiempo significativo alto nivel, Europa (Met Office)")}
     TT["sfc_f"] = ("FITTIZIA - Pressione al suolo stimata dal modello", "FICTITIOUS - Surface pressure estimated from the model", "FICTIVE - Pression au sol estimée par le modèle", "FICTICIA - Presión en superficie estimada por el modelo")
     TT["sw_f"] = ("FITTIZIA - Tempo significativo stimato dal modello", "FICTITIOUS - Significant weather estimated from the model", "FICTIVE - Temps significatif estimé par le modèle", "FICTICIA - Tiempo significativo estimado por el modelo")
     out = ""
-    for k in ("sfc", "sfc_f", "sig", "sw_f", "air", "swh"):
+    for k in ("sfc", "sfc_f", "sw_f", "air", "swh"):
         v = charts.get(k)
-        if not v or (k == "sfc_f" and charts.get("sfc")) or (k == "sw_f" and charts.get("sig")):
+        if not v or (k == "sfc_f" and charts.get("sfc")) or (k == "sw_f" and swl_ok):
             continue
         out += (f'<div class="chart"><div class="s"><b>' + T4(*TT[k]) + f'</b> <span class="mut">· {html.escape(str(v.get("t", "")))}</span></div>'
                 f'<a href="charts/{v["f"]}?v={v["id"][:8]}" target="_blank" rel="noopener"><img loading="lazy" alt="" src="charts/{v["f"]}?v={v["id"][:8]}"></a></div>')
-    if not out:
+    if not out and not sig:
         return ""
-    return ("<h3>" + T4("Carte ufficiali", "Official charts", "Cartes officielles", "Cartas oficiales") + "</h3>" + out
+    return (sig + ("<h3>" + T4("Carte ufficiali", "Official charts", "Cartes officielles", "Cartas oficiales") + "</h3>" + out if out else "")
             + '<div class="s mut">' + T4("Fonte: Aeronautica Militare (meteoam.it) e Met Office. Toccando una carta si apre a tutto schermo. Informazione di supporto, non un briefing ufficiale.",
                                        "Source: Italian Air Force (meteoam.it) and Met Office. Tap a chart to open it full screen. Support information, not an official briefing.",
                                        "Source : Armée de l'air italienne (meteoam.it) et Met Office. Touchez une carte pour l'ouvrir en plein écran. Information de support, pas un briefing officiel.",
@@ -3886,7 +4007,7 @@ def gafor_html(h_all):
     return rows
 
 
-def office_html(points, center, h_all, td, now, risks, frz_ft, charts=None):
+def office_html(points, center, h_all, td, now, risks, frz_ft, charts=None, swl_ok=False, sig=""):
     """Bollettino testuale della giornata, come lo darebbe un ufficio meteo."""
     LBL = {"it": "Bollettino meteorologico", "en": "Weather bulletin", "fr": "Bulletin météorologique", "es": "Boletín meteorológico"}
     cap = max((p["cape"] for p in points if p["cape"] is not None), default=None)
@@ -3980,7 +4101,7 @@ def office_html(points, center, h_all, td, now, risks, frz_ft, charts=None):
                                        "Dashboard estimate from the model (low cloud base and phenomena) for LIRU: it is not the official GAFOR message, which remains the Air Force one.",
                                        "Estimation du tableau de bord à partir du modèle (base des nuages bas et phénomènes) pour LIRU : ce n'est pas le message GAFOR officiel, qui reste celui de l'Armée de l'air.",
                                        "Estimación del panel a partir del modelo (base de nubes bajas y fenómenos) para LIRU: no es el mensaje GAFOR oficial, que sigue siendo el de la Fuerza Aérea.") + '</div>'
-            + charts_html(charts)
+            + charts_html(charts, swl_ok, sig)
             + h2("Orografia", "Terrain", "Relief", "Orografía") + '<div id="of-orog" class="s">…</div>'
             + h2("Consigli per le attività", "Advice for the activities", "Conseils pour les activités", "Consejos para las actividades") + '<div id="of-rec" class="s">…</div>'
             + '<div class="s mut">' + T4("Bollettino automatico generato dai modelli: non è un briefing ufficiale. Per il volo consulta sempre le fonti ufficiali (METAR, TAF, SIGMET) e decidi con l'istruttore o il pilota.",
@@ -4075,7 +4196,18 @@ def render(points, metars, now, missing=(), sat=None, grid=None, apdata=None, da
     taf_tom = _taf("LIRU", pz(h_tom), pz(h_tom), now, True) if h_tom else ""
     tom = now + dt.timedelta(days=1)
     _hall = (h_today + h_tom) if (h_today or h_tom) else center["hrs"]
-    office = office_html(points, center, _hall, MM.get("trend"), now, risks, ft, charts)
+    sigblk = ""
+    try:
+        sgs, sts = sigmets_state(now)
+        sigblk = "<h3>" + T4("SIGMET FIR Roma (LIRR)", "SIGMET Rome FIR (LIRR)", "SIGMET FIR de Rome (LIRR)", "SIGMET FIR de Roma (LIRR)") + "</h3>" + sigmet_html(sgs, sts, now)
+        if sgs and draw_sigmet_map(sgs, now):
+            sigblk += (f'<div class="chart"><a href="charts/sigm.png?v={int(now.timestamp()) // 300}" target="_blank" rel="noopener"><img loading="lazy" alt="" src="charts/sigm.png?v={int(now.timestamp()) // 300}"></a></div>')
+            if (_chart_dir() / "sigm.png").exists() and _chart_dir().resolve() != (DOCS / "charts").resolve():
+                (DOCS / "charts").mkdir(parents=True, exist_ok=True)
+                shutil.copyfile(_chart_dir() / "sigm.png", DOCS / "charts" / "sigm.png")
+    except Exception as e:  # noqa: BLE001
+        print("SIGMET:", str(e)[:100])
+    office = office_html(points, center, _hall, MM.get("trend"), now, risks, ft, charts, bool(swl), sigblk)
     off_taf = ap.get("LIRU", {}).get("taf", "")
     liru_tafs = ([("TAF", off_taf, True)] if off_taf else []) + [(T("TAF oggi", "TAF today"), taf_today, False), (T(f"TAF domani {tom:%d/%m}", f"TAF tomorrow {tom:%d/%m}"), taf_tom, False)]
     liru_note = "" if off_taf else ('<div class="s tip">' + T("LIRU pubblica il TAF solo in alcune fasce orarie e non sempre: se quello ufficiale manca, al momento non ce n'è uno valido.",
@@ -4119,7 +4251,7 @@ def render(points, metars, now, missing=(), sat=None, grid=None, apdata=None, da
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Cruscotto LIRU</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet"><style>{CSS}</style></head><body data-wx="{wx}">
 {LANG_JS}
-<header class="appbar"><div class="ttl"><span class="sweep"></span><div><h1>Cruscotto LIRU</h1><div class="mut sub">50 NM · {MODEL} · {now:%H:%M}Z · v9.8</div></div></div>
+<header class="appbar"><div class="ttl"><span class="sweep"></span><div><h1>Cruscotto LIRU</h1><div class="mut sub">50 NM · {MODEL} · {now:%H:%M}Z · v9.9</div></div></div>
 <div class="rt">{age_js}<button id="rf" class="rf" aria-label="Aggiorna / Refresh" title="Aggiorna / Refresh">⟳</button><div class="lang"><button data-l="it">IT</button><button data-l="en">EN</button><button data-l="fr">FR</button><button data-l="es">ES</button></div></div></header>
 {banner_html(points, now)}
 <main>
@@ -4214,7 +4346,7 @@ def main():
             meta = fetch_charts(meta)
             for k in ("sfc_f", "sw_f"):
                 meta.pop(k, None) if k in meta and (now.timestamp() - float(meta[k].get("ep", 0))) > 3600 else None
-            miss = [k for k, o in (("sfc_f", "sfc"), ("sw_f", "sig")) if k not in meta and not (o in meta and (_chart_dir() / meta[o]["f"]).exists())]
+            miss = [k for k, o in (("sfc_f", "sfc"), ("sw_f", None)) if k not in meta and not (o and o in meta and (_chart_dir() / meta[o]["f"]).exists())]
             if miss:
                 try:
                     fm = fetch_fictitious(now, miss)
