@@ -2434,6 +2434,18 @@ CSS += r"""
 .bhc{border:1.5px solid #15090b;border-radius:7px;padding:6px 0;font:600 11px Inter,sans-serif;color:#1a0507;cursor:pointer}
 .bhc.c0{background:#6fcb8a}.bhc.c1{background:#efca2e}.bhc.c2{background:#f29a3c}.bhc.c3{background:#e8605a}.bhc.cn{background:#d3d7dc}
 """
+CSS += r"""
+.tile[data-info="code"]{grid-column:1/-1}
+.tile[data-info="code"] .tv b{font-size:30px}
+.outl{margin-top:14px;padding-top:10px;border-top:1.5px solid #d6d6d6}.outl h4{margin:0 0 8px;font-size:13px;color:#8f0f18}
+.ogrid{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;margin-bottom:8px}
+.oc{border:1.5px solid #15090b;border-radius:8px;padding:4px 2px;text-align:center;color:#1a0507;line-height:1.15;min-width:0;overflow:hidden}
+.oc i{display:block;font:600 9px Inter,sans-serif;font-style:normal}.oc b{display:block;font:700 13px Inter,sans-serif;overflow-wrap:anywhere}
+.oc.c0{background:#6fcb8a}.oc.c1{background:#efca2e}.oc.c2{background:#f29a3c}.oc.c3{background:#e8605a}
+"""
+CSS += r"""
+.sheet-card{background:#fff!important;background-image:none!important}
+"""
 MAP_HTML = """<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <div class="card mapcard">
 <div class="viewbar"><label for="ap"><span class="it">Vista</span><span class="en">View</span></label><select id="ap"><option value="" data-it="LIRU · 50 NM" data-en="LIRU · 50 NM">LIRU · 50 NM</option><option value="IT" data-it="Italia intera" data-en="Whole Italy">Italia intera</option>__APOPT__</select></div>
@@ -2587,6 +2599,31 @@ fetch("notam.json").then(function(r){if(!r.ok)throw 0;return r.json()}).then(fun
 function ntShow(v){var c=document.getElementById("notam-card");if(!c)return;var ap=(v&&v!=="IT"&&D.ap[v])?v:"LIRU",L_=NT&&NT[ap];if(!NT){c.hidden=true;return}c.hidden=false;document.getElementById("nt-ap").textContent=ap;
 var fd=function(x){return x?String(x).slice(0,16).replace("T"," ")+"Z":"?"};
 document.getElementById("nt-b").innerHTML=L_&&L_.length?L_.map(function(n){return '<details class="nt"><summary><b>'+esc(n.n)+'</b> '+esc(n.d||n.t.slice(0,80))+' <span class="s">'+fd(n.s)+" → "+(n.p?"PERM":fd(n.e))+'</span></summary><pre>'+esc(n.t)+'</pre></details>'}).join(""):'<div class="s">'+tr2("Nessun NOTAM attivo ricevuto per questo aeroporto.","No active NOTAM received for this airport.")+'</div>'}
+
+window.__tileOutlook=function(key){var body=document.getElementById("sh-b");if(!body)return;var KS={cape:1,wind:1,gust:1,frz:1,clouds:1,ice:1,turb:1,temp:1,carb:1,code:1};if(!KS[key])return;
+var ap=(TLA&&TLA!=="IT"&&D.ap[TLA])?TLA:"LIRU",a=ap==="LIRU"?{lat:C[0],lon:C[1]}:D.ap[ap],box=document.createElement("div");box.className="outl";box.innerHTML='<h4>'+tr2("Prospettiva oraria · ","Hourly outlook · ")+ap+'</h4><div class="s">'+tr2("Calcolo…","Computing…")+'</div>';body.appendChild(box);
+var vr="cape,wind_speed_10m,wind_gusts_10m,temperature_2m,dew_point_2m,freezing_level_height,cloud_cover_low,cloud_cover_mid,cloud_cover_high,precipitation,showers,weather_code,temperature_925hPa,temperature_850hPa,relative_humidity_925hPa,relative_humidity_850hPa,wind_speed_925hPa,wind_speed_850hPa";
+function rq(m){return fetch("https://api.open-meteo.com/v1/forecast?latitude="+a.lat+"&longitude="+a.lon+"&hourly="+vr+"&models="+m+"&wind_speed_unit=kn&timezone=UTC&forecast_hours=14").then(function(r){if(!r.ok)throw new Error("HTTP "+r.status);return r.json()})}
+rq(D.br.best||"icon_eu").catch(function(){return rq("icon_eu")}).then(function(d){var h=d.hourly,R=Math.round,RK=["NIL","LGT","MOD","SEV"],S=[];
+for(var i=0;i<Math.min(12,h.time.length);i++){var g=function(n){return h[n]?h[n][i]:null},cape=g("cape")||0,w=g("wind_speed_10m"),gu=g("wind_gusts_10m"),T=g("temperature_2m"),Td=g("dew_point_2m"),fz=g("freezing_level_height"),ft=fz==null?null:R(fz*3.281/100)*100,
+code=phen(g("precipitation"),g("showers"),g("weather_code"),cape,T),m={lo:g("cloud_cover_low")||0,mi:g("cloud_cover_mid")||0,hi:g("cloud_cover_high")||0,cape:cape,code:code},ct=cloudTypes(m),
+cl=Math.max.apply(null,ct.map(function(t){return {CB:3,TCU:2,CU:1,NS:1}[t]||0})),t9=g("temperature_925hPa"),t8=g("temperature_850hPa"),r9=g("relative_humidity_925hPa"),r8=g("relative_humidity_850hPa"),ice=0;
+[[t9,r9],[t8,r8]].forEach(function(q){if(q[0]==null||q[1]==null)return;var l=(q[0]<=0&&q[0]>=-12&&q[1]>=85)?2:(q[0]<=2&&q[0]>=-20&&q[1]>=70)?1:0;if(q[0]<=0&&q[0]>=-12&&q[1]>=95)l=3;if(l>ice)ice=l});
+var wm=Math.max(g("wind_speed_925hPa")||0,g("wind_speed_850hPa")||0),tb=Math.max(wm>=35?3:wm>=25?2:wm>=15?1:0,gu!=null&&gu>=35?3:gu!=null&&gu>=28?2:0),rh=(T==null||Td==null)?null:100-5*Math.max(T-Td,0),cb=0;
+if(T!=null&&rh!=null&&T>=-5&&T<=28){cb=((code||rh>=95)&&T>=0&&T<=25)?3:(rh>=80&&T>=0&&T<=25)?2:rh>=60?1:0}
+var sp=(T==null||Td==null)?null:T-Td,o={cape:[R(cape),lv3(cape,300,1000,2000)],wind:[w==null?null:R(w),lv3(w,15,25,35)],gust:[gu==null?null:R(gu),lv3(gu,20,30,40)],frz:[ft,ft==null?null:ft<=3000?3:ft<=6000?2:ft<=9000?1:0],
+clouds:[ct[0],cl],ice:[RK[ice],ice],turb:[RK[tb],tb],temp:[T==null?"n/d":R(T)+"/"+(Td==null?"n/d":R(Td)),sp==null?null:sp<=2?2:sp<=4?1:0],carb:[RK[cb],cb],code:[code||"NIL",codeLvl(code)]},x=o[key];
+S.push({t:h.time[i].slice(11,13),v:x[0],l:x[1]==null?0:x[1],n:(typeof x[0]==="number")?x[0]:null})}
+var un={cape:" J/kg",wind:" kt",gust:" kt",frz:" ft"}[key]||"",html='<h4>'+tr2("Prospettiva oraria · ","Hourly outlook · ")+ap+'</h4><div class="ogrid">'+S.map(function(x){return '<div class="oc c'+x.l+'"><i>'+x.t+'Z</i><b>'+(x.v==null?"n/d":x.v)+'</b></div>'}).join("")+'</div>';
+var mx=Math.max.apply(null,S.map(function(x){return x.l})),f2=-1,l2=-1;S.forEach(function(x,i){if(x.l>=2){if(f2<0)f2=i;l2=i}});var av=function(a2,b2){var q=S.slice(a2,b2);return q.reduce(function(s2,x){return s2+x.l},0)/Math.max(1,q.length)},
+tr=av(S.length-4,S.length)-av(0,4),txt=[];
+if(mx===0)txt.push(tr2("Valori nei limiti per tutte le prossime 12 ore.","Values within limits for the whole next 12 hours."));
+else{var pk=S.filter(function(x){return x.l===mx})[0];txt.push(tr2("Livello massimo: <b>"+lw(mx)+"</b> alle <b>"+pk.t+"Z</b> ("+pk.v+un+").","Highest level: <b>"+lw(mx)+"</b> at <b>"+pk.t+"Z</b> ("+pk.v+un+")."));
+if(f2>=0)txt.push(tr2("Attenzione (livello alto o più) dalle <b>"+S[f2].t+"Z</b> alle <b>"+S[l2].t+"Z</b>.","Caution (high level or above) from <b>"+S[f2].t+"Z</b> to <b>"+S[l2].t+"Z</b>."));
+var fo=S.filter(function(x){return x.l===0})[0];if(S[0].l>0&&fo)txt.push(tr2("Torna nei limiti dalle <b>"+fo.t+"Z</b>.","Back within limits from <b>"+fo.t+"Z</b>."))}
+txt.push(tr==0?tr2("Tendenza: stabile.","Trend: steady."):tr>0?tr2("Tendenza: in peggioramento nelle ore successive.","Trend: worsening later on."):tr2("Tendenza: in miglioramento nelle ore successive.","Trend: improving later on."));
+var nums=S.filter(function(x){return x.n!=null});if(nums.length>2&&key!=="frz"){var hi=nums.reduce(function(p,q){return q.n>p.n?q:p}),lo=nums.reduce(function(p,q){return q.n<p.n?q:p});txt.push(tr2("Massimo ","Max ")+hi.n+un+" ("+hi.t+"Z) · min "+lo.n+un+" ("+lo.t+"Z).")}
+box.innerHTML=html+'<div class="s">'+txt.join(" ")+'</div><div class="s mut">'+tr2("Modello ","Model ")+esc(D.br.bestName||"")+tr2(" · ore UTC · stima.",". UTC hours · estimate.")+'</div>'}).catch(function(e){box.innerHTML='<h4>'+tr2("Prospettiva oraria","Hourly outlook")+'</h4><div class="s">'+tr2("Dati non disponibili: ","Data not available: ")+esc(e&&e.message||e)+'</div>'})};
 function tlInit(){var s=document.getElementById("tl-t");if(!s||s.dataset.i)return;s.dataset.i=1;var d=new Date();d.setUTCMinutes(0,0,0);var o='<option value="">'+tr2("Adesso","Now")+'</option>';
 for(var i=1;i<=12;i++){var t=new Date(d.getTime()+i*3600000).toISOString().slice(0,13)+":00";o+='<option value="'+t+'">'+t.slice(11,16)+"Z</option>"}s.innerHTML=o;s.onchange=function(){apTiles(TLA)}}
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",tlInit);else tlInit();
@@ -2606,7 +2643,7 @@ ice=0;[[t9,r9],[t8,r8]].forEach(function(q){if(q[0]==null||q[1]==null)return;var
 var wm=Math.max(g("wind_speed_925hPa")||0,g("wind_speed_850hPa")||0),tb=Math.max(wm>=35?3:wm>=25?2:wm>=15?1:0,gu!=null&&gu>=35?3:gu!=null&&gu>=28?2:0),
 rh=(T==null||Td==null)?null:100-5*Math.max(T-Td,0),cb=0;if(T!=null&&rh!=null&&T>=-5&&T<=28){cb=((code||rh>=95)&&T>=0&&T<=25)?3:(rh>=80&&T>=0&&T<=25)?2:rh>=60?1:0}
 var sp=(T==null||Td==null)?null:T-Td,spl=sp==null?null:sp<=2?2:sp<=4?1:0,RK=["NIL","LGT","MOD","SEV"],est=tr2("stima semplificata","simplified estimate");
-box.innerHTML=tileH("CAPE",R(cape),"J/kg",lv3(cape,300,1000,2000),"⚡","","cape")+tileH(tr2("Vento","Wind"),w==null?"n/d":R(w),"kt",lv3(w,15,25,35),"💨","","wind")+tileH(tr2("Raffiche","Gusts"),gu==null?"n/d":R(gu),"kt",lv3(gu,20,30,40),"🌬️","","gust")
+box.innerHTML=tileH(tr2("Fenomeno","Phenomenon"),code||"NIL","",codeLvl(code),"🌧️",code?tr2("previsto","forecast"):tr2("nessun fenomeno previsto","no phenomenon forecast"),"code")+tileH("CAPE",R(cape),"J/kg",lv3(cape,300,1000,2000),"⚡","","cape")+tileH(tr2("Vento","Wind"),w==null?"n/d":R(w),"kt",lv3(w,15,25,35),"💨","","wind")+tileH(tr2("Raffiche","Gusts"),gu==null?"n/d":R(gu),"kt",lv3(gu,20,30,40),"🌬️","","gust")
 +tileH(tr2("Zero termico","Freezing level"),ft==null?"n/d":ft,"ft",ft==null?null:ft<=3000?3:ft<=6000?2:ft<=9000?1:0,"❄️","","frz")+tileH(tr2("Nubi (stima)","Clouds (est.)"),ct.join(" · "),"",cl,"☁️",tr2("bassa ","low ")+R(m.lo)+"% · "+tr2("media ","mid ")+R(m.mi)+"% · "+tr2("alta ","high ")+R(m.hi)+"%","clouds")
 +tileH(tr2("Ghiaccio (stima)","Icing (est.)"),RK[ice],"",ice,"🧊",est,"ice")+tileH(tr2("Turbolenza (stima)","Turbulence (est.)"),RK[tb],"",tb,"🌀",est,"turb")
 +tileH("Temp / Dew point",(T==null?"n/d":R(T))+"° / "+(Td==null?"n/d":R(Td))+"°","",spl,"🌡️",sp==null?"":tr2("spread ","spread ")+R(sp)+"°","temp")+tileH(tr2("Ghiaccio carburatore","Carb ice"),RK[cb],"",cb,"⚙️",est,"carb");
@@ -3405,7 +3442,7 @@ document.querySelectorAll(".stw").forEach(function(w){w.hidden=w.dataset.ap!==c.
 var sh=document.getElementById("sheet");
 function openInfo(k){var d=INFO[k];if(!d)return;document.getElementById("sh-t").innerHTML=d[0];document.getElementById("sh-b").innerHTML=d[1];sh.hidden=false;document.body.classList.add("noscroll")}
 function closeInfo(){sh.hidden=true;document.body.classList.remove("noscroll")}
-document.addEventListener("click",function(e){var t=e.target.closest&&e.target.closest("[data-info]");if(t&&!e.target.closest("#sheet,.trs,.tsel,.navsel,select,button"))openInfo(t.getAttribute("data-info"))});
+document.addEventListener("click",function(e){var t=e.target.closest&&e.target.closest("[data-info]");if(t&&!e.target.closest("#sheet,.trs,.tsel,.navsel,select,button")){openInfo(t.getAttribute("data-info"));if(t.classList.contains("tile")&&window.__tileOutlook)window.__tileOutlook(t.getAttribute("data-info"))}});
 sh.querySelector(".sheet-bg").onclick=closeInfo;sh.querySelector(".sheet-x").onclick=closeInfo;
 document.addEventListener("keydown",function(e){if(e.key==="Escape")closeInfo()});
 })();</script>"""
@@ -3470,7 +3507,10 @@ def render(points, metars, now, missing=(), sat=None, grid=None, apdata=None, da
     carb_sub = (T(CARB[cb_lv][0], CARB[cb_lv][1]) if cb_lv else T("assente", "none")) + "<br><span class='rs'>" + (
         T(f"T {cb_info[0]:.0f}° / Td {cb_info[1]:.0f}° · UR ~{cb_info[2]:.0f}% · {cb_info[3]}", f"T {cb_info[0]:.0f}° / Td {cb_info[1]:.0f}° · RH ~{cb_info[2]:.0f}% · {cb_info[3]}") if cb_info
         else T("Condizioni non favorevoli alla formazione", "Conditions not favourable to formation")) + "</span>"
+    ph_lvl = pheno_cls(center["ph"]) if center["ph"] else 0
+    ph_sub = (T(f'entro le {center["ph_time"]}', f'by {center["ph_time"]}') if center["ph"] else T("nessun fenomeno previsto", "no phenomenon forecast"))
     tiles = "".join([
+        tile(T("Fenomeno", "Phenomenon"), center["ph"] or "NIL", "", ph_lvl, "🌧️", ph_sub, "code"),
         tile(T("CAPE", "CAPE"), fmt(center["cape"]), "J/kg", lvl3(center["cape"], 300, 1000, 2000), "⚡", "", "cape"),
         tile(T("Vento", "Wind"), fmt(center["wind"]), "kt", lvl3(center["wind"], 15, 25, 35), "💨", "", "wind"),
         tile(T("Raffiche", "Gusts"), fmt(center["gust"]), "kt", center["windlvl"], "🌬️", "", "gust"),
@@ -3555,13 +3595,13 @@ def render(points, metars, now, missing=(), sat=None, grid=None, apdata=None, da
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Cruscotto LIRU</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet"><style>{CSS}</style></head><body data-wx="{wx}">
 {LANG_JS}
-<header class="appbar"><div class="ttl"><span class="sweep"></span><div><h1>Cruscotto LIRU</h1><div class="mut sub">50 NM · {MODEL} · {now:%H:%M}Z · v8.9</div></div></div>
+<header class="appbar"><div class="ttl"><span class="sweep"></span><div><h1>Cruscotto LIRU</h1><div class="mut sub">50 NM · {MODEL} · {now:%H:%M}Z · v9.0</div></div></div>
 <div class="rt">{age_js}<button id="rf" class="rf" aria-label="Aggiorna / Refresh" title="Aggiorna / Refresh">⟳</button><div class="lang"><button data-l="it">IT</button><button data-l="en">EN</button></div></div></header>
 {banner_html(points, now)}
 <main>
 <section id="t-map" class="tab on"><div class="card" id="aptop"><div class="s" id="aptiles-s">{liru_ph} · {T("Regime", "Regime")}: {regime(points)}<br>{top}</div><div id="aptiles-m">{missing_note(missing)}</div></div>
 <div class="card" id="aptiles"><h2 id="aptl">LIRU</h2><label class="tsel">{T("Orario", "Time")}<select id="tl-t"></select></label><div class="tiles" id="aptiles-b">{tiles}</div>
-<div class="s tip">{T("Tocca una tessera per capire cosa significa.", "Tap a tile to see what it means.")}</div></div>
+<div class="s tip">{T("Tocca una tessera per capire cosa significa e vedere la prospettiva oraria.", "Tap a tile to see what it means and its hourly outlook.")}</div></div>
 {map_card}
 <div class="card" id="notam-card" hidden><h2>NOTAM · <span id="nt-ap">LIRU</span></h2><div id="nt-b"></div><div class="s">{T("Indicativi, da servizio esterno: fa fede solo il NOTAM ufficiale.", "Indicative, from an external service: only the official NOTAM is authoritative.")}</div></div>
 <div class="mut hint">{T("Tocca un settore sulla mappa per METAR/TAF fittizi e immagine prevista.", "Tap a sector on the map for fictitious METAR/TAF and the forecast image.")}</div>{cards}{foot}</section>
