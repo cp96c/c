@@ -3786,28 +3786,8 @@ def map_data(points, sat, grid=None, apdata=None, extra=None):
 
 
 def risk_html():
-    """Risk assessment: domande su pilota, aeromobile, ambiente e pressioni esterne (modello PAVE / IMSAFE) + stima meteo del cruscotto."""
-    Q = [("A", ("Aeromobile", "Aircraft", "Aéronef", "Aeronave"), [
-            (3, 1, ("L'aeromobile ha avarie, limitazioni o manutenzione in sospeso?", "Does the aircraft have defects, limitations or pending maintenance?", "L'aéronef a-t-il des pannes, limitations ou une maintenance en attente ?", "¿La aeronave tiene averías, limitaciones o mantenimiento pendiente?"),
-             ("Non partire finché non è risolto o approvato dalla manutenzione.", "Do not depart until resolved or approved by maintenance.", "Ne partez pas avant résolution ou accord de la maintenance.", "No salga hasta que se resuelva o lo apruebe mantenimiento.")),
-            (3, 1, ("Il carburante non copre volo, riserva e un margine?", "Does the fuel not cover the flight, reserve and a margin?", "Le carburant ne couvre-t-il pas le vol, la réserve et une marge ?", "¿El combustible no cubre el vuelo, la reserva y un margen?"),
-             ("Rifornisci o accorcia il volo; mai meno della riserva obbligatoria.", "Refuel or shorten the flight; never below the required reserve.", "Faites le plein ou raccourcissez le vol ; jamais sous la réserve.", "Reposte o acorte el vuelo; nunca por debajo de la reserva.")),
-            (2, 0, ("Peso e centraggio non sono stati verificati?", "Have weight and balance not been checked?", "La masse et le centrage n'ont-ils pas été vérifiés ?", "¿No se han verificado peso y centrado?"),
-             ("Calcola peso e centraggio prima di partire.", "Calculate weight and balance before departure.", "Calculez la masse et le centrage avant le départ.", "Calcule peso y centrado antes de salir."))]),
-         ("V", ("Ambiente e pianificazione", "Environment and planning", "Environnement et planification", "Entorno y planificación"), [
-            (2, 0, ("Non ho ancora letto METAR, TAF, SIGMET, AIRMET e NOTAM aggiornati?", "Have I not yet read current METAR, TAF, SIGMET, AIRMET and NOTAM?", "N'ai-je pas encore lu METAR, TAF, SIGMET, AIRMET et NOTAM à jour ?", "¿No he leído aún METAR, TAF, SIGMET, AIRMET y NOTAM actualizados?"),
-             ("Leggili dalle fonti ufficiali: questo cruscotto è solo un supporto.", "Read them from official sources: this dashboard is only a support.", "Lisez-les aux sources officielles : ce tableau n'est qu'un support.", "Léalos en las fuentes oficiales: este panel es solo un apoyo.")),
-            (2, 0, ("Non ho un aeroporto alternato o una via d'uscita se il meteo peggiora?", "Do I lack an alternate airport or an exit if the weather worsens?", "N'ai-je pas d'aérodrome de dégagement ni d'échappatoire si la météo se dégrade ?", "¿No tengo aeródromo alternativo ni salida si empeora el tiempo?"),
-             ("Scegli un alternato prima del decollo e fissa dei limiti meteo oltre cui rientri.", "Choose an alternate before takeoff and set weather limits beyond which you return.", "Choisissez un dégagement avant le décollage et fixez des limites météo de retour.", "Elija un alternativo antes del despegue y fije límites meteorológicos para regresar.")),
-            (2, 0, ("Il volo finisce vicino al tramonto o dopo?", "Does the flight end near or after sunset?", "Le vol se termine-t-il près du coucher du soleil ou après ?", "¿El vuelo termina cerca de la puesta de sol o después?"),
-             ("Anticipa il decollo o accorcia il volo per rientrare con margine di luce.", "Take off earlier or shorten the flight to land with light to spare.", "Décollez plus tôt ou raccourcissez le vol pour rentrer avec de la lumière.", "Despegue antes o acorte el vuelo para aterrizar con luz suficiente."))]),
-         ("E", ("Pressioni esterne", "External pressures", "Pressions extérieures", "Presiones externas"), [
-            (3, 0, ("Ho fretta o una scadenza (esame, passeggero, programma) che mi spinge a volare?", "Am I rushed or under a deadline (exam, passenger, schedule) pushing me to fly?", "Suis-je pressé ou sous une échéance (examen, passager, programme) qui me pousse à voler ?", "¿Tengo prisa o un plazo (examen, pasajero, programa) que me empuja a volar?"),
-             ("Ricorda: un volo rimandato costa meno di un incidente. Decidi senza fretta.", "Remember: a postponed flight costs less than an accident. Decide without haste.", "Un vol reporté coûte moins qu'un accident. Décidez sans hâte.", "Un vuelo aplazado cuesta menos que un accidente. Decida sin prisa.")),
-            (1, 0, ("Non ho condiviso il piano con l'istruttore o l'ufficio operativo?", "Have I not shared the plan with the instructor or operations?", "N'ai-je pas partagé le plan avec l'instructeur ou les opérations ?", "¿No he compartido el plan con el instructor u operaciones?"),
-             ("Condividi piano e limiti: una seconda opinione riduce il rischio.", "Share plan and limits: a second opinion reduces risk.", "Partagez plan et limites : un second avis réduit le risque.", "Comparta plan y límites: una segunda opinión reduce el riesgo.")),
-            (2, 0, ("L'attività, la zona o l'aeromobile sono nuovi per me?", "Is the activity, area or aircraft new to me?", "L'activité, la zone ou l'aéronef sont-ils nouveaux pour moi ?", "¿La actividad, zona o aeronave son nuevas para mí?"),
-             ("Aggiungi margine: limiti più prudenti o volo con l'istruttore.", "Add margin: more conservative limits or fly with the instructor.", "Ajoutez de la marge : limites plus prudentes ou vol avec l'instructeur.", "Añada margen: límites más prudentes o vuelo con el instructor."))])]
+    """Risk assessment meteo: osservazioni dal vivo + stima del cruscotto."""
+    Q = []
     O = [(("Che nubi vedi?", "What clouds do you see?", "Quels nuages voyez-vous ?", "¿Qué nubes ve?"), [
             (0, 0, ("Cielo sereno o nubi alte sottili", "Clear sky or thin high cloud", "Ciel dégagé ou cirrus fins", "Cielo despejado o nubes altas finas")),
             (1, 0, ("Cumuli piccoli e sparsi (humilis)", "Small scattered cumulus (humilis)", "Petits cumulus épars (humilis)", "Pequeños cúmulos dispersos (humilis)")),
@@ -3883,16 +3863,16 @@ def risk_html():
     rr = "".join(f'<div class="rar l{i}" data-l="{i}">' + T4(*t) + "</div>" for i, t in enumerate(res))
     names = (("tg", "Touch and go"), ("cons", "Consolidation"), ("nav", "Navigation"))
     btns = "".join(f'<button type="button" class="rab{" on" if k == "tg" else ""}" data-k="{k}">{n}</button>' for k, n in names)
-    intro = T4("Guarda fuori e rispondi: scegli per ogni domanda l'opzione che descrive meglio quello che vedi, poi spunta le domande vere sull'aeromobile e sulla pianificazione (⚠ = fattore critico). Il meteo previsto è già stimato dal cruscotto per l'attività scelta e il rischio si aggiorna mentre rispondi.",
-               "Look outside and answer: for each question pick the option that best describes what you see, then tick the statements that are true about the aircraft and the planning (⚠ = critical factor). The forecast weather is already estimated by the dashboard for the chosen activity and the risk updates as you answer.",
-               "Regardez dehors et répondez : pour chaque question choisissez l'option qui décrit le mieux ce que vous voyez, puis cochez ce qui est vrai pour l'aéronef et la planification (⚠ = facteur critique). La météo prévue est déjà estimée par le tableau pour l'activité choisie et le risque se met à jour au fil des réponses.",
-               "Mire fuera y responda: en cada pregunta elija la opción que mejor describa lo que ve, luego marque lo que es cierto sobre la aeronave y la planificación (⚠ = factor crítico). El tiempo previsto ya está estimado por el panel para la actividad elegida y el riesgo se actualiza al responder.")
+    intro = T4("Guarda fuori e rispondi: scegli per ogni domanda l'opzione che descrive meglio quello che vedi. Il meteo previsto è già stimato dal cruscotto per l'attività scelta e il rischio si aggiorna mentre rispondi.",
+               "Look outside and answer: for each question pick the option that best describes what you see. The forecast weather is already estimated by the dashboard for the chosen activity and the risk updates as you answer.",
+               "Regardez dehors et répondez : pour chaque question choisissez l'option qui décrit le mieux ce que vous voyez. La météo prévue est déjà estimée par le tableau pour l'activité choisie et le risque se met à jour au fil des réponses.",
+               "Mire fuera y responda: en cada pregunta elija la opción que mejor describa lo que ve. El tiempo previsto ya está estimado por el panel para la actividad elegida y el riesgo se actualiza al responder.")
     return ('<div class="card" id="ra"><h2>Risk assessment</h2><div class="s">' + intro + f'</div><div class="swbtns">{btns}</div><div id="ra-w" class="of-p c0">…</div>{obody}{body}'
             f'<div id="ra-sc" class="s mut" style="margin-top:8px"></div><div id="ra-why" class="s"></div>{rr}'
-            '<div class="s mut">' + T4("Strumento di supporto basato sul modello PAVE/IMSAFE: non sostituisce il giudizio del pilota e dell'istruttore né le procedure della scuola.",
-                                        "Support tool based on the PAVE/IMSAFE model: it does not replace the judgement of the pilot and instructor nor the school procedures.",
-                                        "Outil d'aide fondé sur le modèle PAVE/IMSAFE : il ne remplace ni le jugement du pilote et de l'instructeur ni les procédures de l'école.",
-                                        "Herramienta de apoyo basada en el modelo PAVE/IMSAFE: no sustituye el juicio del piloto e instructor ni los procedimientos de la escuela.") + '</div></div>')
+            '<div class="s mut">' + T4("Strumento di supporto: non sostituisce il giudizio del pilota e dell'istruttore né le procedure della scuola.",
+                                        "Support tool: it does not replace the judgement of the pilot and instructor nor the school procedures.",
+                                        "Outil d'aide : il ne remplace ni le jugement du pilote et de l'instructeur ni les procédures de l'école.",
+                                        "Herramienta de apoyo: no sustituye el juicio del piloto e instructor ni los procedimientos de la escuela.") + '</div></div>')
 
 
 def briefing_html():
@@ -4661,7 +4641,7 @@ def render(points, metars, now, missing=(), sat=None, grid=None, apdata=None, da
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Cruscotto LIRU</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet"><style>{CSS}</style></head><body data-wx="{wx}">
 {LANG_JS}
-<header class="appbar"><div class="ttl"><span class="sweep"></span><div><h1>Cruscotto LIRU</h1><div class="mut sub">50 NM · {MODEL} · {now:%H:%M}Z · v10.9</div></div></div>
+<header class="appbar"><div class="ttl"><span class="sweep"></span><div><h1>Cruscotto LIRU</h1><div class="mut sub">50 NM · {MODEL} · {now:%H:%M}Z · v10.10</div></div></div>
 <div class="rt">{age_js}<button id="rf" class="rf" aria-label="Aggiorna / Refresh" title="Aggiorna / Refresh">⟳</button><div class="lang"><button data-l="it">IT</button><button data-l="en">EN</button><button data-l="fr">FR</button><button data-l="es">ES</button></div></div></header>
 {banner_html(points, now)}
 <main>
