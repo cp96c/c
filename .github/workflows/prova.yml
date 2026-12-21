@@ -1,6 +1,8 @@
 name: prova
 on:
   workflow_dispatch:
+permissions:
+  contents: write
 jobs:
   prova:
     runs-on: ubuntu-latest
@@ -12,16 +14,39 @@ jobs:
           python-version: "3.12"
       - run: pip install requests pillow matplotlib
       - run: |
+          mkdir -p prova_img
           python - <<'PY'
-          import nowcast as n, re, json
-          print("=== AIRMET RAW")
-          for it in n._mm_items("airmet", 40):
-              b = re.sub(r"\s+"," ", n._fv(it,"body") or "")
-              print("--", it.get("name"), n._fv(it,"startdate"), n._fv(it,"enddate")); print(b[:900])
-          for k in ("suolo_prev","obs","swh","swll"):
-              print("=== NAMES", k)
+          import nowcast as n, re, requests, collections
+          def dl(tk, it, fn):
               try:
-                  for it in n._mm_items(k, 100):
-                      print(it.get("name"), "|", n._fv(it,"forecastdate") or n._fv(it,"date") or "")
-              except Exception as e: print("ERR", e)
+                  r = requests.get(f"{n.MM_API}assets/{it['id']}/native?channelToken={tk}", headers=n.MM_UA, timeout=30)
+                  print("DL", fn, r.status_code, len(r.content)); open("prova_img/"+fn, "wb").write(r.content)
+              except Exception as e: print("DLERR", fn, e)
+          pats = collections.OrderedDict()
+          its = n._mm_items("obs", 500)
+          for it in its:
+              nm = it.get("name") or ""
+              p = re.sub(r"\d{8,12}", "#", nm)
+              pats.setdefault(p, []).append(it)
+          print("=== OBS PATTERNS")
+          for p, l in pats.items(): print(len(l), p, "|", n._fv(l[0], "date"))
+          for p, l in pats.items():
+              if "TBAC" in p: continue
+              dl(n.MM_TOK["obs"], l[0], re.sub(r"[^A-Za-z0-9]+", "_", p)[:40] + ".png")
+          its = n._mm_items("suolo_prev", 40)
+          pt = [i for i in its if "EURATL_PPTT" in i["name"] and "_036_" in i["name"]]
+          if pt: dl(n.MM_TOK["suolo_prev"], pt[0], "pptt036.png")
+          pp = [i for i in its if "EURATL_PPPT" in i["name"] and "_036_" in i["name"]]
+          if pp: dl(n.MM_TOK["suolo_prev"], pp[0], "pppt036.png")
+          for k in ("swll", "swh"):
+              print("=== PATTERNS", k)
+              q = collections.OrderedDict()
+              for it in n._mm_items(k, 300):
+                  q.setdefault(re.sub(r"\d{8,12}", "#", it.get("name") or ""), []).append(it)
+              for p, l in q.items(): print(len(l), p)
           PY
+      - name: Salva
+        run: |
+          git config user.name "cruscotto-bot"; git config user.email "bot@users.noreply.github.com"
+          git add prova_img; git commit -m "prova: immagini" || exit 0
+          git pull --rebase origin main; git push origin HEAD:main
