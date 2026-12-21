@@ -3283,6 +3283,14 @@ CSS += r"""
 CSS += r"""
 .sc svg{--mapbg:#f3f1ea;--fg:#15181c;--mut:#5b6470;--lake:#bcd7ee;--wedge:rgba(70,110,200,.12);background:#f3f1ea!important;color:#15181c}
 """
+CSS += r"""
+.of-secs{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px;margin:6px 0}
+.of-sec{border:1px solid var(--bd);border-radius:12px;padding:8px;min-width:0}
+.of-sec .hd{margin-bottom:4px}
+.of-sec .sc{flex-direction:column;align-items:stretch;gap:6px}
+.of-sec .sc svg{max-width:210px;margin:0 auto;display:block}
+.of-sec .ring{font-size:12px}
+"""
 MAP_HTML = """<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <div class="card mapcard">
 <div class="viewbar"><label for="ap"><span class="it">Vista</span><span class="en">View</span></label><select id="ap"><option value="" data-it="LIRU · 50 NM" data-en="LIRU · 50 NM">LIRU · 50 NM</option><option value="IT" data-it="Italia intera" data-en="Whole Italy">Italia intera</option>__APOPT__</select></div>
@@ -4828,7 +4836,7 @@ def gafor_html(h_all):
     return rows
 
 
-def office_html(points, center, h_all, td, now, risks, frz_ft, charts=None, swl_ok=False, sigtxt="", swlh="", secs=""):
+def office_html(points, center, h_all, td, now, risks, frz_ft, charts=None, swl_ok=False, sigtxt="", swlh="", secs=()):
     """Bollettino testuale della giornata, come lo darebbe un ufficio meteo."""
     LBL = {"it": "Bollettino meteorologico", "en": "Weather bulletin", "fr": "Bulletin météorologique", "es": "Boletín meteorológico"}
     cap = max((p["cape"] for p in points if p["cape"] is not None), default=None)
@@ -4885,6 +4893,10 @@ def office_html(points, center, h_all, td, now, risks, frz_ft, charts=None, swl_
     else:
         ph = '<div class="s">' + T4("Nessun fenomeno significativo previsto nei settori entro 50 NM nelle prossime ore.", "No significant phenomena forecast in the sectors within 50 NM in the next hours.",
                                    "Aucun phénomène significatif prévu dans les secteurs à moins de 50 NM dans les prochaines heures.", "Ningún fenómeno significativo previsto en los sectores a menos de 50 NM en las próximas horas.") + "</div>"
+    sig_s = {x for _, g_ in (top if groups else []) for x in g_["s"]}
+    secs_html = "".join(h_ for s_, h_ in secs if s_ in sig_s)
+    if secs_html:
+        secs_html = '<div class="of-secs">' + secs_html + "</div>"
     tr_txt = ""
     if td and td.get("cols"):
         first = None
@@ -4924,7 +4936,7 @@ def office_html(points, center, h_all, td, now, risks, frz_ft, charts=None, swl_
             + h2("Evoluzione nelle prossime 24 ore", "Evolution over the next 24 hours", "Évolution sur les 24 prochaines heures", "Evolución en las próximas 24 horas") + ev
             + h2("Fenomeni significativi", "Significant phenomena", "Phénomènes significatifs", "Fenómenos significativos") + ph + tr_txt
             + h2("Quota di zero termico, ghiaccio, turbolenza", "Freezing level, icing, turbulence", "Isotherme 0 °C, givrage, turbulence", "Isoterma 0 °C, engelamiento, turbulencia") + f'<div class="s">{alt}</div>'
-            + h2("Settori (25 e 50 NM)", "Sectors (25 and 50 NM)", "Secteurs (25 et 50 NM)", "Sectores (25 y 50 NM)") + (secs or "")
+            + (h2("Settori interessati (25 e 50 NM)", "Sectors involved (25 and 50 NM)", "Secteurs concernés (25 et 50 NM)", "Sectores afectados (25 y 50 NM)") + secs_html if secs_html else "")
             + h2("Orografia", "Terrain", "Relief", "Orografía") + '<div id="of-orog" class="s">…</div>'
             + '</div><div class="osec" data-s="a" style="display:none">' + (sigtxt or "") + '</div>'
             + '<div class="osec" data-s="g" style="display:none">'
@@ -5033,7 +5045,7 @@ def render(points, metars, now, missing=(), sat=None, grid=None, apdata=None, da
         sigblk += "<h3>" + T4("AIRMET FIR Roma (LIRR)", "AIRMET Rome FIR (LIRR)", "AIRMET FIR de Rome (LIRR)", "AIRMET FIR de Roma (LIRR)") + "</h3>" + sigmet_html(ars, ats, now, "AIRMET")
     except Exception as e:  # noqa: BLE001
         print("SIGMET:", str(e)[:100])
-    office = office_html(points, center, _hall, MM.get("trend"), now, risks, ft, charts, False, sigblk, swll_html(swl, now), "".join(sector_card(sc_, by, now, True) for sc_ in order))
+    office = office_html(points, center, _hall, MM.get("trend"), now, risks, ft, charts, False, sigblk, swll_html(swl, now), [(sc_, sector_card(sc_, by, now, True)) for sc_ in order])
     off_taf = ap.get("LIRU", {}).get("taf", "")
     liru_tafs = ([("TAF", off_taf, True)] if off_taf else []) + [(T("TAF oggi", "TAF today"), taf_today, False), (T(f"TAF domani {tom:%d/%m}", f"TAF tomorrow {tom:%d/%m}"), taf_tom, False)]
     liru_note = "" if off_taf else ('<div class="s tip">' + T("LIRU pubblica il TAF solo in alcune fasce orarie e non sempre: se quello ufficiale manca, al momento non ce n'è uno valido.",
@@ -5082,7 +5094,7 @@ def render(points, metars, now, missing=(), sat=None, grid=None, apdata=None, da
 <title>Cruscotto LIRU</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet"><style>{CSS}</style></head><body data-wx="{wx}">
 {LANG_JS}
 {gate_html()}{tour_html()}
-<header class="appbar"><div class="ttl"><span class="sweep"></span><div><h1>Cruscotto LIRU</h1><div class="mut sub">50 NM · {MODEL} · {now:%H:%M}Z · v10.35</div></div></div>
+<header class="appbar"><div class="ttl"><span class="sweep"></span><div><h1>Cruscotto LIRU</h1><div class="mut sub">50 NM · {MODEL} · {now:%H:%M}Z · v10.36</div></div></div>
 <div class="rt">{age_js}<button id="rf" class="rf" aria-label="Aggiorna / Refresh" title="Aggiorna / Refresh">⟳</button><div class="lang"><button data-l="it">IT</button><button data-l="en">EN</button><button data-l="fr">FR</button><button data-l="es">ES</button></div></div></header>
 {banner_html(points, now)}
 <main>
