@@ -2106,6 +2106,11 @@ def regime(points):
         return T("n/d (dati di instabilità non disponibili)", "n/a (instability data unavailable)")
     if max(capes) >= 500:
         return T("convettivo (instabilità di massa d'aria)", "convective (air-mass instability)")
+    if max(capes) >= 200:
+        return T4(f"convezione debole (CAPE massimo {max(capes):.0f} J/kg): fenomeni isolati non esclusi, contano anche vento e forzanti dinamiche",
+                 f"weak convection (maximum CAPE {max(capes):.0f} J/kg): isolated phenomena not excluded, wind and dynamic forcing also matter",
+                  f"convection faible (CAPE maximal {max(capes):.0f} J/kg) : phénomènes isolés non exclus, le vent et les forçages dynamiques comptent aussi",
+                  f"convección débil (CAPE máximo {max(capes):.0f} J/kg): no se excluyen fenómenos aislados, también cuentan el viento y los forzamientos dinámicos")
     return T("poco convettivo: contano soprattutto vento e forzanti dinamiche (fronti, rilievi)",
              "weakly convective: wind and dynamic forcing (fronts, terrain) matter most")
 
@@ -3463,7 +3468,11 @@ box.innerHTML=tileH(tr2("Fenomeno","Phenomenon"),code||"NIL","",codeLvl(code),"�
 +tileH(tr2("Zero termico","Freezing level"),ft==null?"n/d":ft,"ft",ft==null?null:ft<=3000?3:ft<=6000?2:ft<=9000?1:0,"❄️","","frz")+tileH(tr2("Nubi (stima)","Clouds (est.)"),ct.join(" · "),"",cl,"☁️",tr2("bassa ","low ")+R(m.lo)+"% · "+tr2("media ","mid ")+R(m.mi)+"% · "+tr2("alta ","high ")+R(m.hi)+"%","clouds")
 +tileH(tr2("Ghiaccio (stima)","Icing (est.)"),RK[ice],"",ice,"🧊",est,"ice")+tileH(tr2("Turbolenza (stima)","Turbulence (est.)"),RK[tb],"",tb,"🌀",est,"turb")
 +tileH("Temp / Dew point",(T==null?"n/d":R(T))+"° / "+(Td==null?"n/d":R(Td))+"°","",spl,"🌡️",sp==null?"":tr2("spread ","spread ")+R(sp)+"°","temp")+tileH(tr2("Ghiaccio carburatore","Carb ice"),RK[cb],"",cb,"⚙️",est,"carb");
-st.innerHTML=tr2("Calcolato dal modello "+esc(mod)+(tsel?" per le "+tsel.slice(11,16)+"Z":" (adesso)")+". Ghiaccio, turbolenza e carburatore sono stime semplificate.","Computed from model "+esc(mod)+(tsel?" for "+tsel.slice(11,16)+"Z":" (now)")+". Icing, turbulence and carb ice are simplified estimates.")})
+var CALC=tr2("Calcolato dal modello "+esc(mod)+(tsel?" per le "+tsel.slice(11,16)+"Z":" (adesso)")+". Ghiaccio, turbolenza e carburatore sono stime semplificate.","Computed from model "+esc(mod)+(tsel?" for "+tsel.slice(11,16)+"Z":" (now)")+". Icing, turbulence and carb ice are simplified estimates."),ph=code||tr2("nessun fenomeno","no phenomenon"),rg=function(c){return c>=500?tr2("convettivo (instabilità di massa d'aria)","convective (air-mass instability)"):c>=200?tr2("convezione debole (CAPE massimo "+R(c)+" J/kg): fenomeni isolati non esclusi, contano anche vento e forzanti dinamiche","weak convection (maximum CAPE "+R(c)+" J/kg): isolated phenomena not excluded, wind and dynamic forcing also matter"):tr2("poco convettivo: contano soprattutto vento e forzanti dinamiche (fronti, rilievi)","weakly convective: wind and dynamic forcing (fronts, terrain) matter most")};
+st.innerHTML=ph+" · "+tr2("Regime: ","Regime: ")+rg(cape)+"<br>"+CALC;
+if(ap==="LIRU"&&tsel&&D.bp&&D.bp.length){fetch("https://api.open-meteo.com/v1/forecast?latitude="+D.bp.map(function(p){return p.lat.toFixed(3)}).join(",")+"&longitude="+D.bp.map(function(p){return p.lon.toFixed(3)}).join(",")+"&hourly=cape&models="+mod+"&wind_speed_unit=kn&timezone=UTC&forecast_hours=14").then(function(r){if(!r.ok)throw new Error("HTTP "+r.status);return r.json()}).then(function(dd){if(my!==TLV)return;var arr=Array.isArray(dd)?dd:[dd],bi=-1,bc=-1,mc=cape;arr.forEach(function(x,k){var c=x.hourly&&x.hourly.cape?x.hourly.cape[x.hourly.time.indexOf(tsel)]:null;if(c!=null&&D.bp[k].s){if(c>mc)mc=c;if(c>bc){bc=c;bi=k}}});
+var best=bi>=0&&bc>=300?'<br>'+tr2("Ambiente più favorevole alla convezione: ","Environment most favourable to convection: ")+"<b>"+D.bp[bi].s+" "+D.bp[bi].r+" NM</b> ("+lw(lv3(bc,300,1000,2000))+", CAPE "+R(bc)+" J/kg).":'<br>'+tr2("Nessun settore con ambiente convettivo significativo.","No sector with a significant convective environment.");
+st.innerHTML=ph+" · "+tr2("Regime: ","Regime: ")+rg(mc)+best+"<br>"+CALC}).catch(function(){})}})
 .catch(function(e){if(my!==TLV)return;st.textContent=tr2("Dati non disponibili per questo aeroporto: ","Data not available for this airport: ")+(e&&e.message||e)})}
 function fillAp(v){var a=D.ap[v]||{};$("apinfo").innerHTML="<b>"+v+"</b> "+tx("(METAR e TAF ufficiali)")+'<pre class="taf">'+esc(a.metar||tx("nessun METAR ufficiale ricevuto"))+String.fromCharCode(10,10)+esc(a.taf||tx("nessun TAF ufficiale ricevuto"))+"</pre>"}
 $("ap").onchange=function(){var v=this.value,b=$("apinfo");b.style.display="none";clearAp();CONS=false;TG=false;apTiles(v);
@@ -3747,7 +3756,7 @@ setTimeout(function(){try{raUpd()}catch(e){}},1200);
 function bhRun(){var el=document.getElementById("bh-b");if(!el||!D.aps)return;var L0=D.aps.LIRU||[41.9519,12.4994],cp=(D.cpt||[]).map(function(q){return [q.lat,q.lon]}),
 a=document.getElementById("nv-a"),b=document.getElementById("nv-b"),A=a&&D.aps[a.value],B=b&&D.aps[b.value],nv=[];
 if(A&&B&&a.value!==b.value)nv=[0,.25,.5,.75,1].map(function(t){return [+(A[0]+(B[0]-A[0])*t).toFixed(3),+(A[1]+(B[1]-A[1])*t).toFixed(3)]});else nv=[[L0[0],L0[1]]].concat((D.bp||[]).filter(function(p){return p.r===50}).map(function(p){return [p.lat,p.lon]}));
-var sets={tg:[[L0[0],L0[1]]],cons:cp.length?cp:[[L0[0],L0[1]]],nav:nv},all=[].concat(sets.tg,sets.cons,sets.nav);
+var tgp=[[L0[0],L0[1]]];Object.keys(D.sb||{}).forEach(function(kk){[2.5,5].forEach(function(r){var pp=destp(L0[0],L0[1],D.sb[kk],r);tgp.push([pp[0],pp[1]])})});var sets={tg:tgp,cons:cp.length?cp:[[L0[0],L0[1]]],nav:nv},all=[].concat(sets.tg,sets.cons,sets.nav);
 function req(mod){return fetch("https://api.open-meteo.com/v1/forecast?latitude="+all.map(function(p){return p[0]}).join(",")+"&longitude="+all.map(function(p){return p[1]}).join(",")+"&hourly="+NVARS+"&models="+mod+"&wind_speed_unit=kn&timezone=UTC&forecast_hours=20").then(function(r){if(!r.ok)throw new Error("HTTP "+r.status);return r.json()})}
 req(D.br.best||"icon_eu").catch(function(){return req("icon_eu")}).then(function(d){var hl=(Array.isArray(d)?d:[d]).map(function(x){return x.hourly}),o=0,H={};["tg","cons","nav"].forEach(function(k){H[k]=hl.slice(o,o+sets[k].length);o+=sets[k].length});
 var nk=new Date().toISOString().slice(0,13)+":00",MM={};["tg","cons","nav"].forEach(function(k){MM[k]=worstOf(H[k].map(function(h){return navMetrics(h,nk)}))});
@@ -4806,10 +4815,11 @@ def office_html(points, center, h_all, td, now, risks, frz_ft, charts=None, swl_
         ptxt = {"it": [" Pressione in aumento.", " Pressione in calo.", " Pressione stazionaria."][kk], "en": [" Pressure rising.", " Pressure falling.", " Pressure steady."][kk],
                 "fr": [" Pression en hausse.", " Pression en baisse.", " Pression stationnaire."][kk], "es": [" Presión en aumento.", " Presión en descenso.", " Presión estacionaria."][kk]}
     conv = cap is not None and cap >= 500
-    cs = {"it": ("Regime convettivo: l'aria è instabile" if conv else "Regime poco convettivo: contano soprattutto vento e forzanti dinamiche (fronti, rilievi)") + (f"; CAPE massima prevista {cap:.0f} J/kg ({capw})." if cap is not None else "."),
-          "en": ("Convective regime: the air is unstable" if conv else "Weakly convective regime: wind and dynamic forcing (fronts, terrain) matter most") + (f"; maximum forecast CAPE {cap:.0f} J/kg ({capw})." if cap is not None else "."),
-          "fr": ("Régime convectif : l'air est instable" if conv else "Régime peu convectif : le vent et les forçages dynamiques (fronts, relief) comptent le plus") + (f" ; CAPE maximale prévue {cap:.0f} J/kg ({capw})." if cap is not None else "."),
-          "es": ("Régimen convectivo: el aire es inestable" if conv else "Régimen poco convectivo: cuentan sobre todo el viento y los forzamientos dinámicos (frentes, relieve)") + (f"; CAPE máxima prevista {cap:.0f} J/kg ({capw})." if cap is not None else ".")}
+    weak = cap is not None and 200 <= cap < 500
+    cs = {"it": ("Regime convettivo: l'aria è instabile" if conv else "Convezione debole: fenomeni isolati non esclusi, contano anche vento e forzanti dinamiche" if weak else "Regime poco convettivo: contano soprattutto vento e forzanti dinamiche (fronti, rilievi)") + (f"; CAPE massima prevista {cap:.0f} J/kg ({capw})." if cap is not None else "."),
+          "en": ("Convective regime: the air is unstable" if conv else "Weak convection: isolated phenomena not excluded, wind and dynamic forcing also matter" if weak else "Weakly convective regime: wind and dynamic forcing (fronts, terrain) matter most") + (f"; maximum forecast CAPE {cap:.0f} J/kg ({capw})." if cap is not None else "."),
+          "fr": ("Régime convectif : l'air est instable" if conv else "Convection faible : phénomènes isolés non exclus, le vent et les forçages dynamiques comptent aussi" if weak else "Régime peu convectif : le vent et les forçages dynamiques (fronts, relief) comptent le plus") + (f" ; CAPE maximale prévue {cap:.0f} J/kg ({capw})." if cap is not None else "."),
+          "es": ("Régimen convectivo: el aire es inestable" if conv else "Convección débil: no se excluyen fenómenos aislados, también cuentan el viento y los forzamientos dinámicos" if weak else "Régimen poco convectivo: cuentan sobre todo el viento y los forzamientos dinámicos (frentes, relieve)") + (f"; CAPE máxima prevista {cap:.0f} J/kg ({capw})." if cap is not None else ".")}
     gen = T4(*(cs[k] + ptxt[k] for k in LG4))
     # 2) evoluzione
     parts = [h_all[0:6], h_all[6:12], h_all[12:24]]
@@ -5039,7 +5049,7 @@ def render(points, metars, now, missing=(), sat=None, grid=None, apdata=None, da
 <title>Cruscotto LIRU</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet"><style>{CSS}</style></head><body data-wx="{wx}">
 {LANG_JS}
 {gate_html()}{tour_html()}
-<header class="appbar"><div class="ttl"><span class="sweep"></span><div><h1>Cruscotto LIRU</h1><div class="mut sub">50 NM · {MODEL} · {now:%H:%M}Z · v10.26</div></div></div>
+<header class="appbar"><div class="ttl"><span class="sweep"></span><div><h1>Cruscotto LIRU</h1><div class="mut sub">50 NM · {MODEL} · {now:%H:%M}Z · v10.27</div></div></div>
 <div class="rt">{age_js}<button id="rf" class="rf" aria-label="Aggiorna / Refresh" title="Aggiorna / Refresh">⟳</button><div class="lang"><button data-l="it">IT</button><button data-l="en">EN</button><button data-l="fr">FR</button><button data-l="es">ES</button></div></div></header>
 {banner_html(points, now)}
 <main>
