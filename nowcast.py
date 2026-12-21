@@ -3296,6 +3296,11 @@ CSS += r"""
 .chartgrid .chart{margin:0;min-width:0}
 .chartgrid .chart img{width:100%!important;max-height:none!important}
 """
+CSS += r"""
+.of-tl{margin:6px 0 10px}.of-tl h4{margin:0 0 6px}.of-tdet{margin-top:8px;padding:8px;border:1px solid var(--bd);border-radius:12px}
+.of-tdet h4{margin:0 0 4px}#of-tiles .tile.sel{outline:3px solid #b3101a!important;outline-offset:1px}
+@media (min-width:1000px){.osec[data-s="b"]{display:grid;grid-template-columns:minmax(0,1fr) minmax(340px,40%);gap:0 20px;align-items:start}.osec[data-s="b"]>*{grid-column:1}.osec[data-s="b"]>.of-tl{grid-column:2;grid-row:1 / span 14;position:sticky;top:70px}}
+"""
 MAP_HTML = """<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <div class="card mapcard">
 <div class="viewbar"><label for="ap"><span class="it">Vista</span><span class="en">View</span></label><select id="ap"><option value="" data-it="LIRU · 50 NM" data-en="LIRU · 50 NM">LIRU · 50 NM</option><option value="IT" data-it="Italia intera" data-en="Whole Italy">Italia intera</option>__APOPT__</select></div>
@@ -3450,7 +3455,7 @@ function ntShow(v){var c=document.getElementById("notam-card");if(!c)return;var 
 var fd=function(x){return x?String(x).slice(0,16).replace("T"," ")+"Z":"?"};
 document.getElementById("nt-b").innerHTML=L_&&L_.length?L_.map(function(n){return '<details class="nt"><summary><b>'+esc(n.n)+'</b> '+esc(n.d||n.t.slice(0,80))+' <span class="s">'+fd(n.s)+" → "+(n.p?"PERM":fd(n.e))+'</span></summary><pre>'+esc(n.t)+'</pre></details>'}).join(""):'<div class="s">'+tr2("Nessun NOTAM attivo ricevuto per questo aeroporto.","No active NOTAM received for this airport.")+'</div>'}
 
-window.__tileOutlook=function(key){var body=document.getElementById("sh-b");if(!body)return;var KS={cape:1,wind:1,gust:1,frz:1,clouds:1,ice:1,turb:1,temp:1,carb:1,code:1};if(!KS[key])return;
+window.__tileOutlook=function(key,tgt){var body=tgt||document.getElementById("sh-b");if(!body)return;var KS={cape:1,wind:1,gust:1,frz:1,clouds:1,ice:1,turb:1,temp:1,carb:1,code:1};if(!KS[key])return;
 var ap=(TLA&&TLA!=="IT"&&D.ap[TLA])?TLA:"LIRU",a=ap==="LIRU"?{lat:C[0],lon:C[1]}:D.ap[ap],box=document.createElement("div");box.className="outl";box.innerHTML='<h4>'+tr2("Prospettiva oraria · ","Hourly outlook · ")+ap+'</h4><div class="s">'+tr2("Calcolo…","Computing…")+'</div>';body.appendChild(box);
 var vr="cape,wind_speed_10m,wind_gusts_10m,temperature_2m,dew_point_2m,freezing_level_height,cloud_cover_low,cloud_cover_mid,cloud_cover_high,precipitation,showers,weather_code,temperature_925hPa,temperature_850hPa,relative_humidity_925hPa,relative_humidity_850hPa,wind_speed_925hPa,wind_speed_850hPa";
 function rq(m){return fetch("https://api.open-meteo.com/v1/forecast?latitude="+a.lat+"&longitude="+a.lon+"&hourly="+vr+"&models="+m+"&wind_speed_unit=kn&timezone=UTC&forecast_hours=14").then(function(r){if(!r.ok)throw new Error("HTTP "+r.status);return r.json()})}
@@ -4538,7 +4543,13 @@ document.querySelectorAll(".stw").forEach(function(w){w.hidden=w.dataset.ap!==c.
 var sh=document.getElementById("sheet");
 function openInfo(k){var d=INFO[k];if(!d)return;document.getElementById("sh-t").innerHTML=d[0];document.getElementById("sh-b").innerHTML=d[1];sh.hidden=false;document.body.classList.add("noscroll")}
 function closeInfo(){sh.hidden=true;document.body.classList.remove("noscroll")}
-document.addEventListener("click",function(e){var t=e.target.closest&&e.target.closest("[data-info]");if(t&&!e.target.closest("#sheet,.trs,.tsel,.navsel,select,button")){openInfo(t.getAttribute("data-info"));if(t.classList.contains("tile")&&window.__tileOutlook)window.__tileOutlook(t.getAttribute("data-info"))}});
+function syncTiles(){var a=document.getElementById("aptiles-b"),b=document.getElementById("of-tiles");if(!a||!b)return;var sel=(b.querySelector(".tile.sel")||{}).dataset;var k=sel&&sel.info;b.innerHTML=a.innerHTML;var h=document.getElementById("of-tl-h"),l=document.getElementById("aptl");if(h&&l)h.textContent=l.textContent;if(k){var q=b.querySelector('.tile[data-info="'+k+'"]');if(q)q.classList.add("sel")}}
+window.__showTile=function(k,go){var d=INFO[k],det=document.getElementById("of-tdet");if(!d||!det)return false;syncTiles();var q=document.querySelector('#of-tiles .tile[data-info="'+k+'"]');document.querySelectorAll("#of-tiles .tile").forEach(function(x){x.classList.remove("sel")});if(q)q.classList.add("sel");
+det.innerHTML="<h4>"+d[0]+"</h4><div>"+d[1]+"</div>";if(window.__tileOutlook)window.__tileOutlook(k,det);
+if(go){try{sessionStorage.setItem("sub","office")}catch(x){}openTab("office");var c=document.querySelector('#office .och[data-s="b"]');if(c)c.click()}
+setTimeout(function(){var z=document.getElementById("of-tl");if(z&&z.scrollIntoView)z.scrollIntoView({behavior:"smooth",block:"start"})},go?120:0);return true};
+(function(){var a=document.getElementById("aptiles-b");if(a&&window.MutationObserver)new MutationObserver(syncTiles).observe(a,{childList:true,subtree:true});setTimeout(syncTiles,400)})();
+document.addEventListener("click",function(e){var t=e.target.closest&&e.target.closest("[data-info]");if(t&&!e.target.closest("#sheet,.trs,.tsel,.navsel,select,button")){if(t.classList.contains("tile")&&window.__showTile&&window.__showTile(t.getAttribute("data-info"),!t.closest("#of-tiles")))return;openInfo(t.getAttribute("data-info"));if(t.classList.contains("tile")&&window.__tileOutlook)window.__tileOutlook(t.getAttribute("data-info"))}});
 sh.querySelector(".sheet-bg").onclick=closeInfo;sh.querySelector(".sheet-x").onclick=closeInfo;
 document.addEventListener("keydown",function(e){if(e.key==="Escape")closeInfo()});
 })();</script>"""
@@ -4937,6 +4948,8 @@ def office_html(points, center, h_all, td, now, risks, frz_ft, charts=None, swl_
             f'<div class="s mut">{hdr}</div>'
             + chips
             + '<div class="osec" data-s="b">'
+            + '<div class="of-tl" id="of-tl"><h4>' + T4("Tessere meteo", "Weather tiles", "Tuiles météo", "Teselas meteo") + ' · <span id="of-tl-h">LIRU</span></h4><div class="tiles" id="of-tiles"></div>'
+              '<div id="of-tdet" class="of-tdet s">' + T4("Tocca una tessera per vederne il significato e la prospettiva oraria.", "Tap a tile to see its meaning and hourly outlook.", "Touchez une tuile pour voir sa signification et la perspective horaire.", "Toque una tesela para ver su significado y la perspectiva horaria.") + '</div></div>'
             + h2("Situazione generale", "General situation", "Situation générale", "Situación general") + f'<div class="s">{gen}</div>'
             + h2("Evoluzione nelle prossime 24 ore", "Evolution over the next 24 hours", "Évolution sur les 24 prochaines heures", "Evolución en las próximas 24 horas") + ev
             + h2("Fenomeni significativi", "Significant phenomena", "Phénomènes significatifs", "Fenómenos significativos") + ph + tr_txt
@@ -5099,7 +5112,7 @@ def render(points, metars, now, missing=(), sat=None, grid=None, apdata=None, da
 <title>Cruscotto LIRU</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet"><style>{CSS}</style></head><body data-wx="{wx}">
 {LANG_JS}
 {gate_html()}{tour_html()}
-<header class="appbar"><div class="ttl"><span class="sweep"></span><div><h1>Cruscotto LIRU</h1><div class="mut sub">50 NM · {MODEL} · {now:%H:%M}Z · v10.38</div></div></div>
+<header class="appbar"><div class="ttl"><span class="sweep"></span><div><h1>Cruscotto LIRU</h1><div class="mut sub">50 NM · {MODEL} · {now:%H:%M}Z · v10.39</div></div></div>
 <div class="rt">{age_js}<button id="rf" class="rf" aria-label="Aggiorna / Refresh" title="Aggiorna / Refresh">⟳</button><div class="lang"><button data-l="it">IT</button><button data-l="en">EN</button><button data-l="fr">FR</button><button data-l="es">ES</button></div></div></header>
 {banner_html(points, now)}
 <main>
