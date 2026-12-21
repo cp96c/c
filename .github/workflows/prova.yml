@@ -1,0 +1,27 @@
+name: prova
+on:
+  workflow_dispatch:
+jobs:
+  prova:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - run: pip install requests pillow matplotlib
+      - run: |
+          python - <<'PY'
+          import nowcast as n, re, json
+          print("=== AIRMET RAW")
+          for it in n._mm_items("airmet", 40):
+              b = re.sub(r"\s+"," ", n._fv(it,"body") or "")
+              print("--", it.get("name"), n._fv(it,"startdate"), n._fv(it,"enddate")); print(b[:900])
+          for k in ("suolo_prev","obs","swh","swll"):
+              print("=== NAMES", k)
+              try:
+                  for it in n._mm_items(k, 100):
+                      print(it.get("name"), "|", n._fv(it,"forecastdate") or n._fv(it,"date") or "")
+              except Exception as e: print("ERR", e)
+          PY
