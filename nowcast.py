@@ -1489,6 +1489,35 @@ def gate_html():
             f'<h2>⚠ {t}</h2><p>{b}</p><label class="gate-l"><input type="checkbox" id="gate-ck"> <span>{c}</span></label><button id="gate-ok" type="button" disabled>{k}</button></div></div>')
 
 
+TOUR = [
+ (".banner", "map",
+  ("Il riquadro in alto riassume il tempo: colore, fenomeno previsto, settori interessati e orario. Toccalo per i dettagli.", "The box at the top summarises the weather: colour, expected phenomenon, sectors involved and time. Tap it for details.",
+   "Le cadre du haut résume le temps : couleur, phénomène prévu, secteurs concernés et heure. Touchez-le pour les détails.", "El recuadro de arriba resume el tiempo: color, fenómeno previsto, sectores afectados y hora. Tóquelo para ver los detalles.")),
+ ("#map", "map",
+  ("La mappa mostra radar, nubi e previsione attorno a LIRU. Con ▶/⏸ e il cursore scorri nel tempo; tocca un settore per METAR/TAF fittizi.", "The map shows radar, clouds and forecast around LIRU. Use ▶/⏸ and the slider to move through time; tap a sector for fictitious METAR/TAF.",
+   "La carte montre radar, nuages et prévision autour de LIRU. Avec ▶/⏸ et le curseur, parcourez le temps ; touchez un secteur pour des METAR/TAF fictifs.", "El mapa muestra radar, nubes y previsión alrededor de LIRU. Con ▶/⏸ y el cursor avance en el tiempo; toque un sector para METAR/TAF ficticios.")),
+ (".tabbar", "map",
+  ("La barra in basso ha tre schede: Aeroporti (mappa e dati), Briefing (il resto degli strumenti) e Info (tutorial, colori, crediti).", "The bar at the bottom has three tabs: Airports (map and data), Briefing (the other tools) and Info (tutorial, colours, credits).",
+   "La barre du bas a trois onglets : Aéroports (carte et données), Briefing (les autres outils) et Info (tutoriel, couleurs, crédits).", "La barra de abajo tiene tres pestañas: Aeropuertos (mapa y datos), Briefing (el resto de herramientas) e Info (tutorial, colores, créditos).")),
+ (".tab.on .subbar", "office",
+  ("In Briefing trovi quattro pagine: Meteo (bollettino, SIGMET/AIRMET, GAFOR, carte), Training (le tre attività e le ore migliori), Rischio e METAR/TAF.", "Briefing has four pages: Weather (bulletin, SIGMET/AIRMET, GAFOR, charts), Training (the three activities and best hours), Risk and METAR/TAF.",
+   "Briefing a quatre pages : Météo (bulletin, SIGMET/AIRMET, GAFOR, cartes), Training (les trois activités et les meilleures heures), Risque et METAR/TAF.", "Briefing tiene cuatro páginas: Tiempo (boletín, SIGMET/AIRMET, GAFOR, cartas), Training (las tres actividades y las mejores horas), Riesgo y METAR/TAF.")),
+ ("#ra", "risk",
+  ("Nel Rischio scegli l'attività, guarda fuori e rispondi alle domande: il quadro si aggiorna. Sono elementi a supporto dell'istruttore, a cui spetta ogni decisione. «Azzera risposte» ricomincia da capo.", "In Risk choose the activity, look outside and answer the questions: the picture updates. They are elements supporting the instructor, who makes every decision. “Reset answers” starts over.",
+   "Dans Risque, choisissez l'activité, regardez dehors et répondez : le tableau se met à jour. Ce sont des éléments à l'appui de l'instructeur, à qui revient toute décision. « Réinitialiser » repart de zéro.", "En Riesgo elija la actividad, mire fuera y responda: el cuadro se actualiza. Son elementos de apoyo al instructor, a quien corresponde toda decisión. «Borrar respuestas» empieza de nuevo.")),
+ (".tut", "info",
+  ("In Info trovi il tutorial completo. Per rivedere questa guida premi «Rivedi la guida». Buon lavoro!", "In Info you find the full tutorial. To see this guide again press “Replay the guide”. Enjoy!",
+   "Dans Info vous trouvez le tutoriel complet. Pour revoir ce guide, appuyez sur « Revoir le guide ». Bon travail !", "En Info encuentra el tutorial completo. Para ver de nuevo esta guía pulse «Ver la guía otra vez». ¡Buen trabajo!")),
+]
+
+
+def tour_html():
+    st = "".join(f'<div class="tour-s" data-sel="{sel}" data-tab="{tab}">{T4(*tx)}</div>' for sel, tab, tx in TOUR)
+    return (f'<div id="tour" class="tour"><div id="tour-hl"></div><div id="tour-c" class="tour-c"><div id="tour-t"></div><div class="tour-n"><span id="tour-i"></span>'
+            f'<button type="button" id="tour-skip" class="tb2">{T4("Salta", "Skip", "Passer", "Saltar")}</button>'
+            f'<button type="button" id="tour-next" class="tb1">{T4("Avanti", "Next", "Suivant", "Siguiente")}</button></div></div><div id="tour-src" hidden>{st}</div></div>')
+
+
 def footer_html():
     disc = T("Strumento a solo scopo informativo e di supporto. Le informazioni sono generate automaticamente da modelli e fonti pubbliche e possono essere errate, incomplete o in ritardo: non sostituiscono briefing, METAR/TAF/SIGMET/AIRMET ufficiali, ATC né il giudizio del pilota. Gli autori e i collaboratori non si assumono alcuna responsabilità per l'uso delle informazioni né per danni o decisioni che ne derivino. Il pilota è l'unico responsabile della sicurezza del volo.",
              "For information and support purposes only. The information is generated automatically from models and public sources and may be wrong, incomplete or late: it does not replace official briefings, METAR/TAF/SIGMET/AIRMET, ATC or the pilot's judgement. The authors and contributors accept no responsibility for the use of this information or for any damage or decisions arising from it. The pilot is solely responsible for flight safety.")
@@ -3053,6 +3082,12 @@ CSS += r"""
 .gate-l input{width:24px;height:24px;accent-color:#e0242c}
 #gate-ok{width:100%;padding:13px;border:0;border-radius:12px;background:#e0242c;color:#fff;font-size:16px;font-weight:800;font-family:inherit}
 #gate-ok:disabled{background:#d9c3c4;color:#fff}
+.tour{display:none}.tour.on{display:block}
+#tour-hl{position:fixed;z-index:9990;border-radius:12px;box-shadow:0 0 0 9999px rgba(30,5,8,.62);pointer-events:none;transition:all .25s}
+.tour-c{position:fixed;z-index:9995;left:12px;right:12px;max-width:480px;margin:0 auto;background:#fff;color:#2a0507;border-radius:16px;padding:14px 16px;box-shadow:0 12px 40px rgba(0,0,0,.45);font-size:15px;line-height:1.45}
+.tour-n{display:flex;align-items:center;gap:8px;margin-top:12px}.tour-n #tour-i{flex:1;font-size:12px;color:#8a6a6c;font-weight:700}
+.tb1{padding:9px 18px;border:0;border-radius:10px;background:#e0242c;color:#fff;font-weight:800;font-family:inherit;font-size:15px}
+.tb2{padding:9px 12px;border:0;background:none;color:#b3121a;font-weight:700;font-family:inherit;font-size:14px}
 .raq2{margin:10px 0 0}.raqt{font-weight:700;margin-bottom:4px}.rao{display:flex;flex-direction:column;gap:5px}.rop{display:flex;align-items:center;gap:9px;padding:8px 10px;border-radius:8px;border:1.5px solid #d5dbe2;background:#fff;cursor:pointer}.rop input{width:20px;height:20px;flex:none}.rop.o0{border-left:6px solid #6fcb8a}.rop.o1{border-left:6px solid #efca2e}.rop.o2{border-left:6px solid #f29a3c}.rop.o3{border-left:6px solid #e8605a}.rop.sel{background:#fff1e0;border-color:#c8102e}.rop.sel.o0{background:#eef9f1;border-color:#2e9e4f}
 .raq{display:flex;gap:10px;align-items:flex-start;padding:8px 10px;margin:5px 0 0;border-radius:8px;background:#f7f7f7;box-shadow:0 0 0 1px #e1e1e1 inset;cursor:pointer}.raq.on{background:#fff1e0;box-shadow:0 0 0 1.5px #f29a3c inset}.raq input{width:22px;height:22px;flex:none;margin-top:1px}.ram{display:none;margin:3px 0 0 8px;font-size:12.5px;color:#1c5a2e;background:#eaf7ee;border-radius:6px;padding:5px 8px}.rar{display:none;border-radius:10px;padding:11px 13px;font-weight:700;margin-top:8px;color:#111}.rar.l0{background:#6fcb8a}.rar.l1{background:#efca2e}.rar.l2{background:#f29a3c}.rar.l3{background:#e8605a;color:#fff}.rab{border:1px solid #c8102e;background:#fff;color:#8a0f1c;border-radius:14px;padding:5px 11px;font-weight:700}.rab.on{background:#c8102e;color:#fff}
 .ochips{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 4px}.och{border:1px solid #c8102e;background:#fff;color:#8a0f1c;border-radius:16px;padding:7px 13px;font-weight:700;font-size:13px}.och.on{background:#c8102e;color:#fff}
@@ -4205,7 +4240,7 @@ function reloadNow(){try{sessionStorage.setItem("tab",(document.querySelector(".
 location.replace(location.pathname+"?r="+Date.now())}
 window.__reload=reloadNow;
 var rfb=document.getElementById("rf");if(rfb)rfb.onclick=function(){rfb.classList.add("spin");reloadNow()};
-setInterval(function(){var q=document.getElementById("sheet");if(q&&!q.hidden)return;var rk=document.getElementById("t-risk");if(rk&&rk.classList.contains("on")&&rk.querySelector("input:checked"))return;reloadNow()},300000);
+setInterval(function(){var q=document.getElementById("sheet");if(q&&!q.hidden)return;var tr=document.getElementById("tour");if(tr&&tr.classList.contains("on"))return;var rk=document.getElementById("t-risk");if(rk&&rk.classList.contains("on")&&rk.querySelector("input:checked"))return;reloadNow()},300000);
 var al=document.getElementById("actl");if(al){var hn=location.hostname.split(".")[0],pn=location.pathname.split("/").filter(Boolean)[0];if(location.hostname.indexOf("github.io")>0&&pn)al.href="https://github.com/"+hn+"/"+pn+"/actions"}
 if(window.__age)window.__age();
 document.querySelectorAll(".lang button").forEach(function(x){x.classList.toggle("on",x.dataset.l===window.LANG)});
@@ -4219,8 +4254,23 @@ var t=b.textContent.trim();if(!/^[0-9]+$/.test(t))return;var v=+t,s0=performance
 var tabs=document.querySelectorAll(".tab"),tb=document.querySelectorAll(".tabbar button");
 var ab=document.querySelector(".appbar");if(ab)document.documentElement.style.setProperty("--abh",ab.offsetHeight+"px");(function(){var g=document.getElementById("gate");if(!g)return;var ok=false;try{ok=sessionStorage.getItem("acc")==="1"}catch(e){}
 if(ok)return;g.classList.add("on");document.body.style.overflow="hidden";var ck=document.getElementById("gate-ck"),bt=document.getElementById("gate-ok");
-ck.onchange=function(){bt.disabled=!ck.checked};bt.onclick=function(){if(!ck.checked)return;try{sessionStorage.setItem("acc","1")}catch(e){}g.classList.remove("on");document.body.style.overflow=""}})();
+ck.onchange=function(){bt.disabled=!ck.checked};bt.onclick=function(){if(!ck.checked)return;try{sessionStorage.setItem("acc","1")}catch(e){}g.classList.remove("on");document.body.style.overflow="";if(window.__tourGo)setTimeout(window.__tourGo,250)}})();
 var BG=["office","brief","risk","wx"];
+(function(){var R=document.getElementById("tour");if(!R)return;var st=[].slice.call(document.querySelectorAll("#tour-src .tour-s")),i=0,hl=document.getElementById("tour-hl"),c=document.getElementById("tour-c"),nx=document.getElementById("tour-next");
+function pos(){var s=st[i];if(!s)return;var el=document.querySelector(s.dataset.sel);if(!el)return;var r=el.getBoundingClientRect(),vh=innerHeight,p=6;
+hl.style.left=(r.left-p)+"px";hl.style.top=(r.top-p)+"px";hl.style.width=(r.width+2*p)+"px";hl.style.height=Math.min(r.height,vh)+2*p+"px";
+c.style.top="";c.style.bottom="";if(r.top+Math.min(r.height,vh)/2>vh/2)c.style.top="70px";else c.style.bottom="92px"}
+function show(){var s=st[i];openTab(s.dataset.tab);document.getElementById("tour-t").innerHTML=s.innerHTML;document.getElementById("tour-i").textContent=(i+1)+" / "+st.length;
+var l=document.documentElement.lang,w={it:"Avanti",en:"Next",fr:"Suivant",es:"Siguiente"};nx.querySelectorAll("span").forEach(function(x){});
+setTimeout(function(){var el=document.querySelector(s.dataset.sel);if(el&&el.scrollIntoView&&s.dataset.sel!==".tabbar")el.scrollIntoView({block:"center"});setTimeout(pos,350)},120);
+nx.classList.toggle("last",i===st.length-1)}
+function end(){R.classList.remove("on");document.body.style.overflow="";openTab("map");try{localStorage.setItem("tour","1")}catch(e){}}
+function go(){var done=false;try{done=localStorage.getItem("tour")==="1"}catch(e){}if(done)return;try{localStorage.setItem("tour","1")}catch(e){}start()}
+function start(){i=0;R.classList.add("on");document.body.style.overflow="hidden";show()}
+nx.onclick=function(){if(i>=st.length-1){end();return}i++;show()};document.getElementById("tour-skip").onclick=end;
+addEventListener("resize",pos);addEventListener("scroll",pos,true);
+var re=document.getElementById("tour-re");if(re)re.onclick=start;window.__tourGo=go;
+var g=document.getElementById("gate");if(!g||!g.classList.contains("on"))setTimeout(go,600)})();
 function openTab(id){tabs.forEach(function(t){t.classList.toggle("on",t.id==="t-"+id)});var gid=BG.indexOf(id)>=0?"office":id;tb.forEach(function(x){x.classList.toggle("on",x.dataset.t===gid)});try{if(BG.indexOf(id)>=0)sessionStorage.setItem("sub",id)}catch(e){}
 if(id==="map"&&window.__mount)window.__mount(null);if(id==="brief"&&window.__brShow)window.__brShow();
 if(window.__map)setTimeout(function(){window.__map.invalidateSize()},60);window.scrollTo(0,0)}
@@ -4743,8 +4793,8 @@ def render(points, metars, now, missing=(), sat=None, grid=None, apdata=None, da
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Cruscotto LIRU</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet"><style>{CSS}</style></head><body data-wx="{wx}">
 {LANG_JS}
-{gate_html()}
-<header class="appbar"><div class="ttl"><span class="sweep"></span><div><h1>Cruscotto LIRU</h1><div class="mut sub">50 NM · {MODEL} · {now:%H:%M}Z · v10.20</div></div></div>
+{gate_html()}{tour_html()}
+<header class="appbar"><div class="ttl"><span class="sweep"></span><div><h1>Cruscotto LIRU</h1><div class="mut sub">50 NM · {MODEL} · {now:%H:%M}Z · v10.21</div></div></div>
 <div class="rt">{age_js}<button id="rf" class="rf" aria-label="Aggiorna / Refresh" title="Aggiorna / Refresh">⟳</button><div class="lang"><button data-l="it">IT</button><button data-l="en">EN</button><button data-l="fr">FR</button><button data-l="es">ES</button></div></div></header>
 {banner_html(points, now)}
 <main>
@@ -4759,7 +4809,7 @@ def render(points, metars, now, missing=(), sat=None, grid=None, apdata=None, da
 <section id="t-brief" class="tab">{subbar("brief")}{briefing_html()}<div class="card">{swll_html(swl, now)}</div>{foot}</section>
 
 <section id="t-wx" class="tab">{subbar("wx")}<h2>{T("METAR e TAF", "METAR and TAF")}</h2><div class="s">{chip_key}</div><div class="chips2">{ap_chips}</div>{stations}{foot}</section>
-<section id="t-info" class="tab">{PAL_HTML}{models_card()}{tutorial_html()}<div class="card"><h2>{T("Come leggere", "How to read")}</h2><div class="s">{legend}</div></div>
+<section id="t-info" class="tab"><div class="card"><button type="button" id="tour-re" class="rreset">🧭 {T4("Rivedi la guida", "Replay the guide", "Revoir le guide", "Ver la guía otra vez")}</button></div>{PAL_HTML}{models_card()}{tutorial_html()}<div class="card"><h2>{T("Come leggere", "How to read")}</h2><div class="s">{legend}</div></div>
 <div class="card"><h2>{T("Stato dei dati", "Data status")}</h2><div class="s">{status}</div></div>
 <div class="card"><h2>{T("Crediti", "Credits")}</h2><div class="s">{credits}</div></div>{foot}</section>
 </main>
