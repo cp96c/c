@@ -3462,12 +3462,12 @@ function raUpd(){var root=document.getElementById("ra");if(!root)return;var m=RA
 var wl=r&&r.lvl!=null?r.lvl:null,wp=wl==null?0:wl,sum=wp,crit=0,why=[];
 var we=document.getElementById("ra-w");if(we){we.className="of-p c"+(wl==null?0:wl);we.innerHTML=wl==null?tr2("Meteo: dati non disponibili","Weather: data not available"):'<b>'+tr2("Meteo previsto (stima del cruscotto)","Forecast weather (dashboard estimate)")+'</b> <span class="rkb c'+wl+'">'+lw(wl)+'</span> · '+wp+tr2(" punti"," points")+(r.why&&r.why.length?'<br><span class="mut">'+r.why.slice(0,3).map(function(x){return tr2(x[1],x[2])}).join("; ")+'</span>':"")}
 root.querySelectorAll(".rab").forEach(function(b){b.classList.toggle("on",b.dataset.k===RAK)});
-root.querySelectorAll(".rop").forEach(function(o){var i=o.querySelector("input");o.classList.toggle("sel",i.checked);if(i.checked){sum+=+i.dataset.w;crit=Math.max(crit,+i.dataset.c);if(+i.dataset.w>=3)why.push(vtx(o.querySelector("span")))}});
+root.querySelectorAll(".rop").forEach(function(o){var i=o.querySelector("input");o.classList.toggle("sel",i.checked);if(i.checked){sum+=+i.dataset.w;crit=Math.max(crit,+i.dataset.c);if(+i.dataset.w>=2)why.push({t:vtx(o.querySelector("span")),w:+i.dataset.w,q:i.name.slice(2)})}});
 root.querySelectorAll(".raq").forEach(function(q){var i=q.querySelector("input"),mm=q.nextElementSibling;q.classList.toggle("on",i.checked);if(mm&&mm.classList.contains("ram"))mm.style.display=i.checked?"block":"none";if(i.checked){sum+=+i.dataset.w;if(i.dataset.c==="1")crit=Math.max(crit,1);if(+i.dataset.w>=3)why.push(vtx(q.querySelector("span")))}});
 var lv=sum>=20?3:sum>=12?2:sum>=6?1:0;if(crit>=1&&lv<2)lv=2;if(crit>=2&&lv<3)lv=3;
 root.querySelectorAll(".rar").forEach(function(x){x.style.display=+x.dataset.l===lv?"block":"none"});
-var sc=document.getElementById("ra-sc");if(sc)sc.textContent=sum+tr2(" punti totali"," total points")+(crit>=2?tr2(" · c'è una condizione di stop (temporale, visibilità o peggioramento rapido)"," · there is a stop condition (thunderstorm, visibility or rapid deterioration)"):crit?tr2(" · c'è almeno un fattore critico"," · at least one critical factor"):"");
-var wy=document.getElementById("ra-why");if(wy)wy.innerHTML=why.length?'<b>'+tr2("Fattori principali: ","Main factors: ")+'</b>'+why.map(function(x){return '<span class="avh">'+x+'</span>'}).join(" "):""}
+var sc=document.getElementById("ra-sc");if(sc)sc.textContent=sum+tr2(" punti totali"," total points")+(crit>=2?tr2(" · c'è una condizione critica (temporale, visibilità o peggioramento rapido)"," · there is a critical condition (thunderstorm, visibility or rapid deterioration)"):crit?tr2(" · c'è almeno un fattore critico"," · at least one critical factor"):"");
+var wy=document.getElementById("ra-why");if(wy)wy.innerHTML=why.length?'<h3>'+tr2("Fattori e consigli","Factors and advice")+'</h3>'+why.map(function(x){var tp=root.querySelector('.ratip[data-q="'+x.q+'"]');return '<div class="of-p c'+(x.w>=5?3:x.w>=3?2:1)+'"><b>'+x.t+'</b>'+(tp?'<br>'+tp.innerHTML:"")+'</div>'}).join(""):""}
 document.addEventListener("click",function(e){var b=e.target.closest&&e.target.closest(".rab");if(b){RAK=b.dataset.k;raUpd()}});
 document.addEventListener("change",function(e){if(e.target.closest&&e.target.closest("#ra"))raUpd()});document.addEventListener("click",function(e){if(e.target.closest&&e.target.closest("#ra .rop"))setTimeout(raUpd,0)});
 setTimeout(function(){try{raUpd()}catch(e){}},1200);
@@ -3840,6 +3840,51 @@ def risk_html():
          (("Rispetto alla previsione", "Compared with the forecast", "Par rapport à la prévision", "Respecto a la previsión"), [
             (0, 0, ("Corrisponde", "Matches", "Correspond", "Coincide")),
             (2, 0, ("Peggio di quanto previsto", "Worse than forecast", "Pire que prévu", "Peor de lo previsto"))])]
+    TP = [("Cumuli in crescita o cumulonembi indicano temporali in sviluppo: tieniti lontano dalle nubi sviluppate (almeno 10 NM dai CB) e preferisci le ore prima del loro sviluppo, di solito la mattina.",
+           "Growing cumulus or cumulonimbus mean developing thunderstorms: stay clear of developed clouds (at least 10 NM from CB) and prefer the hours before they build, usually the morning.",
+           "Des cumulus en développement ou des cumulonimbus indiquent des orages en formation : restez loin des nuages développés (au moins 10 NM des CB) et préférez les heures avant leur développement, en général le matin.",
+           "Cúmulos en crecimiento o cumulonimbos indican tormentas en desarrollo: manténgase lejos de nubes desarrolladas (al menos 10 NM de los CB) y prefiera las horas previas, normalmente la mañana."),
+          ("Nubi veloci significano vento in quota e situazione che cambia in fretta: ricontrolla il meteo a intervalli brevi e fissa in anticipo un orario di rientro.",
+           "Fast clouds mean strong wind aloft and a quickly changing situation: recheck the weather at short intervals and set a return time in advance.",
+           "Des nuages rapides signifient du vent en altitude et une situation qui évolue vite : revérifiez la météo à intervalles courts et fixez à l'avance une heure de retour.",
+           "Nubes rápidas significan viento en altura y una situación cambiante: revise el tiempo con frecuencia y fije de antemano una hora de regreso."),
+          ("Se il tempo peggiora, accorcia l'attività, resta vicino all'aeroporto (circuito) e decidi prima un limite di orario e di condizioni oltre il quale rientri.",
+           "If the weather worsens, shorten the activity, stay close to the airport (circuit) and decide beforehand a time and condition limit beyond which you return.",
+           "Si la météo se dégrade, raccourcissez l'activité, restez près de l'aérodrome (circuit) et fixez avant un horaire et des conditions limites de retour.",
+           "Si el tiempo empeora, acorte la actividad, permanezca cerca del aeródromo (circuito) y decida antes un límite de hora y condiciones para regresar."),
+          ("Il tempo si sta avvicinando: stima quando arriva (distanza ÷ velocità), rientra con ampio margine oppure sposta l'attività più tardi o in un'altra zona.",
+           "The weather is approaching: estimate when it arrives (distance ÷ speed), return with a wide margin or move the activity later or to another area.",
+           "Le temps s'approche : estimez son arrivée (distance ÷ vitesse), rentrez avec une large marge ou déplacez l'activité plus tard ou vers une autre zone.",
+           "El tiempo se acerca: estime cuándo llega (distancia ÷ velocidad), regrese con amplio margen o mueva la actividad más tarde o a otra zona."),
+          ("Visibilità ridotta: rispetta i minimi VFR, limita l'attività al circuito vicino all'aeroporto oppure rimanda finché non migliora.",
+           "Reduced visibility: respect VFR minima, limit the activity to the circuit near the airport or postpone until it improves.",
+           "Visibilité réduite : respectez les minimums VFR, limitez l'activité au circuit près de l'aérodrome ou reportez jusqu'à amélioration.",
+           "Visibilidad reducida: respete los mínimos VFR, limite la actividad al circuito cerca del aeródromo o posponga hasta que mejore."),
+          ("La pioggia riduce visibilità e aderenza della pista: valuta la lunghezza di pista disponibile, aumenta i margini oppure aspetta che passi il rovescio.",
+           "Rain reduces visibility and runway grip: check the available runway length, increase margins or wait for the shower to pass.",
+           "La pluie réduit la visibilité et l'adhérence de la piste : vérifiez la longueur de piste disponible, augmentez les marges ou attendez la fin de l'averse.",
+           "La lluvia reduce la visibilidad y la adherencia de la pista: compruebe la longitud disponible, aumente los márgenes o espere a que pase el chubasco."),
+          ("Vento forte o a raffiche: controlla la componente al traverso rispetto ai limiti dell'aeromobile e alla tua esperienza, usa una pista più allineata o rimanda.",
+           "Strong or gusty wind: check the crosswind component against the aircraft limits and your experience, use a better aligned runway or postpone.",
+           "Vent fort ou en rafales : vérifiez la composante traversière par rapport aux limites de l'aéronef et à votre expérience, utilisez une piste mieux alignée ou reportez.",
+           "Viento fuerte o racheado: compruebe la componente cruzada respecto a los límites de la aeronave y su experiencia, use una pista mejor alineada o posponga."),
+          ("Pista bagnata o contaminata: considera distanze di decollo e atterraggio più lunghe, scegli un aeroporto alternato o rimanda finché non è asciutta.",
+           "Wet or contaminated runway: allow longer takeoff and landing distances, choose an alternate airport or postpone until it is dry.",
+           "Piste mouillée ou contaminée : prévoyez des distances de décollage et d'atterrissage plus longues, choisissez un dégagement ou reportez jusqu'à ce qu'elle soit sèche.",
+           "Pista mojada o contaminada: considere distancias de despegue y aterrizaje mayores, elija un alternativo o posponga hasta que esté seca."),
+          ("Scarto piccolo tra temperatura e punto di rugiada: nubi basse o nebbia possibili, controlla la base delle nubi e il TAF e tieni pronta un'alternativa.",
+           "Small temperature-dew point spread: low cloud or fog possible, check the cloud base and the TAF and keep an alternative ready.",
+           "Faible écart température - point de rosée : nuages bas ou brouillard possibles, vérifiez la base des nuages et le TAF et gardez une alternative.",
+           "Diferencia pequeña entre temperatura y punto de rocío: posibles nubes bajas o niebla, compruebe la base de nubes y el TAF y tenga una alternativa."),
+          ("Turbolenza: evita le basse quote sopra i rilievi, mantieni la velocità di manovra e considera di volare in ore più calme, spesso al mattino.",
+           "Turbulence: avoid low altitudes over terrain, keep manoeuvring speed and consider flying in calmer hours, often the morning.",
+           "Turbulence : évitez les basses altitudes au-dessus du relief, gardez la vitesse de manœuvre et envisagez des heures plus calmes, souvent le matin.",
+           "Turbulencia: evite bajas altitudes sobre relieve, mantenga la velocidad de maniobra y considere horas más tranquilas, a menudo la mañana."),
+          ("Il tempo reale è peggiore della previsione: fidati di quello che vedi, ricalibra il piano e ricontrolla METAR e TAF.",
+           "The actual weather is worse than forecast: trust what you see, recalibrate the plan and recheck METAR and TAF.",
+           "La météo réelle est pire que prévu : fiez-vous à ce que vous voyez, recalibrez le plan et revérifiez METAR et TAF.",
+           "El tiempo real es peor de lo previsto: confíe en lo que ve, recalibre el plan y revise de nuevo METAR y TAF.")]
+    tipsh = "".join(f'<div class="ratip" data-q="{i}" style="display:none">' + T4(*t) + "</div>" for i, t in enumerate(TP))
     obody = "<h3>" + T4("Cosa vedi fuori", "What you see outside", "Ce que vous voyez dehors", "Lo que ve fuera") + "</h3>"
     for qi, (qt, opts) in enumerate(O):
         obody += '<div class="raq2"><div class="raqt">' + T4(*qt) + '</div><div class="rao">'
@@ -3852,14 +3897,14 @@ def risk_html():
         for w, cr, qt, mt in items:
             body += (f'<label class="raq"><input type="checkbox" data-w="{w}" data-c="{cr}"><span>' + T4(*qt) + ("  ⚠" if cr else "") + "</span></label>"
                      '<div class="ram">' + T4(*mt) + "</div>")
-    res = [("Rischio basso: procedi con le normali precauzioni e continua a controllare il meteo.", "Low risk: proceed with normal precautions and keep checking the weather.",
-            "Risque faible : procédez avec les précautions normales et surveillez la météo.", "Riesgo bajo: proceda con las precauciones normales y siga vigilando el tiempo."),
-           ("Rischio moderato: applica le mitigazioni indicate e stabilisci in anticipo quando rientrare.", "Moderate risk: apply the listed mitigations and decide in advance when to return.",
-            "Risque modéré : appliquez les mesures indiquées et décidez à l'avance quand rentrer.", "Riesgo moderado: aplique las mitigaciones indicadas y decida de antemano cuándo regresar."),
-           ("Rischio alto: parlane con l'istruttore o il responsabile; vola solo se riduci i fattori indicati.", "High risk: talk to the instructor or supervisor; fly only if you reduce the listed factors.",
-            "Risque élevé : parlez-en à l'instructeur ou au responsable ; ne volez que si vous réduisez les facteurs.", "Riesgo alto: hable con el instructor o responsable; vuele solo si reduce los factores."),
-           ("Rischio molto alto: non partire. Rimanda o cambia attività.", "Very high risk: do not go. Postpone or change activity.",
-            "Risque très élevé : ne partez pas. Reportez ou changez d'activité.", "Riesgo muy alto: no salga. Posponga o cambie de actividad.")]
+    res = [("Condizioni favorevoli: nessun fattore rilevante. Continua a osservare il cielo e a controllare il meteo.", "Favourable conditions: no significant factor. Keep watching the sky and checking the weather.",
+            "Conditions favorables : aucun facteur important. Continuez à observer le ciel et à vérifier la météo.", "Condiciones favorables: ningún factor relevante. Siga observando el cielo y revisando el tiempo."),
+           ("Rischio moderato: ci sono alcuni fattori da tenere d'occhio. Vedi sotto cosa li causa e come ridurne l'effetto; stabilisci in anticipo quando rientrare.", "Moderate risk: a few factors to keep an eye on. See below what causes them and how to reduce their effect; decide in advance when to return.",
+            "Risque modéré : quelques facteurs à surveiller. Voir ci-dessous leurs causes et comment réduire leur effet ; décidez à l'avance quand rentrer.", "Riesgo moderado: hay algunos factores a vigilar. Vea abajo qué los causa y cómo reducir su efecto; decida de antemano cuándo regresar."),
+           ("Rischio alto: i fattori sotto pesano molto. Conviene valutarli con l'istruttore o il responsabile e ridurli (altra ora, altra area, attività più semplice) prima di decidere.", "High risk: the factors below weigh heavily. Assess them with the instructor or supervisor and reduce them (another time, another area, a simpler activity) before deciding.",
+            "Risque élevé : les facteurs ci-dessous pèsent lourd. Évaluez-les avec l'instructeur ou le responsable et réduisez-les (autre heure, autre zone, activité plus simple) avant de décider.", "Riesgo alto: los factores de abajo pesan mucho. Evalúelos con el instructor o responsable y redúzcalos (otra hora, otra zona, actividad más simple) antes de decidir."),
+           ("Rischio molto alto: le condizioni attuali superano i limiti prudenziali per questa attività. Sotto trovi i fattori che lo causano e cosa si può fare: attendere un miglioramento, cambiare ora o area, scegliere un'attività più semplice.", "Very high risk: current conditions exceed prudent limits for this activity. Below are the factors causing it and what can be done: wait for improvement, change time or area, choose a simpler activity.",
+            "Risque très élevé : les conditions actuelles dépassent les limites prudentes pour cette activité. Ci-dessous les facteurs en cause et que faire : attendre une amélioration, changer d'heure ou de zone, choisir une activité plus simple.", "Riesgo muy alto: las condiciones actuales superan los límites prudentes para esta actividad. Abajo los factores y qué hacer: esperar una mejora, cambiar hora o zona, elegir una actividad más simple.")]
     rr = "".join(f'<div class="rar l{i}" data-l="{i}">' + T4(*t) + "</div>" for i, t in enumerate(res))
     names = (("tg", "Touch and go"), ("cons", "Consolidation"), ("nav", "Navigation"))
     btns = "".join(f'<button type="button" class="rab{" on" if k == "tg" else ""}" data-k="{k}">{n}</button>' for k, n in names)
@@ -3867,8 +3912,8 @@ def risk_html():
                "Look outside and answer: for each question pick the option that best describes what you see. The forecast weather is already estimated by the dashboard for the chosen activity and the risk updates as you answer.",
                "Regardez dehors et répondez : pour chaque question choisissez l'option qui décrit le mieux ce que vous voyez. La météo prévue est déjà estimée par le tableau pour l'activité choisie et le risque se met à jour au fil des réponses.",
                "Mire fuera y responda: en cada pregunta elija la opción que mejor describa lo que ve. El tiempo previsto ya está estimado por el panel para la actividad elegida y el riesgo se actualiza al responder.")
-    return ('<div class="card" id="ra"><h2>Risk assessment</h2><div class="s">' + intro + f'</div><div class="swbtns">{btns}</div><div id="ra-w" class="of-p c0">…</div>{obody}{body}'
-            f'<div id="ra-sc" class="s mut" style="margin-top:8px"></div><div id="ra-why" class="s"></div>{rr}'
+    return ('<div class="card" id="ra"><h2>Risk assessment</h2><div class="s">' + intro + f'</div><div class="swbtns">{btns}</div><div id="ra-w" class="of-p c0">…</div>{obody}{body}{tipsh}'
+            f'<div id="ra-sc" class="s mut" style="margin-top:8px"></div>{rr}<div id="ra-why" class="s"></div>'
             '<div class="s mut">' + T4("Strumento di supporto: non sostituisce il giudizio del pilota e dell'istruttore né le procedure della scuola.",
                                         "Support tool: it does not replace the judgement of the pilot and instructor nor the school procedures.",
                                         "Outil d'aide : il ne remplace ni le jugement du pilote et de l'instructeur ni les procédures de l'école.",
@@ -4641,7 +4686,7 @@ def render(points, metars, now, missing=(), sat=None, grid=None, apdata=None, da
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Cruscotto LIRU</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet"><style>{CSS}</style></head><body data-wx="{wx}">
 {LANG_JS}
-<header class="appbar"><div class="ttl"><span class="sweep"></span><div><h1>Cruscotto LIRU</h1><div class="mut sub">50 NM · {MODEL} · {now:%H:%M}Z · v10.11</div></div></div>
+<header class="appbar"><div class="ttl"><span class="sweep"></span><div><h1>Cruscotto LIRU</h1><div class="mut sub">50 NM · {MODEL} · {now:%H:%M}Z · v10.12</div></div></div>
 <div class="rt">{age_js}<button id="rf" class="rf" aria-label="Aggiorna / Refresh" title="Aggiorna / Refresh">⟳</button><div class="lang"><button data-l="it">IT</button><button data-l="en">EN</button><button data-l="fr">FR</button><button data-l="es">ES</button></div></div></header>
 {banner_html(points, now)}
 <main>
