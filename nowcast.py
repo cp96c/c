@@ -1477,6 +1477,18 @@ def tutorial_html():
 PAL_HTML = ('''<div class="card" id="palcard"><h2>''' + T("Colori", "Colours") + '''</h2><div class="pal"><button data-p=""><i style="background:#ea3a42"></i>Aero</button><button data-p="corallo"><i style="background:#ff7060"></i>Corallo</button><button data-p="rosso"><i style="background:#e0242c"></i>Rosso</button><button data-p="arancio"><i style="background:#ff9a3c"></i>Arancio</button><button data-p="verde"><i style="background:#32c88c"></i>Verde</button><button data-p="blu"><i style="background:#4696ff"></i>Blu</button></div></div><script>document.querySelectorAll("#palcard button").forEach(function(b){b.onclick=function(){var p=b.dataset.p;if(p)document.documentElement.setAttribute("data-pal",p);else document.documentElement.removeAttribute("data-pal");try{localStorage.setItem("pal",p)}catch(e){}}})</script>''')
 
 
+def gate_html():
+    t = T4("Prima di continuare", "Before you continue", "Avant de continuer", "Antes de continuar")
+    b = T4("Questo strumento è PURAMENTE INDICATIVO e a solo scopo informativo. Le informazioni sono generate automaticamente da modelli e fonti pubbliche e possono essere errate, incomplete o in ritardo: non sostituiscono briefing, METAR/TAF/SIGMET/AIRMET ufficiali, ATC né le procedure della scuola. Gli autori e i collaboratori NON si assumono alcuna responsabilità per l'uso delle informazioni né per danni o decisioni che ne derivino. La decisione finale resta SEMPRE dell'istruttore.",
+           "This tool is PURELY INDICATIVE and for information only. The information is generated automatically from models and public sources and may be wrong, incomplete or late: it does not replace official briefings, METAR/TAF/SIGMET/AIRMET, ATC or school procedures. The authors and contributors accept NO responsibility for the use of this information or for any damage or decisions arising from it. The final decision ALWAYS rests with the instructor.",
+           "Cet outil est PUREMENT INDICATIF et à titre d'information uniquement. Les informations sont générées automatiquement à partir de modèles et de sources publiques et peuvent être erronées, incomplètes ou tardives : elles ne remplacent ni les briefings, METAR/TAF/SIGMET/AIRMET officiels, ni l'ATC, ni les procédures de l'école. Les auteurs et collaborateurs n'assument AUCUNE responsabilité quant à l'usage de ces informations ni aux dommages ou décisions qui en découlent. La décision finale revient TOUJOURS à l'instructeur.",
+           "Esta herramienta es PURAMENTE INDICATIVA y solo informativa. La información se genera automáticamente a partir de modelos y fuentes públicas y puede ser errónea, incompleta o tardía: no sustituye briefings, METAR/TAF/SIGMET/AIRMET oficiales, ATC ni los procedimientos de la escuela. Los autores y colaboradores NO asumen ninguna responsabilidad por el uso de la información ni por daños o decisiones derivados. La decisión final corresponde SIEMPRE al instructor.")
+    c = T4("Ho letto e accetto", "I have read and accept", "J'ai lu et j'accepte", "He leído y acepto")
+    k = T4("Accetto e continuo", "Accept and continue", "Accepter et continuer", "Aceptar y continuar")
+    return ('<div id="gate" class="gate" role="dialog" aria-modal="true"><div class="gate-c"><div class="lang"><button data-l="it">IT</button><button data-l="en">EN</button><button data-l="fr">FR</button><button data-l="es">ES</button></div>'
+            f'<h2>⚠ {t}</h2><p>{b}</p><label class="gate-l"><input type="checkbox" id="gate-ck"> <span>{c}</span></label><button id="gate-ok" type="button" disabled>{k}</button></div></div>')
+
+
 def footer_html():
     disc = T("Strumento a solo scopo informativo e di supporto. Le informazioni sono generate automaticamente da modelli e fonti pubbliche e possono essere errate, incomplete o in ritardo: non sostituiscono briefing, METAR/TAF/SIGMET/AIRMET ufficiali, ATC né il giudizio del pilota. Gli autori e i collaboratori non si assumono alcuna responsabilità per l'uso delle informazioni né per danni o decisioni che ne derivino. Il pilota è l'unico responsabile della sicurezza del volo.",
              "For information and support purposes only. The information is generated automatically from models and public sources and may be wrong, incomplete or late: it does not replace official briefings, METAR/TAF/SIGMET/AIRMET, ATC or the pilot's judgement. The authors and contributors accept no responsibility for the use of this information or for any damage or decisions arising from it. The pilot is solely responsible for flight safety.")
@@ -3031,7 +3043,17 @@ CSS += r"""
 .subbar button{flex:1;display:flex;flex-direction:column;align-items:center;gap:1px;padding:7px 2px;border:2px solid #e0242c;border-radius:12px;background:#fff;color:#7a0d12;font-size:12px;font-weight:700;font-family:inherit}
 .subbar button .ic{font-size:18px;line-height:1.1}
 .subbar button.on{background:#e0242c;color:#fff}
-.rreset{margin:8px 0 2px;padding:8px 14px;border:2px solid #e0242c;border-radius:12px;background:#fff;color:#b3121a;font-weight:700;font-family:inherit;font-size:14px}.rreset:active{background:#e0242c;color:#fff}.raq2{margin:10px 0 0}.raqt{font-weight:700;margin-bottom:4px}.rao{display:flex;flex-direction:column;gap:5px}.rop{display:flex;align-items:center;gap:9px;padding:8px 10px;border-radius:8px;border:1.5px solid #d5dbe2;background:#fff;cursor:pointer}.rop input{width:20px;height:20px;flex:none}.rop.o0{border-left:6px solid #6fcb8a}.rop.o1{border-left:6px solid #efca2e}.rop.o2{border-left:6px solid #f29a3c}.rop.o3{border-left:6px solid #e8605a}.rop.sel{background:#fff1e0;border-color:#c8102e}.rop.sel.o0{background:#eef9f1;border-color:#2e9e4f}
+.rreset{margin:8px 0 2px;padding:8px 14px;border:2px solid #e0242c;border-radius:12px;background:#fff;color:#b3121a;font-weight:700;font-family:inherit;font-size:14px}.rreset:active{background:#e0242c;color:#fff}.gate{position:fixed;inset:0;z-index:99999;display:none;align-items:center;justify-content:center;padding:16px;background:rgba(40,6,9,.88);overflow:auto}
+.gate.on{display:flex}
+.gate-c{max-width:520px;width:100%;background:#fff;color:#2a0507;border-radius:18px;padding:18px 18px 20px;box-shadow:0 20px 60px rgba(0,0,0,.5)}
+.gate-c .lang{float:right;margin:0 0 6px 8px}
+.gate-c h2{margin:4px 0 10px;color:#b3121a;font-size:20px}
+.gate-c p{font-size:15px;line-height:1.5;margin:0 0 14px}
+.gate-l{display:flex;gap:10px;align-items:center;font-weight:700;font-size:16px;margin-bottom:14px}
+.gate-l input{width:24px;height:24px;accent-color:#e0242c}
+#gate-ok{width:100%;padding:13px;border:0;border-radius:12px;background:#e0242c;color:#fff;font-size:16px;font-weight:800;font-family:inherit}
+#gate-ok:disabled{background:#d9c3c4;color:#fff}
+.raq2{margin:10px 0 0}.raqt{font-weight:700;margin-bottom:4px}.rao{display:flex;flex-direction:column;gap:5px}.rop{display:flex;align-items:center;gap:9px;padding:8px 10px;border-radius:8px;border:1.5px solid #d5dbe2;background:#fff;cursor:pointer}.rop input{width:20px;height:20px;flex:none}.rop.o0{border-left:6px solid #6fcb8a}.rop.o1{border-left:6px solid #efca2e}.rop.o2{border-left:6px solid #f29a3c}.rop.o3{border-left:6px solid #e8605a}.rop.sel{background:#fff1e0;border-color:#c8102e}.rop.sel.o0{background:#eef9f1;border-color:#2e9e4f}
 .raq{display:flex;gap:10px;align-items:flex-start;padding:8px 10px;margin:5px 0 0;border-radius:8px;background:#f7f7f7;box-shadow:0 0 0 1px #e1e1e1 inset;cursor:pointer}.raq.on{background:#fff1e0;box-shadow:0 0 0 1.5px #f29a3c inset}.raq input{width:22px;height:22px;flex:none;margin-top:1px}.ram{display:none;margin:3px 0 0 8px;font-size:12.5px;color:#1c5a2e;background:#eaf7ee;border-radius:6px;padding:5px 8px}.rar{display:none;border-radius:10px;padding:11px 13px;font-weight:700;margin-top:8px;color:#111}.rar.l0{background:#6fcb8a}.rar.l1{background:#efca2e}.rar.l2{background:#f29a3c}.rar.l3{background:#e8605a;color:#fff}.rab{border:1px solid #c8102e;background:#fff;color:#8a0f1c;border-radius:14px;padding:5px 11px;font-weight:700}.rab.on{background:#c8102e;color:#fff}
 .ochips{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 4px}.och{border:1px solid #c8102e;background:#fff;color:#8a0f1c;border-radius:16px;padding:7px 13px;font-weight:700;font-size:13px}.och.on{background:#c8102e;color:#fff}
 .swbtns{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}.swb{border:1px solid #c8102e;background:#fff;color:#8a0f1c;border-radius:14px;padding:5px 11px;font-weight:700}.swb.on{background:#c8102e;color:#fff}.swbad{display:none}.swf.bad .swbad{display:block}.swlink{display:inline-block;margin-top:6px;padding:8px 14px;border-radius:10px;background:#c8102e;color:#fff;font-weight:700;text-decoration:none}
@@ -4195,7 +4217,10 @@ if(!document.body.classList.contains("noanim")&&!matchMedia("(prefers-reduced-mo
 var t=b.textContent.trim();if(!/^[0-9]+$/.test(t))return;var v=+t,s0=performance.now();
 (function f(n){var p=Math.min((n-s0)/800,1);b.textContent=Math.round(v*(1-Math.pow(1-p,3)));if(p<1)requestAnimationFrame(f)})(s0)});
 var tabs=document.querySelectorAll(".tab"),tb=document.querySelectorAll(".tabbar button");
-var ab=document.querySelector(".appbar");if(ab)document.documentElement.style.setProperty("--abh",ab.offsetHeight+"px");var BG=["office","brief","risk","wx"];
+var ab=document.querySelector(".appbar");if(ab)document.documentElement.style.setProperty("--abh",ab.offsetHeight+"px");(function(){var g=document.getElementById("gate");if(!g)return;var ok=false;try{ok=sessionStorage.getItem("acc")==="1"}catch(e){}
+if(ok)return;g.classList.add("on");document.body.style.overflow="hidden";var ck=document.getElementById("gate-ck"),bt=document.getElementById("gate-ok");
+ck.onchange=function(){bt.disabled=!ck.checked};bt.onclick=function(){if(!ck.checked)return;try{sessionStorage.setItem("acc","1")}catch(e){}g.classList.remove("on");document.body.style.overflow=""}})();
+var BG=["office","brief","risk","wx"];
 function openTab(id){tabs.forEach(function(t){t.classList.toggle("on",t.id==="t-"+id)});var gid=BG.indexOf(id)>=0?"office":id;tb.forEach(function(x){x.classList.toggle("on",x.dataset.t===gid)});try{if(BG.indexOf(id)>=0)sessionStorage.setItem("sub",id)}catch(e){}
 if(id==="map"&&window.__mount)window.__mount(null);if(id==="brief"&&window.__brShow)window.__brShow();
 if(window.__map)setTimeout(function(){window.__map.invalidateSize()},60);window.scrollTo(0,0)}
@@ -4718,7 +4743,8 @@ def render(points, metars, now, missing=(), sat=None, grid=None, apdata=None, da
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Cruscotto LIRU</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet"><style>{CSS}</style></head><body data-wx="{wx}">
 {LANG_JS}
-<header class="appbar"><div class="ttl"><span class="sweep"></span><div><h1>Cruscotto LIRU</h1><div class="mut sub">50 NM · {MODEL} · {now:%H:%M}Z · v10.19</div></div></div>
+{gate_html()}
+<header class="appbar"><div class="ttl"><span class="sweep"></span><div><h1>Cruscotto LIRU</h1><div class="mut sub">50 NM · {MODEL} · {now:%H:%M}Z · v10.20</div></div></div>
 <div class="rt">{age_js}<button id="rf" class="rf" aria-label="Aggiorna / Refresh" title="Aggiorna / Refresh">⟳</button><div class="lang"><button data-l="it">IT</button><button data-l="en">EN</button><button data-l="fr">FR</button><button data-l="es">ES</button></div></div></header>
 {banner_html(points, now)}
 <main>
