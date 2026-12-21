@@ -47,6 +47,42 @@ LABELS = ["Basso", "Moderato", "Alto", "Molto alto"]
 LABELS_EN = ["Low", "Moderate", "High", "Very high"]
 
 
+try:
+    from translations import FR as _FR, ES as _ES, SUBS as _SUBS
+except Exception:
+    _FR, _ES, _SUBS = {}, {}, []
+
+
+def _subs(en, i):
+    """Traduzione per sostituzione di frasi, quando manca la voce esatta. Ritorna None se non cambia nulla."""
+    out = en
+    for sub in _SUBS:
+        out = re.sub(sub[0], sub[i], out)
+    return out if out != en else None
+
+
+def i18n_html(h):
+    """Aggiunge a ogni testo inglese la versione francese e spagnola, se presente nel dizionario (altrimenti resta l'inglese)."""
+    for q in ('"', '\\"'):
+        pat = re.compile("<span class=" + re.escape(q) + "en" + re.escape(q) + ">((?:(?!</span>).)*)</span>(?!<span class=" + re.escape(q) + "fr" + re.escape(q) + ")", re.S)
+
+        def sub(m, q=q):
+            en = m.group(1)
+            key = en.replace('\\"', '"') if q != '"' else en
+            fr = _FR.get(key) or _subs(key, 1)
+            es = _ES.get(key) or _subs(key, 2)
+            esc = (lambda x: x.replace('"', '\\"')) if q != '"' else (lambda x: x)
+            cl = "en" + ("" if fr else " fr") + ("" if es else " es")
+            o = "<span class=" + q + cl + q + ">" + en + "</span>"
+            if fr:
+                o += "<span class=" + q + "fr" + q + ">" + esc(fr) + "</span>"
+            if es:
+                o += "<span class=" + q + "es" + q + ">" + esc(es) + "</span>"
+            return o
+        h = pat.sub(sub, h)
+    return h
+
+
 def T(it, en):
     """Testo bilingue: la pagina mostra la versione della lingua scelta."""
     return f'<span class="it">{it}</span><span class="en">{en}</span>'
@@ -1515,7 +1551,7 @@ background:var(--bar);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12
 
 
 CSS += """
-span.en{display:none}body.en span.it{display:none}body.en span.en{display:inline}
+span.en,span.fr,span.es{display:none}body.en span.it,body.fr span.it,body.es span.it{display:none}body.en span.en{display:inline}body.fr span.fr{display:inline}body.es span.es{display:inline}
 .rt{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end}
 .lang{display:flex;border:1px solid var(--bd);border-radius:999px;overflow:hidden}
 .lang button{border:0;background:none;color:var(--mut);font-weight:700;font-size:12px;padding:5px 10px;font-family:inherit}.lang button.on{background:var(--cn);color:var(--fg)}
@@ -2446,6 +2482,13 @@ CSS += r"""
 CSS += r"""
 .sheet-card{background:#fff!important;background-image:none!important}
 """
+CSS += r"""
+#office h3{margin:14px 0 4px;font-size:13px;color:#8f0f18;text-transform:uppercase;letter-spacing:.04em}
+#office ul{margin:4px 0 4px 18px;padding:0}
+.of-p{border-left:6px solid #6fcb8a;padding:6px 10px;margin:6px 0;background:#fff;border-radius:6px;box-shadow:0 0 0 1px #e1e1e1 inset}
+.of-p.c1{border-color:#efca2e}.of-p.c2{border-color:#f29a3c}.of-p.c3{border-color:#e8605a}
+.lang button{padding:5px 7px!important}
+"""
 MAP_HTML = """<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <div class="card mapcard">
 <div class="viewbar"><label for="ap"><span class="it">Vista</span><span class="en">View</span></label><select id="ap"><option value="" data-it="LIRU · 50 NM" data-en="LIRU · 50 NM">LIRU · 50 NM</option><option value="IT" data-it="Italia intera" data-en="Whole Italy">Italia intera</option>__APOPT__</select></div>
@@ -2472,12 +2515,12 @@ var TXT=[["PREVISIONE · entro le ","FORECAST · by "],["Radar non disponibile",
 [" · previsione non disponibile"," · forecast unavailable"],[" · Previsione: "," · Forecast: "],[" ore"," h"],["(griglia)","(grid)"],["(solo punti)","(points only)"],[" · errore: "," · error: "],
 ["Analisi attorno a ","Analysing around "],["Previsione attorno a ","Forecast around "],[": griglia ",": grid "],[" non disponibile ("," unavailable ("],["analisi in corso…","analysis in progress…"],
 ["(METAR e TAF ufficiali)","(official METAR and TAF)"],["nessun METAR ufficiale ricevuto","no official METAR received"],["nessun TAF ufficiale ricevuto","no official TAF received"],["nessuna immagine","no images"],["TENDENZA · ","TREND · "],[" · Tendenza: "," · Trend: "],[" fotogrammi"," frames"]],
-tx=function(s){if(window.LANG!=="en")return s;TXT.forEach(function(p){s=s.split(p[0]).join(p[1])});return s},
-tr2=function(a,b){return window.LANG==="en"?b:a},ST="";
+tx=function(s){if(window.LANG==="it")return s;TXT.forEach(function(p){s=s.split(p[0]).join(p[1])});return s},
+tr2=function(a,b){return (window.LANG==="it"?a:(window.LANG==="en"?b:((window.DJ&&DJ[window.LANG]&&DJ[window.LANG][b])||b)))},ST="";
 function setSt(t){ST=t;$("st").textContent=tx(ST)}function addSt(t){ST+=t;$("st").textContent=tx(ST)}
-function setSelects(){document.querySelectorAll("#t-map option[data-it]").forEach(function(o){o.textContent=window.LANG==="en"?o.dataset.en:o.dataset.it})}
+function setSelects(){document.querySelectorAll("#t-map option[data-it]").forEach(function(o){o.textContent=window.LANG==="it"?o.dataset.it:((window.LANG!=="en"&&window.DJ&&DJ[window.LANG]&&DJ[window.LANG][o.dataset.en])||o.dataset.en)})}
 setSelects();
-window.__applyLang=function(){setSelects();legend();if(window.__brLang)window.__brLang();$("st").textContent=tx(ST);if(fr.length)show(ix);var v=$("ap").value;if(v&&v!=="IT")fillAp(v)};
+window.__applyLang=function(){setSelects();var q9=document.getElementById("tl-t");if(q9){var cv9=q9.value;q9.dataset.i="";tlInit();q9.value=cv9}try{fillTimes()}catch(e){}try{bhRun()}catch(e){}legend();if(window.__brLang)window.__brLang();$("st").textContent=tx(ST);if(fr.length)show(ix);var v=$("ap").value;if(v&&v!=="IT")fillAp(v)};
 map.fitBounds(L.latLng(C).toBounds(190000));$("map").style.background=K.land;
 ["land","orog","base","sat","swll","rad","real"].forEach(function(n,i){map.createPane(n).style.zIndex=[205,207,210,250,255,260,212][i]});
 var LC=D.geo.coast.map(function(l){return L.polyline(ll(l),{color:K.ln,weight:1.3,opacity:.9,interactive:false}).addTo(map)});
@@ -2893,7 +2936,7 @@ req(D.br.best||"icon_eu").catch(function(){return req("icon_eu")}).then(function
 var nk=new Date().toISOString().slice(0,13)+":00",MM={};["tg","cons","nav"].forEach(function(k){MM[k]=worstOf(H[k].map(function(h){return navMetrics(h,nk)}))});
 if(MM.tg)D.br.liru=MM.tg;if(MM.cons)D.br.area=MM.cons;if(MM.nav)D.br.all=MM.nav;try{brBtns()}catch(e){}
 var t0=new Date();t0.setUTCMinutes(0,0,0);var hrs=[];for(var i=1;i<=12;i++)hrs.push(new Date(t0.getTime()+i*3600000).toISOString().slice(0,16));
-var NM={tg:tr2("Touch and go","Touch and go"),cons:"Consolidation",nav:"Navigation"},IC={tg:"🛫",cons:"🎯",nav:"🧭"},out="";
+var NM={tg:tr2("Touch and go","Touch and go"),cons:"Consolidation",nav:"Navigation"},IC={tg:"🛫",cons:"🎯",nav:"🧭"},out="",ofr="";
 function loc(iso){return ("0"+new Date(iso+":00Z").getHours()).slice(-2)}
 ["tg","cons","nav"].forEach(function(k){var R=hrs.map(function(t){var ms=H[k].map(function(h){var j=h.time.indexOf(t);if(j<0)return null;var h1={time:[t]};NVARS.split(",").forEach(function(v){h1[v]=[h[v]?h[v][j]:null]});return navMetrics(h1,t)}).filter(Boolean),w=worstOf(ms);return {t:t,r:w?vfrRisk(k,w):{lvl:null,why:[]}}}),
 ok=R.filter(function(x){return x.r.lvl!=null});if(!ok.length){out+='<div class="s">'+NM[k]+': n/d</div>';return}
@@ -2902,7 +2945,8 @@ var bt,bc=mn;if(mn>=2)bt=tr2("Nessuna finestra buona nelle prossime 12 ore. Il m
 var w1=R[best.s].t.slice(11,13),w2=("0"+((+R[best.e].t.slice(11,13)+1)%24)).slice(-2);
 bt+='<b>'+w1+'–'+w2+'Z</b> ('+loc(R[best.s].t)+'–'+("0"+((+loc(R[best.e].t)+1)%24)).slice(-2)+tr2(" locali","  local")+') · '+tr2("rischio ","risk ")+lw(mn)+(best.e>best.s?' · '+(best.e-best.s+1)+' h':'');
 var bad=R.filter(function(x){return x.r.lvl>=2}),bd="";if(bad.length&&mn<2){bd='<div class="s">'+tr2("Da evitare: ","Avoid: ")+bad.map(function(x){return x.t.slice(11,13)+"Z"}).join(", ")+(bad[0].r.why[0]?' ('+tr2(bad[0].r.why[0][1],bad[0].r.why[0][2])+')':'')+'</div>'}
-out+='<div class="bhk"><b>'+IC[k]+' '+NM[k]+'</b><div class="bhs">'+R.map(function(x){return '<button class="bhc c'+(x.r.lvl==null?"n":x.r.lvl)+'" data-k="'+k+'" data-t="'+x.t+'">'+x.t.slice(11,13)+'</button>'}).join("")+'</div><div class="s">'+bt+'</div>'+bd+'</div>'});
+ofr+='<div class="s"><b>'+IC[k]+' '+NM[k]+'</b>: '+bt+(bd?' '+bd.replace(/<[^>]+>/g,""):"")+'</div>';out+='<div class="bhk"><b>'+IC[k]+' '+NM[k]+'</b><div class="bhs">'+R.map(function(x){return '<button class="bhc c'+(x.r.lvl==null?"n":x.r.lvl)+'" data-k="'+k+'" data-t="'+x.t+'">'+x.t.slice(11,13)+'</button>'}).join("")+'</div><div class="s">'+bt+'</div>'+bd+'</div>'});
+var oe=document.getElementById("of-rec");if(oe)oe.innerHTML=ofr;var oo=document.getElementById("of-orog");if(oo)oo.innerHTML=orogBlock(MM.tg||D.br.liru,[[L0[0],L0[1]]],"LIRU");
 el.innerHTML=out+'<div class="s mut">'+tr2("Basato su "+(D.br.bestName||"modello")+". Per Navigation usa la rotta scelta più sotto (o l’area a 50 NM da LIRU). È una stima: decide sempre l’istruttore.","Based on "+(D.br.bestName||"model")+". Navigation uses the route chosen below (or the 50 NM area around LIRU). Estimate only: the instructor always decides.")+'</div>';
 el.querySelectorAll(".bhc").forEach(function(c){c.onclick=function(){TSEL=c.dataset.t;fillTimes();openBr(c.dataset.k);var f=document.getElementById("brief-txt");if(f&&f.scrollIntoView)setTimeout(function(){f.scrollIntoView({behavior:"smooth",block:"start"})},300)}})
 }).catch(function(e){el.innerHTML='<div class="s">'+tr2("Dati non disponibili: ","Data not available: ")+esc(e&&e.message||e)+'</div>'})}
@@ -3427,7 +3471,7 @@ def compass_html(by, now):
 
 PANEL_JS = r"""<script>(function(){
 var INFO=__INFO__;
-var tl=function(a,b){return window.LANG==="en"?b:a};
+var tl=function(a,b){return (window.LANG==="it"?a:(window.LANG==="en"?b:((window.DJ&&DJ[window.LANG]&&DJ[window.LANG][b])||b)))};
 var esc=function(t){return String(t).replace(/&/g,"&amp;").replace(/</g,"&lt;")};
 function reloadNow(){try{sessionStorage.setItem("tab",(document.querySelector(".tab.on")||{id:"t-map"}).id.slice(2))}catch(e){}
 location.replace(location.pathname+"?r="+Date.now())}
@@ -3437,7 +3481,7 @@ setInterval(function(){var q=document.getElementById("sheet");if(q&&!q.hidden)re
 var al=document.getElementById("actl");if(al){var hn=location.hostname.split(".")[0],pn=location.pathname.split("/").filter(Boolean)[0];if(location.hostname.indexOf("github.io")>0&&pn)al.href="https://github.com/"+hn+"/"+pn+"/actions"}
 if(window.__age)window.__age();
 document.querySelectorAll(".lang button").forEach(function(x){x.classList.toggle("on",x.dataset.l===window.LANG)});
-document.querySelectorAll(".lang button").forEach(function(b){b.onclick=function(){window.LANG=b.dataset.l;document.body.classList.toggle("en",window.LANG==="en");document.documentElement.lang=window.LANG;
+document.querySelectorAll(".lang button").forEach(function(b){b.onclick=function(){window.LANG=b.dataset.l;["en","fr","es"].forEach(function(c){document.body.classList.toggle(c,window.LANG===c)});document.documentElement.lang=window.LANG;
 try{localStorage.setItem("lang",window.LANG)}catch(e){}
 document.querySelectorAll(".lang button").forEach(function(x){x.classList.toggle("on",x===b)});
 if(window.__age)window.__age();if(window.__applyLang)window.__applyLang()}});
@@ -3478,9 +3522,200 @@ def missing_note(missing):
     return f'<div class="s">{T(it, en)}</div>'
 
 
-LANG_JS = ('<script>var LANG="it";try{LANG=localStorage.getItem("lang")||"it"}catch(e){}if(LANG!=="en")LANG="it";'
+LANG_JS = ('<script>var DJ=' + json.dumps({"fr": _FR, "es": _ES}, ensure_ascii=False).replace("</", "<\\/") + ';var LANG="it";try{LANG=localStorage.getItem("lang")||"it"}catch(e){}if(LANG!=="en"&&LANG!=="fr"&&LANG!=="es")LANG="it";'
            'try{var PL=localStorage.getItem("pal");if(PL)document.documentElement.setAttribute("data-pal",PL)}catch(e){}'
-           'document.documentElement.lang=LANG;if(LANG==="en")document.body.classList.add("en");</script>')
+           'document.documentElement.lang=LANG;if(LANG!=="it")document.body.classList.add(LANG);</script>')
+
+
+# ---------------------------------------------------------------- ufficio meteo (bollettino testuale)
+LG4 = ("it", "en", "fr", "es")
+
+
+def T4(it, en, fr, es):
+    """Testo in 4 lingue (IT, EN, FR, ES)."""
+    return f'<span class="it">{it}</span><span class="en">{en}</span><span class="fr">{fr}</span><span class="es">{es}</span>'
+
+
+_W = {
+    "compass": {"it": ["N", "NE", "E", "SE", "S", "SO", "O", "NO"], "en": ["N", "NE", "E", "SE", "S", "SW", "W", "NW"],
+                "fr": ["N", "NE", "E", "SE", "S", "SO", "O", "NO"], "es": ["N", "NE", "E", "SE", "S", "SO", "O", "NO"]},
+    "sky": {"clr": {"it": "sereno o poco nuvoloso", "en": "clear or few clouds", "fr": "ciel dégagé ou peu nuageux", "es": "cielo despejado o poco nuboso"},
+            "sct": {"it": "parzialmente nuvoloso", "en": "partly cloudy", "fr": "partiellement nuageux", "es": "parcialmente nuboso"},
+            "bkn": {"it": "molto nuvoloso", "en": "mostly cloudy", "fr": "très nuageux", "es": "muy nuboso"},
+            "ovc": {"it": "coperto", "en": "overcast", "fr": "couvert", "es": "cubierto"}},
+    "ph": {"RA": {"it": "pioggia", "en": "rain", "fr": "pluie", "es": "lluvia"},
+           "DZ": {"it": "pioggerella", "en": "drizzle", "fr": "bruine", "es": "llovizna"},
+           "SHRA": {"it": "rovesci di pioggia", "en": "rain showers", "fr": "averses de pluie", "es": "chubascos de lluvia"},
+           "TSRA": {"it": "temporali con pioggia", "en": "thunderstorms with rain", "fr": "orages avec pluie", "es": "tormentas con lluvia"},
+           "TSGR": {"it": "temporali con grandine", "en": "thunderstorms with hail", "fr": "orages avec grêle", "es": "tormentas con granizo"},
+           "SN": {"it": "neve", "en": "snow", "fr": "neige", "es": "nieve"},
+           "SHSN": {"it": "rovesci di neve", "en": "snow showers", "fr": "averses de neige", "es": "chubascos de nieve"}},
+    "int": {"-": {"it": "debole", "en": "light", "fr": "faible", "es": "débil"}, "+": {"it": "forte", "en": "heavy", "fr": "forte", "es": "fuerte"}},
+    "risk": {"it": ["assente", "leggero", "moderato", "forte"], "en": ["none", "light", "moderate", "severe"],
+             "fr": ["nul", "léger", "modéré", "fort"], "es": ["nulo", "ligero", "moderado", "fuerte"]},
+}
+
+
+def _phw(code, lg):
+    sign = code[0] if code and code[0] in "+-" else ""
+    base = code.lstrip("+-")
+    w = _W["ph"].get(base, {}).get(lg, base)
+    return f"{w} ({_W['int'][sign][lg]})" if sign else w
+
+
+def _avg_dir(ds):
+    ds = [d for d in ds if d is not None]
+    if not ds:
+        return None
+    x = sum(math.sin(math.radians(d)) for d in ds)
+    y = sum(math.cos(math.radians(d)) for d in ds)
+    return (math.degrees(math.atan2(x, y)) + 360) % 360
+
+
+def _period(hh):
+    """Sintesi di un gruppo di ore del modello."""
+    if not hh:
+        return None
+    n = lambda k: [h[k] for h in hh if h.get(k) is not None]
+    cov = [max(h.get("cl") or 0, h.get("cm") or 0, h.get("ch") or 0) for h in hh]
+    avg = sum(cov) / len(cov)
+    sky = "clr" if avg < 25 else "sct" if avg < 50 else "bkn" if avg < 80 else "ovc"
+    codes = [(h["t"], h["ph"]) for h in hh if h.get("ph")]
+    worst = max((c for _, c in codes), key=lambda c: RANK[c], default=None)
+    wt = [t for t, c in codes if c == worst]
+    ws, wg, tt = n("ws"), n("wg"), n("T")
+    bases = [max(0, (h["T"] - h["Td"]) * 400) for h in hh if h.get("T") is not None and h.get("Td") is not None and (h.get("cl") or 0) >= 50]
+    return {"t0": hh[0]["t"][11:13], "t1": hh[-1]["t"][11:13], "sky": sky, "worst": worst, "p0": wt[0][11:13] if wt else None, "p1": wt[-1][11:13] if wt else None,
+            "ws": (min(ws), max(ws)) if ws else None, "wg": max(wg) if wg else None, "dir": _avg_dir([h.get("wd") for h in hh]),
+            "T": (min(tt), max(tt)) if tt else None, "base": min(bases) if bases else None, "capeless": True}
+
+
+def _period_sentence(pd, lg):
+    if not pd:
+        return ""
+    cp = _W["compass"][lg]
+    sky = _W["sky"][pd["sky"]][lg]
+    if pd["worst"]:
+        ph = _phw(pd["worst"], lg)
+        span = f"{pd['p0']}Z" if pd["p0"] == pd["p1"] else f"{pd['p0']}–{pd['p1']}Z"
+        ph_s = {"it": f"possibili {ph} ({span})", "en": f"possible {ph} ({span})",
+                "fr": f"possibles {ph} ({span})", "es": f"posibles {ph} ({span})"}[lg]
+    else:
+        ph_s = {"it": "nessun fenomeno significativo", "en": "no significant phenomena", "fr": "aucun phénomène significatif", "es": "ningún fenómeno significativo"}[lg]
+    wd = ""
+    if pd["ws"]:
+        d = "" if pd["dir"] is None else cp[round(pd["dir"] / 45) % 8] + " "
+        lo, hi = round(pd["ws"][0]), round(pd["ws"][1])
+        g = "" if not pd["wg"] or pd["wg"] < hi + 5 else {"it": f", raffiche fino a {round(pd['wg'])} kt", "en": f", gusts up to {round(pd['wg'])} kt",
+                                                       "fr": f", rafales jusqu'à {round(pd['wg'])} kt", "es": f", rachas de hasta {round(pd['wg'])} kt"}[lg]
+        wd = {"it": f"; vento {d}{lo}–{hi} kt{g}", "en": f"; wind {d}{lo}–{hi} kt{g}", "fr": f"; vent {d}{lo}–{hi} kt{g}", "es": f"; viento {d}{lo}–{hi} kt{g}"}[lg]
+    tp = ""
+    if pd["T"]:
+        a, b = round(pd["T"][0]), round(pd["T"][1])
+        tp = {"it": f"; temperatura {a}–{b} °C", "en": f"; temperature {a}–{b} °C", "fr": f"; température {a}–{b} °C", "es": f"; temperatura {a}–{b} °C"}[lg]
+    bs = ""
+    if pd["base"] is not None and pd["sky"] in ("bkn", "ovc"):
+        v = round(pd["base"], -2)
+        bs = {"it": f"; base nubi bassa stimata ~{v:.0f} ft", "en": f"; estimated low cloud base ~{v:.0f} ft",
+              "fr": f"; base des nuages bas estimée ~{v:.0f} ft", "es": f"; base de nubes bajas estimada ~{v:.0f} ft"}[lg]
+    return f"{sky}; {ph_s}{wd}{tp}{bs}."
+
+
+def office_html(points, center, h_all, td, now, risks, frz_ft):
+    """Bollettino testuale della giornata, come lo darebbe un ufficio meteo."""
+    LBL = {"it": "Bollettino meteorologico", "en": "Weather bulletin", "fr": "Bulletin météorologique", "es": "Boletín meteorológico"}
+    cap = max((p["cape"] for p in points if p["cape"] is not None), default=None)
+    capw = None
+    if cap is not None:
+        for p in points:
+            if p["cape"] == cap:
+                capw = "LIRU" if not p.get("ring") else f'{p.get("sector")} {p.get("ring")} NM'
+                break
+    # 1) situazione generale
+    P = [h["P"] for h in h_all if h.get("P") is not None]
+    ptd = None if len(P) < 6 else P[min(len(P) - 1, 23)] - P[0]
+    ptxt = {k: "" for k in LG4}
+    if ptd is not None:
+        kk = 0 if ptd > 2 else 1 if ptd < -2 else 2
+        ptxt = {"it": [" Pressione in aumento.", " Pressione in calo.", " Pressione stazionaria."][kk], "en": [" Pressure rising.", " Pressure falling.", " Pressure steady."][kk],
+                "fr": [" Pression en hausse.", " Pression en baisse.", " Pression stationnaire."][kk], "es": [" Presión en aumento.", " Presión en descenso.", " Presión estacionaria."][kk]}
+    conv = cap is not None and cap >= 500
+    cs = {"it": ("Regime convettivo: l'aria è instabile" if conv else "Regime poco convettivo: contano soprattutto vento e forzanti dinamiche (fronti, rilievi)") + (f"; CAPE massima prevista {cap:.0f} J/kg ({capw})." if cap is not None else "."),
+          "en": ("Convective regime: the air is unstable" if conv else "Weakly convective regime: wind and dynamic forcing (fronts, terrain) matter most") + (f"; maximum forecast CAPE {cap:.0f} J/kg ({capw})." if cap is not None else "."),
+          "fr": ("Régime convectif : l'air est instable" if conv else "Régime peu convectif : le vent et les forçages dynamiques (fronts, relief) comptent le plus") + (f" ; CAPE maximale prévue {cap:.0f} J/kg ({capw})." if cap is not None else "."),
+          "es": ("Régimen convectivo: el aire es inestable" if conv else "Régimen poco convectivo: cuentan sobre todo el viento y los forzamientos dinámicos (frentes, relieve)") + (f"; CAPE máxima prevista {cap:.0f} J/kg ({capw})." if cap is not None else ".")}
+    gen = T4(*(cs[k] + ptxt[k] for k in LG4))
+    # 2) evoluzione
+    parts = [h_all[0:6], h_all[6:12], h_all[12:24]]
+    ev = ""
+    for hh in parts:
+        pd = _period(hh)
+        if not pd:
+            continue
+        cls = pheno_cls(pd["worst"]) if pd["worst"] else 0
+        lab = f'{pd["t0"]}–{pd["t1"]}Z'
+        ev += f'<div class="of-p c{cls if cls is not None else 0}"><b>{lab}</b> ' + T4(*(_period_sentence(pd, k) for k in LG4)) + "</div>"
+    if not ev:
+        ev = '<div class="s">' + T4("Dati orari non disponibili.", "Hourly data not available.", "Données horaires indisponibles.", "Datos horarios no disponibles.") + "</div>"
+    # 3) fenomeni significativi nei settori + tendenza
+    groups = {}
+    for p in points[1:]:
+        if p.get("ph"):
+            g = groups.setdefault(p["ph"], {"s": [], "t": p.get("ph_time") or ""})
+            s = p.get("sector")
+            if s not in g["s"]:
+                g["s"].append(s)
+            g["t"] = min(g["t"], p.get("ph_time") or g["t"]) if g["t"] else (p.get("ph_time") or "")
+    if groups:
+        top = sorted(groups.items(), key=lambda kv: -RANK[kv[0]])[:3]
+        lines = []
+        for code, g in top:
+            sec = ", ".join(g["s"])
+            lines.append("<li>" + T4(*({"it": f"<b>{code}</b> ({_phw(code, 'it')}): settori {sec}, entro le {g['t']}", "en": f"<b>{code}</b> ({_phw(code, 'en')}): sectors {sec}, by {g['t']}",
+                                       "fr": f"<b>{code}</b> ({_phw(code, 'fr')}) : secteurs {sec}, avant {g['t']}", "es": f"<b>{code}</b> ({_phw(code, 'es')}): sectores {sec}, antes de {g['t']}"}[k] for k in LG4)) + "</li>")
+        ph = "<ul>" + "".join(lines) + "</ul>"
+    else:
+        ph = '<div class="s">' + T4("Nessun fenomeno significativo previsto nei settori entro 50 NM nelle prossime ore.", "No significant phenomena forecast in the sectors within 50 NM in the next hours.",
+                                   "Aucun phénomène significatif prévu dans les secteurs à moins de 50 NM dans les prochaines heures.", "Ningún fenómeno significativo previsto en los sectores a menos de 50 NM en las próximas horas.") + "</div>"
+    tr_txt = ""
+    if td and td.get("cols"):
+        first = None
+        for i, c in enumerate(td["cols"]):
+            sig = [k for k in ["LIRU"] + list(SECTORS) if td["rows"][k][i] and td["rows"][k][i]["c"] and RANK[td["rows"][k][i]["c"]] >= 6]
+            if sig:
+                first = (c, td["rows"][sig[0]][i]["c"], sig)
+                break
+        if first:
+            c, code, sig = first
+            sl = ", ".join(sig)
+            tr_txt = '<div class="s">' + T4(*({"it": f"Tendenza fino a +18 ore: dalle ~{c['t']}Z possibili <b>{code}</b> in {sl}.", "en": f"Trend up to +18 hours: from ~{c['t']}Z <b>{code}</b> possible in {sl}.",
+                                                "fr": f"Tendance jusqu'à +18 heures : à partir de ~{c['t']}Z <b>{code}</b> possible en {sl}.", "es": f"Tendencia hasta +18 horas: desde ~{c['t']}Z posible <b>{code}</b> en {sl}."}[k] for k in LG4)) + "</div>"
+        else:
+            tr_txt = '<div class="s">' + T4("Tendenza fino a +18 ore: nessun rovescio o temporale previsto dalla maggioranza dei modelli.", "Trend up to +18 hours: no showers or thunderstorms forecast by the majority of models.",
+                                            "Tendance jusqu'à +18 heures : aucune averse ni aucun orage prévu par la majorité des modèles.", "Tendencia hasta +18 horas: ningún chubasco ni tormenta previsto por la mayoría de los modelos.") + "</div>"
+    # 4) quota, ghiaccio, turbolenza
+    il, tl_ = risks["ice"][0], risks["turb"][0]
+    rk = lambda v, k: "n/d" if v is None else _W["risk"][k][min(3, v)]
+    fz = ("n/d" if frz_ft is None else f"{frz_ft:.0f}")
+    alt = T4(*({"it": f"Zero termico a circa {fz} ft. Ghiaccio in nube: {rk(il, 'it')}. Turbolenza (dal suolo a 5000 ft): {rk(tl_, 'it')}.",
+                "en": f"Freezing level around {fz} ft. Icing in cloud: {rk(il, 'en')}. Turbulence (surface to 5000 ft): {rk(tl_, 'en')}.",
+                "fr": f"Isotherme 0 °C vers {fz} ft. Givrage en nuage : {rk(il, 'fr')}. Turbulence (du sol à 5000 ft) : {rk(tl_, 'fr')}.",
+                "es": f"Isoterma 0 °C hacia {fz} ft. Engelamiento en nube: {rk(il, 'es')}. Turbulencia (del suelo a 5000 ft): {rk(tl_, 'es')}."}[k] for k in LG4))
+    h2 = lambda a, b, c, d: "<h3>" + T4(a, b, c, d) + "</h3>"
+    hdr = T4(f"{LBL['it']} · LIRU e area 50 NM · emesso alle {now:%H:%M}Z", f"{LBL['en']} · LIRU and 50 NM area · issued at {now:%H:%M}Z",
+             f"{LBL['fr']} · LIRU et zone 50 NM · émis à {now:%H:%M}Z", f"{LBL['es']} · LIRU y área de 50 NM · emitido a las {now:%H:%M}Z")
+    return ('<div class="card" id="office"><h2>' + T4("Ufficio meteo", "Weather office", "Bureau météo", "Oficina meteorológica") + '</h2>'
+            f'<div class="s mut">{hdr}</div>'
+            + h2("Situazione generale", "General situation", "Situation générale", "Situación general") + f'<div class="s">{gen}</div>'
+            + h2("Evoluzione nelle prossime 24 ore", "Evolution over the next 24 hours", "Évolution sur les 24 prochaines heures", "Evolución en las próximas 24 horas") + ev
+            + h2("Fenomeni significativi", "Significant phenomena", "Phénomènes significatifs", "Fenómenos significativos") + ph + tr_txt
+            + h2("Quota di zero termico, ghiaccio, turbolenza", "Freezing level, icing, turbulence", "Isotherme 0 °C, givrage, turbulence", "Isoterma 0 °C, engelamiento, turbulencia") + f'<div class="s">{alt}</div>'
+            + h2("Orografia", "Terrain", "Relief", "Orografía") + '<div id="of-orog" class="s">…</div>'
+            + h2("Consigli per le attività", "Advice for the activities", "Conseils pour les activités", "Consejos para las actividades") + '<div id="of-rec" class="s">…</div>'
+            + '<div class="s mut">' + T4("Bollettino automatico generato dai modelli: non è un briefing ufficiale. Per il volo consulta sempre le fonti ufficiali (METAR, TAF, SIGMET) e decidi con l'istruttore o il pilota.",
+                                       "Automatic bulletin generated from models: it is not an official briefing. Before flying always check official sources (METAR, TAF, SIGMET) and decide with the instructor or pilot.",
+                                       "Bulletin automatique généré à partir de modèles : ce n'est pas un briefing officiel. Avant le vol, consultez toujours les sources officielles (METAR, TAF, SIGMET) et décidez avec l'instructeur ou le pilote.",
+                                       "Boletín automático generado a partir de modelos: no es un briefing oficial. Antes de volar consulte siempre las fuentes oficiales (METAR, TAF, SIGMET) y decida con el instructor o piloto.") + '</div></div>')
 
 
 def render(points, metars, now, missing=(), sat=None, grid=None, apdata=None, dayh=None, lev=None, adays=None):
@@ -3539,9 +3774,9 @@ def render(points, metars, now, missing=(), sat=None, grid=None, apdata=None, da
     order = sorted(SECTORS, key=lambda sc: (-max(RANK.get(_worst(by[(sc, 25)], by[(sc, 50)], i), 0) for i in range(len(by[(sc, 25)]["hrs"]))), list(SECTORS).index(sc)))
     cards = "".join(sector_card(sc, by, now) for sc in order)
     age_js = ('<div id="age" class="mut"></div><script>(function(){var t=EPOCH*1000;function u(){'
-              'var m=Math.round((Date.now()-t)/60000),e=document.getElementById("age"),en=window.LANG==="en",rf=document.getElementById("rf");if(rf)rf.classList.toggle("hot",m>15);'
-              'if(m>15){e.className="stale";e.textContent=en?"Data "+m+" min old":"Dati vecchi di "+m+" min";}'
-              'else{e.className="mut";e.textContent=en?"Data "+m+" min ago":"Dati di "+m+" min fa";}}'
+              'var m=Math.round((Date.now()-t)/60000),e=document.getElementById("age"),en=window.LANG!=="it",rf=document.getElementById("rf");if(rf)rf.classList.toggle("hot",m>15);'
+              'var L=window.LANG;if(m>15){e.className="stale";e.textContent=L==="fr"?"Données de "+m+" min (anciennes)":L==="es"?"Datos de hace "+m+" min (antiguos)":en?"Data "+m+" min old":"Dati vecchi di "+m+" min";}'
+              'else{e.className="mut";e.textContent=L==="fr"?"Données d\'il y a "+m+" min":L==="es"?"Datos de hace "+m+" min":en?"Data "+m+" min ago":"Dati di "+m+" min fa";}}'
               'u();setInterval(u,20000);window.__age=u;})();</script>').replace("EPOCH", str(int(now.timestamp())))
     pe = point_metrics(center) or {}
     pe.update({"turb": tl_, "ice": il, "frz": ft})
@@ -3568,6 +3803,8 @@ def render(points, metars, now, missing=(), sat=None, grid=None, apdata=None, da
     taf_today = _taf("LIRU", pz(h_today), pz(h_today), now, True) if h_today else (_taf("LIRU", center, center, now) if h0 else "")
     taf_tom = _taf("LIRU", pz(h_tom), pz(h_tom), now, True) if h_tom else ""
     tom = now + dt.timedelta(days=1)
+    _hall = (h_today + h_tom) if (h_today or h_tom) else center["hrs"]
+    office = office_html(points, center, _hall, MM.get("trend"), now, risks, ft)
     off_taf = ap.get("LIRU", {}).get("taf", "")
     liru_tafs = ([("TAF", off_taf, True)] if off_taf else []) + [(T("TAF oggi", "TAF today"), taf_today, False), (T(f"TAF domani {tom:%d/%m}", f"TAF tomorrow {tom:%d/%m}"), taf_tom, False)]
     liru_note = "" if off_taf else ('<div class="s tip">' + T("LIRU pubblica il TAF solo in alcune fasce orarie e non sempre: se quello ufficiale manca, al momento non ce n'è uno valido.",
@@ -3604,15 +3841,15 @@ def render(points, metars, now, missing=(), sat=None, grid=None, apdata=None, da
               + '<a id="actl" href="https://github.com" target="_blank" rel="noopener">GitHub Actions</a>')
     foot = footer_html()
     panel_js = PANEL_JS.replace("__INFO__", json.dumps(info_dict(), ensure_ascii=False))
-    tabs = [("map", "🗺️", "Aeroporti", "Airports"), ("brief", "🧭", "Training activities", "Training activities"), ("wx", "📄", "METAR/TAF", "METAR/TAF"), ("info", "ℹ️", "Info", "Info")]
+    tabs = [("map", "🗺️", "Aeroporti", "Airports"), ("office", "📋", "Ufficio meteo", "Weather office"), ("brief", "🧭", "Training activities", "Training activities"), ("wx", "📄", "METAR/TAF", "METAR/TAF"), ("info", "ℹ️", "Info", "Info")]
     on = ' class="on"'
     nav = "".join(f'<button data-t="{k}"{on if k == "map" else ""}><span class="ic">{ic}</span>{T(a, b)}</button>' for k, ic, a, b in tabs)
     return f"""<!doctype html><html lang="it"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Cruscotto LIRU</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet"><style>{CSS}</style></head><body data-wx="{wx}">
 {LANG_JS}
-<header class="appbar"><div class="ttl"><span class="sweep"></span><div><h1>Cruscotto LIRU</h1><div class="mut sub">50 NM · {MODEL} · {now:%H:%M}Z · v9.4</div></div></div>
-<div class="rt">{age_js}<button id="rf" class="rf" aria-label="Aggiorna / Refresh" title="Aggiorna / Refresh">⟳</button><div class="lang"><button data-l="it">IT</button><button data-l="en">EN</button></div></div></header>
+<header class="appbar"><div class="ttl"><span class="sweep"></span><div><h1>Cruscotto LIRU</h1><div class="mut sub">50 NM · {MODEL} · {now:%H:%M}Z · v9.6</div></div></div>
+<div class="rt">{age_js}<button id="rf" class="rf" aria-label="Aggiorna / Refresh" title="Aggiorna / Refresh">⟳</button><div class="lang"><button data-l="it">IT</button><button data-l="en">EN</button><button data-l="fr">FR</button><button data-l="es">ES</button></div></div></header>
 {banner_html(points, now)}
 <main>
 <section id="t-map" class="tab on"><div class="card" id="aptop"><div class="s" id="aptiles-s">{liru_ph} · {T("Regime", "Regime")}: {regime(points)}<br>{top}</div><div id="aptiles-m">{missing_note(missing)}</div></div>
@@ -3621,6 +3858,7 @@ def render(points, metars, now, missing=(), sat=None, grid=None, apdata=None, da
 {map_card}
 <div class="card" id="notam-card" hidden><h2>NOTAM · <span id="nt-ap">LIRU</span></h2><div id="nt-b"></div><div class="s">{T("Indicativi, da servizio esterno: fa fede solo il NOTAM ufficiale.", "Indicative, from an external service: only the official NOTAM is authoritative.")}</div></div>
 <div class="mut hint">{T("Tocca un settore sulla mappa per METAR/TAF fittizi e immagine prevista.", "Tap a sector on the map for fictitious METAR/TAF and the forecast image.")}</div>{cards}{foot}</section>
+<section id="t-office" class="tab">{office}{foot}</section>
 <section id="t-brief" class="tab">{briefing_html()}{foot}</section>
 
 <section id="t-wx" class="tab"><h2>{T("METAR e TAF", "METAR and TAF")}</h2><div class="s">{chip_key}</div><div class="chips2">{ap_chips}</div>{stations}{foot}</section>
@@ -3699,7 +3937,7 @@ def main():
 
     DOCS.mkdir(exist_ok=True)
     DATA.mkdir(exist_ok=True)
-    (DOCS / "index.html").write_text(render(points, metars, now, missing, sat, ga, apdata, day, lev, adays), encoding="utf-8")
+    (DOCS / "index.html").write_text(i18n_html(render(points, metars, now, missing, sat, ga, apdata, day, lev, adays)), encoding="utf-8")
 
     keep = ("name", "cape", "cin", "li", "gust", "wind", "precip", "frz", "conv", "windlvl", "ph", "ph_i", "mdeg", "mkt", "eta")
     row = {"ts": now.isoformat(timespec="seconds"), "model": MODEL, "missing": missing,
