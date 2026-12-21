@@ -645,6 +645,35 @@ def _ll(m):
     return (int(m.group(2)) + int(m.group(3)) / 60) * (1 if m.group(1) == "N" else -1), (int(m.group(5)) + int(m.group(6)) / 60) * (1 if m.group(4) == "E" else -1)
 
 
+_COMP = {"N": 0, "NNE": 22.5, "NE": 45, "ENE": 67.5, "E": 90, "ESE": 112.5, "SE": 135, "SSE": 157.5, "S": 180, "SSW": 202.5, "SW": 225,
+         "WSW": 247.5, "W": 270, "WNW": 292.5, "NW": 315, "NNW": 337.5}
+FIR_BOX = (34.8, 44.2, 5.8, 19.4)  # lat min, lat max, lon min, lon max: riquadro approssimato attorno alla FIR di Roma
+
+
+def _half_plane(a, b, brg):
+    """Poligono (lat, lon) del lato della retta a-b rivolto verso la direzione brg (gradi), ritagliato nel riquadro della FIR."""
+    k = math.cos(math.radians(41.0))
+    la0, la1, lo0, lo1 = FIR_BOX
+    poly = [(la0, lo0), (la0, lo1), (la1, lo1), (la1, lo0)]
+    ax, ay, bx, by = a[1] * k, a[0], b[1] * k, b[0]
+    dx, dy = bx - ax, by - ay
+    nx, ny = -dy, dx
+    vx, vy = math.sin(math.radians(brg)), math.cos(math.radians(brg))
+    if nx * vx + ny * vy < 0:
+        nx, ny = -nx, -ny
+    f = lambda p: (p[1] * k - ax) * nx + (p[0] - ay) * ny
+    out = []
+    for i, p in enumerate(poly):
+        q = poly[(i + 1) % len(poly)]
+        fp, fq = f(p), f(q)
+        if fp >= 0:
+            out.append(p)
+        if (fp >= 0) != (fq >= 0):
+            t = fp / (fp - fq)
+            out.append((p[0] + t * (q[0] - p[0]), p[1] + t * (q[1] - p[1])))
+    return [[round(x, 3), round(y, 3)] for x, y in out]
+
+
 def fetch_airmets(now):
     """AIRMET validi della FIR di Roma (LIRR) dal canale testi di meteoam.it."""
     its = _mm_items("airmet", 30)
@@ -666,8 +695,16 @@ def fetch_airmets(now):
             continue
         co = [{"lat": a, "lon": o} for a, o in (_ll(x) for x in re.finditer(r"(N|S)(\d{2})(\d{2}) (E|W)(\d{3})(\d{2})", b1))]
         hz = re.search(r"FIR (.*?) (?:FCST|OBS )", b1)
+        poly = [[c["lat"], c["lon"]] for c in co]
+        ln = re.search(r"\b([NSEW]{1,3}) OF LINE (?:(N|S)(\d{2})(\d{2}) (E|W)(\d{3})(\d{2})) - (?:(N|S)(\d{2})(\d{2}) (E|W)(\d{3})(\d{2}))", b1)
+        if ln and ln.group(1) in _COMP and len(co) >= 2:
+            poly = _half_plane((co[0]["lat"], co[0]["lon"]), (co[1]["lat"], co[1]["lon"]), _COMP[ln.group(1)])
+        elif re.search(r"ENTIRE FIR", b1):
+            la0, la1, lo0, lo1 = FIR_BOX
+            poly = [[la0, lo0], [la0, lo1], [la1, lo1], [la1, lo0]]
+        pc = [{"lat": p[0], "lon": p[1]} for p in poly]
         out.append({"id": m.group(2), "hz": (hz.group(1) if hz else "AIRMET"), "q": "", "f": sd, "to": ed, "top": None, "base": None, "raw": b1.strip(" ="),
-                    "co": [[c["lat"], c["lon"]] for c in co], "d": round(_sig_dist(co), 0) if co else None})
+                    "co": poly, "d": (0.0 if re.search(r"ENTIRE FIR", b1) else round(_sig_dist(pc), 0)) if pc else None})
     return [x for x in out if x["id"] not in cnl and x["to"] >= t]
 
 
@@ -857,6 +894,13 @@ def fetch_charts(old=None):
                 plan.append((key, tok, it, str(_fv(it, "date") or it.get("createdDate") or "")[:16] + "Z"))
         except Exception as e:  # noqa: BLE001
             print("Carta", key, str(e)[:100])
+    try:
+        its = [i for i in _mm_items("obs", 150) if "EUROPA_ASEU" in (i.get("name") or "")]
+        if its:
+            it = max(its, key=lambda i: (str(_fv(i, "date") or i.get("createdDate") or ""), i.get("name") or ""))
+            plan.append(("fronts", "obs", it, str(_fv(it, "date") or it.get("createdDate") or "")[:16] + "Z"))
+    except Exception as e:  # noqa: BLE001
+        print("Carta fronti:", str(e)[:100])
     for key, tok, it, valid in plan:
         try:
             cur = old.get(key) or {}
@@ -986,10 +1030,9 @@ def fetch_fictitious(now, force=()):
         ax.text(6.2, 35.7, "grigio = nubi basse   azzurro/blu = pioggia debole/moderata/forte   stella rossa = CAPE >= 500 J/kg (temporali possibili)", fontsize=6, color="#222", bbox=dict(fc="white", ec="none", alpha=0.8))
         res["sw_f"] = fig
     if "gafor_f" in force or not force:
-        COL = ["#2e9e4f", "#f2d23c", "#f29a3c", "#d4001a"]
-        cls_cell = lambda e: max(0 if e["vi"] is None or e["vi"] >= 8000 else 1 if e["vi"] >= 5000 else 2 if e["vi"] >= 1500 else 3,
-                                 0 if (e["cl"] or 0) < 50 or e["T"] is None or e["Td"] is None or (e["T"] - e["Td"]) * 400 >= 2000 else 1 if (e["T"] - e["Td"]) * 400 >= 1000 else 2 if (e["T"] - e["Td"]) * 400 >= 500 else 3,
-                                 1 if (e["pr"] or 0) >= 0.3 else 0)
+        COL = GAF_COL
+        cls_cell = lambda e: gafor_ck(None if e["vi"] is None else (min(e["vi"], 4000) if (e["pr"] or 0) >= 2.5 else min(e["vi"], 7000) if (e["pr"] or 0) >= 0.3 else e["vi"]),
+                                      None if (e["cl"] or 0) < 50 or e["T"] is None or e["Td"] is None else (e["T"] - e["Td"]) * 400)
         tab = {}
         for n_, poly in GAFOR_AREAS.items():
             cx, cy = sum(p[1] for p in poly) / len(poly), sum(p[0] for p in poly) / len(poly)
@@ -1014,10 +1057,11 @@ def fetch_fictitious(now, force=()):
             ax.add_patch(plt.Polygon([(p[1], p[0]) for p in poly], closed=True, fill=False, ec="white", lw=1.6))
         for n_, (px_, py_) in GAFOR_CIRC.items():
             la_, lo_ = _gx(px_, py_)
-            c_ = tab[str(n_)][0] if str(n_) in tab else tab[n_][0]
+            v_ = tab[str(n_)][0] if str(n_) in tab else tab[n_][0]
+            c_ = v_ // 10
             ax.scatter([lo_], [la_], s=1250, c=COL[c_], edgecolors="white", linewidths=2, zorder=5)
-            ax.text(lo_, la_ + 0.08, str(n_), ha="center", va="center", fontsize=13, weight="bold", color="#fff" if c_ == 3 else "#111", zorder=6)
-            ax.text(lo_, la_ - 0.22, "DOMX"[c_], ha="center", va="center", fontsize=9, weight="bold", color="#fff" if c_ == 3 else "#111", zorder=6)
+            ax.text(lo_, la_ + 0.08, str(n_), ha="center", va="center", fontsize=13, weight="bold", color="#fff" if c_ in (1, 3) else "#111", zorder=6)
+            ax.text(lo_, la_ - 0.22, GAF_L(v_), ha="center", va="center", fontsize=9, weight="bold", color="#fff" if c_ in (1, 3) else "#111", zorder=6)
         ax.plot([12.5], [41.95], marker="*", color="white", mec="#c8102e", ms=9, zorder=7)
         ax.text(11.6, 41.55, "LIRU", fontsize=7.5, color="white", weight="bold", zorder=7)
         ax.set_xlim(4.8, 19.6)
@@ -1025,9 +1069,9 @@ def fetch_fictitious(now, force=()):
         ax.set_aspect(1 / math.cos(math.radians(41)))
         ax.set_xticks([])
         ax.set_yticks([])
-        fig.text(0.5, 0.965, "GAFOR stimato per area (colori D / O / M / X)", ha="center", fontsize=10.5, weight="bold", color="#8a0f1c")
+        fig.text(0.5, 0.965, "GAFOR stimato per area (O / D / M / X)", ha="center", fontsize=10.5, weight="bold", color="#8a0f1c")
         fig.text(0.5, 0.935, "CARTA FITTIZIA dal modello - non ufficiale - " + tlab, ha="center", fontsize=8.5, color="#444")
-        for i_, (lab, txt) in enumerate((("D", "facile"), ("O", "aperta"), ("M", "difficile"), ("X", "impraticabile"))):
+        for i_, (lab, txt) in enumerate((("O", "favorevoli"), ("D", "medie"), ("M", "medie (peggiori)"), ("X", "critiche"))):
             ax.scatter([5.1 + i_ * 3.5], [34.6], s=170, c=COL[i_], edgecolors="white", linewidths=1.2, zorder=6)
             ax.text(5.4 + i_ * 3.5, 34.6, f"{lab} {txt}", fontsize=7.5, va="center", color="white", zorder=6)
         res["gafor_f"] = fig
@@ -2588,7 +2632,7 @@ def _taf(label, near, far, now, coarse=False):
     return "\n".join(lines)
 
 
-DAY_VARS = ["precipitation", "showers", "weather_code", "cape", "temperature_2m", "dew_point_2m", "cloud_cover_low", "cloud_cover_mid",
+DAY_VARS = ["visibility", "precipitation", "showers", "weather_code", "cape", "temperature_2m", "dew_point_2m", "cloud_cover_low", "cloud_cover_mid",
             "cloud_cover_high", "wind_speed_10m", "wind_direction_10m", "wind_gusts_10m", "pressure_msl"]
 
 
@@ -2611,7 +2655,7 @@ def day_hrs(hourly, a, b):
             g = lambda k: (hourly.get(k) or [None] * n)[i]
             out.append({"t": t, "ph": phenomenon(hourly, i), "wd": g("wind_direction_10m"), "ws": g("wind_speed_10m"),
                         "wg": g("wind_gusts_10m"), "T": g("temperature_2m"), "Td": g("dew_point_2m"), "cl": g("cloud_cover_low"),
-                        "cm": g("cloud_cover_mid"), "ch": g("cloud_cover_high"), "P": g("pressure_msl"), "m": None, "k": None})
+                        "cm": g("cloud_cover_mid"), "ch": g("cloud_cover_high"), "P": g("pressure_msl"), "vi": g("visibility"), "m": None, "k": None})
     return out
 
 
@@ -3656,20 +3700,27 @@ var na=document.getElementById("nv-a"),nb2=document.getElementById("nv-b");if(na
 
 var RAK="tg";
 function vtx(e){var x=e.querySelector("span."+(window.LANG||"it"));return ((x||e).textContent||"").replace("⚠","").trim()}
-function raUpd(){var root=document.getElementById("ra");if(!root)return;var m=RAK==="tg"?D.br.liru:RAK==="cons"?D.br.area:D.br.all,r=null;try{r=m?vfrRisk(RAK,m):null}catch(e){}
+var RAN=null,RANL="",RANB=false;
+function raNavGo(){var a=document.getElementById("ra-a"),b=document.getElementById("ra-b");if(!a||!b||!D.aps)return;var A=D.aps[a.value],B=D.aps[b.value];try{sessionStorage.setItem("ranv",a.value+"|"+b.value)}catch(e){}
+if(!A||!B||a.value===b.value){RAN=null;RANL="";raUpd();return}
+var pts=[0,.25,.5,.75,1].map(function(t){return {lat:+(A[0]+(B[0]-A[0])*t).toFixed(3),lon:+(A[1]+(B[1]-A[1])*t).toFixed(3)}}),used=D.br.best||"icon_eu";RANB=true;
+function req(mod){return fetch("https://api.open-meteo.com/v1/forecast?latitude="+pts.map(function(p){return p.lat}).join(",")+"&longitude="+pts.map(function(p){return p.lon}).join(",")+"&hourly="+NVARS+"&models="+mod+"&wind_speed_unit=kn&timezone=UTC&forecast_hours=20").then(function(r){if(!r.ok)throw new Error("HTTP "+r.status);return r.json()})}
+req(used).catch(function(){return req("icon_eu")}).then(function(d){var hl=(Array.isArray(d)?d:[d]).map(function(x){return x.hourly}),ms=hl.map(function(x){return navMetrics(x)});RAN=worstOf(ms);RANL=a.value+" → "+b.value;RANB=false;raUpd()}).catch(function(){RAN=null;RANL="";RANB=false;raUpd()})}
+function raUpd(){var root=document.getElementById("ra");if(!root)return;var rn=document.getElementById("ra-nav");if(rn){rn.hidden=RAK!=="nav";if(RAK==="nav"&&!RAN&&!RANB&&!window.__raNavTried){window.__raNavTried=1;var q=document.getElementById("ra-b");try{var sv=(sessionStorage.getItem("ranv")||"").split("|");if(sv.length===2){document.getElementById("ra-a").value=sv[0];q.value=sv[1]}}catch(e){}if(q.selectedIndex===0&&document.getElementById("ra-a").value==="LIRU")q.selectedIndex=1;setTimeout(raNavGo,0)}}
+var m=RAK==="tg"?D.br.liru:RAK==="cons"?D.br.area:(RAN||D.br.all),r=null;try{r=m?vfrRisk(RAK,m):null}catch(e){}
 var wl=r&&r.lvl!=null?r.lvl:null,wp=wl==null?0:wl,sum=wp,crit=0,why=[];
-var we=document.getElementById("ra-w");if(we){we.className="of-p c"+(wl==null?0:wl);we.innerHTML=wl==null?tr2("Meteo: dati non disponibili","Weather: data not available"):'<b>'+tr2("Meteo previsto (stima del cruscotto)","Forecast weather (dashboard estimate)")+'</b> <span class="rkb c'+wl+'">'+lw(wl)+'</span> · '+wp+tr2(" punti"," points")+(r.why&&r.why.length?'<br><span class="mut">'+r.why.slice(0,3).map(function(x){return tr2(x[1],x[2])}).join("; ")+'</span>':"")}
+var we=document.getElementById("ra-w");if(we){we.className="of-p c"+(wl==null?0:wl);we.innerHTML=wl==null?tr2("Meteo: dati non disponibili","Weather: data not available"):'<b>'+tr2("Meteo previsto (stima del cruscotto)","Forecast weather (dashboard estimate)")+(RAK==="nav"&&RAN&&RANL?" · "+RANL:"")+'</b> <span class="rkb c'+wl+'">'+lw(wl)+'</span> · '+wp+tr2(" punti"," points")+(r.why&&r.why.length?'<br><span class="mut">'+r.why.slice(0,3).map(function(x){return tr2(x[1],x[2])}).join("; ")+'</span>':"")}
 root.querySelectorAll(".rab").forEach(function(b){b.classList.toggle("on",b.dataset.k===RAK)});
 root.querySelectorAll(".rop").forEach(function(o){var i=o.querySelector("input");o.classList.toggle("sel",i.checked);if(i.checked){sum+=+i.dataset.w;crit=Math.max(crit,+i.dataset.c);if(+i.dataset.w>=2)why.push({t:vtx(o.querySelector("span")),w:+i.dataset.w,q:i.name.slice(2)})}});
 root.querySelectorAll(".raq").forEach(function(q){var i=q.querySelector("input"),mm=q.nextElementSibling;q.classList.toggle("on",i.checked);if(mm&&mm.classList.contains("ram"))mm.style.display=i.checked?"block":"none";if(i.checked){sum+=+i.dataset.w;if(i.dataset.c==="1")crit=Math.max(crit,1);if(+i.dataset.w>=3)why.push(vtx(q.querySelector("span")))}});
 var lv=sum>=20?3:sum>=12?2:sum>=6?1:0;if(crit>=1&&lv<2)lv=2;if(crit>=2&&lv<3)lv=3;
 root.querySelectorAll(".rar").forEach(function(x){x.style.display=+x.dataset.l===lv?"block":"none"});
 var sc=document.getElementById("ra-sc");if(sc)sc.textContent=sum+tr2(" punti totali"," total points")+(crit>=2?tr2(" · c'è una condizione critica (temporale, visibilità o peggioramento rapido)"," · there is a critical condition (thunderstorm, visibility or rapid deterioration)"):crit?tr2(" · c'è almeno un fattore critico"," · at least one critical factor"):"");
-var wy=document.getElementById("ra-why");if(wy)wy.innerHTML=why.length?'<h3>'+tr2("Elementi di valutazione per ","Elements to consider for ")+({tg:"Touch and go",cons:"Consolidation",nav:"Navigation"}[RAK])+'</h3>'+why.map(function(x){var tp=root.querySelector('.ratip[data-q="'+x.q+'"]');var ta=root.querySelector('.ratipa[data-q="'+x.q+'"][data-k="'+RAK+'"]'),ic={tg:"🛫",cons:"🎯",nav:"🧭"}[RAK];return '<div class="of-p c'+(x.w>=5?3:x.w>=3?2:1)+'"><b>'+x.t+'</b>'+(tp?'<br>'+tp.innerHTML:"")+(ta?'<div class="actip">'+ic+' '+ta.innerHTML+'</div>':"")+'</div>'}).join(""):""}
+var wy=document.getElementById("ra-why");if(wy)wy.innerHTML=why.length?'<h3>'+tr2("Elementi per la valutazione dell'istruttore · ","Elements for the instructor's assessment · ")+({tg:"Touch and go",cons:"Consolidation",nav:"Navigation"}[RAK])+'</h3><div class="s mut">'+tr2("Spunti pensati per l'istruttore, da leggere alla luce di allievo, aeromobile e attività.","Prompts designed for the instructor, to be read in light of the student, aircraft and activity.")+'</div>'+why.map(function(x){var tp=root.querySelector('.ratip[data-q="'+x.q+'"]');var ta=root.querySelector('.ratipa[data-q="'+x.q+'"][data-k="'+RAK+'"]'),ic={tg:"🛫",cons:"🎯",nav:"🧭"}[RAK];return '<div class="of-p c'+(x.w>=5?3:x.w>=3?2:1)+'"><b>'+x.t+'</b>'+(tp?'<br>'+tp.innerHTML:"")+(ta?'<div class="actip">'+ic+' '+ta.innerHTML+'</div>':"")+'</div>'}).join(""):""}
 document.addEventListener("click",function(e){var rz=e.target.closest&&e.target.closest("#ra-reset");if(rz){document.querySelectorAll("#ra .rop input").forEach(function(i){i.checked=false});try{sessionStorage.removeItem("ra")}catch(x){}raUpd();var ra=document.getElementById("ra");if(ra&&ra.scrollIntoView)ra.scrollIntoView({behavior:"smooth",block:"start"});return}var b=e.target.closest&&e.target.closest(".rab");if(b){RAK=b.dataset.k;raUpd();raSave()}});
 function raSave(){try{var o={ts:Date.now(),k:RAK,s:{}};document.querySelectorAll("#ra .rop input").forEach(function(i,n){if(i.checked){var g=[].slice.call(document.querySelectorAll('#ra input[name="'+i.name+'"]'));o.s[i.name]=g.indexOf(i)}});sessionStorage.setItem("ra",JSON.stringify(o))}catch(e){}}
 function raRestore(){try{var o=JSON.parse(sessionStorage.getItem("ra")||"null");if(!o||Date.now()-o.ts>21600000)return;RAK=o.k||RAK;Object.keys(o.s).forEach(function(nm){var g=document.querySelectorAll('#ra input[name="'+nm+'"]');if(g[o.s[nm]])g[o.s[nm]].checked=true});raUpd()}catch(e){}}
-setTimeout(raRestore,400);
+setTimeout(function(){var a=document.getElementById("ra-a"),b=document.getElementById("ra-b");[a,b].forEach(function(e){if(e)e.addEventListener("change",function(){window.__raNavTried=1;raNavGo()})})},300);setTimeout(raRestore,400);
 document.addEventListener("change",function(e){if(e.target.closest&&e.target.closest("#ra"))raUpd();raSave()});document.addEventListener("click",function(e){if(e.target.closest&&e.target.closest("#ra .rop"))setTimeout(function(){raUpd();raSave()},0)});
 setTimeout(function(){try{raUpd()}catch(e){}},1200);
 function bhRun(){var el=document.getElementById("bh-b");if(!el||!D.aps)return;var L0=D.aps.LIRU||[41.9519,12.4994],cp=(D.cpt||[]).map(function(q){return [q.lat,q.lon]}),
@@ -4112,11 +4163,14 @@ def risk_html():
     rr = "".join(f'<div class="rar l{i}" data-l="{i}">' + T4(*t) + "</div>" for i, t in enumerate(res))
     names = (("tg", "Touch and go"), ("cons", "Consolidation"), ("nav", "Navigation"))
     btns = "".join(f'<button type="button" class="rab{" on" if k == "tg" else ""}" data-k="{k}">{n}</button>' for k, n in names)
-    intro = T4("Guarda fuori e rispondi: scegli per ogni domanda l'opzione che descrive meglio quello che vedi. Il meteo previsto è già stimato dal cruscotto per l'attività scelta e il rischio si aggiorna mentre rispondi.",
-               "Look outside and answer: for each question pick the option that best describes what you see. The forecast weather is already estimated by the dashboard for the chosen activity and the risk updates as you answer.",
-               "Regardez dehors et répondez : pour chaque question choisissez l'option qui décrit le mieux ce que vous voyez. La météo prévue est déjà estimée par le tableau pour l'activité choisie et le risque se met à jour au fil des réponses.",
-               "Mire fuera y responda: en cada pregunta elija la opción que mejor describa lo que ve. El tiempo previsto ya está estimado por el panel para la actividad elegida y el riesgo se actualiza al responder.")
-    return ('<div class="card" id="ra"><h2>Risk assessment</h2><div class="s">' + intro + f'</div><div class="swbtns">{btns}</div><button type="button" id="ra-reset" class="rreset">↺ ' + T4("Azzera risposte", "Reset answers", "Réinitialiser", "Borrar respuestas") + f'</button><div id="ra-w" class="of-p c0">…</div>{obody}{body}{tipsh}'
+    opts = "".join(f'<option value="{k}">{k}</option>' for k in ["LIRU"] + sorted(AIRPORT_MENU))
+    navsel = (f'<div id="ra-nav" class="navsel" hidden><label>{T4("Partenza", "Departure", "Départ", "Salida")}<select id="ra-a">{opts}</select></label>'
+              f'<label>{T4("Destinazione", "Destination", "Destination", "Destino")}<select id="ra-b">{opts}</select></label></div>')
+    intro = T4("Pensato per l'istruttore. Guarda fuori e rispondi: scegli per ogni domanda l'opzione che descrive meglio quello che vedi. Il meteo previsto è già stimato dal cruscotto per l'attività scelta e il rischio si aggiorna mentre rispondi.",
+               "Designed for the instructor. Look outside and answer: for each question pick the option that best describes what you see. The forecast weather is already estimated by the dashboard for the chosen activity and the risk updates as you answer.",
+               "Conçu pour l'instructeur. Regardez dehors et répondez : pour chaque question choisissez l'option qui décrit le mieux ce que vous voyez. La météo prévue est déjà estimée par le tableau pour l'activité choisie et le risque se met à jour au fil des réponses.",
+               "Pensado para el instructor. Mire fuera y responda: en cada pregunta elija la opción que mejor describa lo que ve. El tiempo previsto ya está estimado por el panel para la actividad elegida y el riesgo se actualiza al responder.")
+    return ('<div class="card" id="ra"><h2>Risk assessment</h2><div class="s">' + intro + f'</div><div class="swbtns">{btns}</div><button type="button" id="ra-reset" class="rreset">↺ ' + T4("Azzera risposte", "Reset answers", "Réinitialiser", "Borrar respuestas") + f'</button>{navsel}<div id="ra-w" class="of-p c0">…</div>{obody}{body}{tipsh}'
             f'<div id="ra-sc" class="s mut" style="margin-top:8px"></div>{rr}<div id="ra-why" class="s"></div>'
             '<div class="s mut">' + T4("Strumento a supporto dell'istruttore: presenta elementi utili alla sua valutazione, non indicazioni operative. Ogni decisione spetta all'istruttore e alle procedure della scuola.",
                                         "Tool supporting the instructor: it presents elements useful to the assessment, not operational instructions. Every decision rests with the instructor and the school procedures.",
@@ -4559,12 +4613,13 @@ def charts_note():
                                        "Fuente: Fuerza Aérea italiana (meteoam.it) y Met Office. Toque una carta para abrirla a pantalla completa. Información de apoyo, no un briefing oficial.") + "</div>")
 
 
-def charts_html(charts, swl_ok=False, keys=("sfc", "sfc_f", "obs", "sw_f", "gafor_f", "swh"), title=True):
+def charts_html(charts, swl_ok=False, keys=("fronts", "sfc", "sfc_f", "obs", "sw_f", "gafor_f", "swh"), title=True):
     """Carte ufficiali scaricate da meteoam.it: si aprono a pieno schermo toccandole. sig = blocco SIGMET gia' pronto (FIR di Roma)."""
     charts = charts or {}
     TT = {"sfc": ("Pressione al suolo prevista (ECMWF, Aeronautica Militare)", "Forecast surface pressure (ECMWF, Italian Air Force)", "Pression au sol prévue (ECMWF, Armée de l'air italienne)", "Presión en superficie prevista (ECMWF, Fuerza Aérea italiana)"),
           "sig": ("SIGMET sull'Italia (grafico)", "SIGMET over Italy (chart)", "SIGMET sur l'Italie (carte)", "SIGMET sobre Italia (gráfico)"),
           "air": ("AIRMET su tutta l'Italia (cerca la zona di Roma)", "AIRMET for all of Italy (look for the Rome area)", "AIRMET pour toute l'Italie (cherchez la zone de Rome)", "AIRMET para toda Italia (busque la zona de Roma)"),
+          "fronts": ("Carta del tempo con fronti e pressione (analisi, CNMCA)", "Surface chart with fronts and pressure (analysis, CNMCA)", "Carte du temps avec fronts et pression (analyse, CNMCA)", "Carta del tiempo con frentes y presión (análisis, CNMCA)"),
           "obs": ("Osservazioni al suolo sull'Italia (Aeronautica Militare)", "Surface observations over Italy (Italian Air Force)", "Observations au sol sur l'Italie (Armée de l'air italienne)", "Observaciones en superficie sobre Italia (Fuerza Aérea italiana)"),
           "swh": ("Tempo significativo alto livello, Europa (Met Office)", "High-level significant weather, Europe (Met Office)", "Temps significatif haut niveau, Europe (Met Office)", "Tiempo significativo alto nivel, Europa (Met Office)")}
     TT["sfc_f"] = ("FITTIZIA - Pressione al suolo stimata dal modello", "FICTITIOUS - Surface pressure estimated from the model", "FICTIVE - Pression au sol estimée par le modèle", "FICTICIA - Presión en superficie estimada por el modelo")
@@ -4582,7 +4637,40 @@ def charts_html(charts, swl_ok=False, keys=("sfc", "sfc_f", "obs", "sw_f", "gafo
     return (("<h3>" + T4("Carte", "Charts", "Cartes", "Cartas") + "</h3>" if title else "") + out)
 
 
+def gafor_ck(vi_m, base_ft):
+    """Classe GAFOR secondo lo schema ufficiale: O favorevole, D e M intermedie (con indice K), X critica. Ritorna classe*10 + K (classe 0=O,1=D,2=M,3=X)."""
+    v = 99.0 if vi_m is None else vi_m / 1000.0
+    b = 99999 if base_ft is None else base_ft
+    if v < 1.5 or b < 500:
+        return 30
+    if b < 1000:
+        return 20 + (5 if v < 3 else 2 if v < 8 else 1)
+    if b < 2000:
+        return 24 if v < 3 else 13 if v < 8 else 11
+    return 23 if v < 3 else 12 if v < 8 else 0
+
+
+GAF_L = lambda v: "ODMX"[v // 10] + (str(v % 10) if v % 10 else "")
+GAF_COL = ["#2e9e4f", "#3aa6dd", "#f29a3c", "#d4001a"]
+
+
 def _gafor_hour(h):
+    """Classe GAFOR stimata per un'ora (schema ufficiale: visibilità e base delle nubi basse); ritorna classe*10+K."""
+    base = (h["T"] - h["Td"]) * 400 if h.get("T") is not None and h.get("Td") is not None and (h.get("cl") or 0) >= 50 else None
+    vi = h.get("vi")
+    ph = h.get("ph") or ""
+    if "FG" in ph:
+        vi = min(vi if vi is not None else 99999, 1000)
+    elif "TS" in ph or ph.startswith("+"):
+        vi = min(vi if vi is not None else 99999, 4000)
+    elif "SN" in ph:
+        vi = min(vi if vi is not None else 99999, 3000)
+    elif ph:
+        vi = min(vi if vi is not None else 99999, 7000)
+    return gafor_ck(vi, base)
+
+
+def _gafor_hour_old(h):
     """Classe GAFOR stimata per un'ora: D facile, O aperta, M difficile, X impraticabile (dalla base delle nubi basse e dal fenomeno)."""
     base = (h["T"] - h["Td"]) * 400 if h.get("T") is not None and h.get("Td") is not None and (h.get("cl") or 0) >= 50 else None
     c = 0 if base is None or base >= 2000 else 1 if base >= 1000 else 2 if base >= 500 else 3
@@ -4608,11 +4696,29 @@ def gafor_msg(g):
         for n, row in g["a"].items():
             grp.setdefault(max(row[i0], row[i1]), []).append(int(n))
         lines.append(f"GAFOR LIIB {a}{b}")
-        for c in (3, 2, 1, 0):
-            if c in grp:
-                lines.append("BBBB " + ", ".join(str(x) for x in sorted(grp[c])) + " " + "DOMX"[c])
+        for c in sorted(grp, reverse=True):
+            lines.append("BBBB " + ", ".join(str(x) for x in sorted(grp[c])) + " " + GAF_L(c))
         lines[-1] += "="
     return "\n".join(lines)
+
+
+def gafor_legend():
+    """Schema ufficiale delle categorie GAFOR (visibilità e base delle nubi) con gli indici K."""
+    cells = [["M3", "D2", "O"], ["M4", "D3", "D1"], ["M5", "M2", "M1"]]
+    rows_l = ["≥ 2000 ft", "1000–2000", "500–1000"]
+    def cell(t):
+        c = "ODMX".index(t[0])
+        return f'<td style="text-align:center;background:{GAF_COL[c]};color:{"#fff" if c in (1, 3) else "#111"};font-weight:700;padding:5px 2px">{t}</td>'
+    x = f'<td style="text-align:center;background:{GAF_COL[3]};color:#fff;font-weight:700;padding:5px 2px">X</td>'
+    body = "".join(f'<tr><th style="text-align:right;padding-right:6px;font-size:11px;white-space:nowrap">{rl}</th>{x}{"".join(cell(t) for t in row)}</tr>' for rl, row in zip(rows_l, cells))
+    body += f'<tr><th style="text-align:right;padding-right:6px;font-size:11px">&lt; 500</th>{x * 4}</tr>'
+    return ('<div class="chart"><div class="s"><b>' + T4("Legenda GAFOR (schema ufficiale)", "GAFOR legend (official scheme)", "Légende GAFOR (schéma officiel)", "Leyenda GAFOR (esquema oficial)") + '</b></div>'
+            '<table style="border-collapse:collapse;width:100%;max-width:360px;font-size:12px;margin:4px 0"><tr><th style="font-size:11px;text-align:right">' + T4("Base \\ Visibilità", "Base \\ Visibility", "Base \\ Visibilité", "Base \\ Visibilidad") + '</th>'
+            '<th>&lt; 1,5</th><th>1,5–3</th><th>3–8</th><th>≥ 8 km</th></tr>' + body + '</table>'
+            '<div class="s mut">' + T4("O = condizioni favorevoli · D e M = condizioni medie (D meno severa di M), con indice K di sottocategoria · X = condizioni critiche (visibilità < 1500 m o base < 500 ft). L'indice K cresce con la severità.",
+                                      "O = favourable · D and M = medium conditions (D less severe than M), with sub-category index K · X = critical (visibility < 1500 m or base < 500 ft). K grows with severity.",
+                                      "O = favorables · D et M = conditions moyennes (D moins sévère que M), avec indice K de sous-catégorie · X = critiques (visibilité < 1500 m ou base < 500 ft). K augmente avec la sévérité.",
+                                      "O = favorables · D y M = condiciones medias (D menos severa que M), con índice K de subcategoría · X = críticas (visibilidad < 1500 m o base < 500 ft). K crece con la severidad.") + '</div></div>')
 
 
 def gafor_tab_html():
@@ -4621,17 +4727,19 @@ def gafor_tab_html():
         g = json.loads((_chart_dir() / "gafor.json").read_text())
     except (OSError, ValueError):
         return ""
-    CO = ["#2e9e4f", "#f2d23c", "#f29a3c", "#d4001a"]
+    if any(0 < v < 10 for r_ in g["a"].values() for v in r_):
+        return ""  # cache nel vecchio formato: si rigenera entro un'ora
+    CO = GAF_COL
     th = "".join(f"<th>{t}Z</th>" for t in g["t"])
     msg = gafor_msg(g)
     rows = ""
     for n in sorted(g["a"], key=int):
         mine = n == "6"
         rows += f'<tr{" style=background:#fde8ea" if mine else ""}><td><b>{n}</b>{" · LIRU" if mine else ""}</td>' + "".join(
-            f'<td style="text-align:center"><span style="display:inline-block;min-width:26px;padding:2px 0;border-radius:6px;font-weight:700;background:{CO[c]};color:{"#fff" if c == 3 else "#111"}">{"DOMX"[c]}</span></td>' for c in g["a"][n]) + "</tr>"
+            f'<td style="text-align:center"><span style="display:inline-block;min-width:26px;padding:2px 0;border-radius:6px;font-weight:700;background:{CO[c // 10]};color:{"#fff" if c // 10 == 3 else "#111"}">{GAF_L(c)}</span></td>' for c in g["a"][n]) + "</tr>"
     mh = ('<div class="chart"><div class="s"><b>' + T4("Messaggio GAFOR FITTIZIO (stesso formato di quello ufficiale)", "FICTITIOUS GAFOR message (same format as the official one)", "Message GAFOR FICTIF (même format que l'officiel)", "Mensaje GAFOR FICTICIO (mismo formato que el oficial)") + '</b></div>'
           f'<pre style="white-space:pre-wrap;background:#f5f5f5;border-radius:8px;padding:8px;font-size:12px;margin:4px 0">{html.escape(msg)}</pre></div>') if msg else ""
-    return (mh + '<table style="width:100%;border-collapse:collapse;margin:6px 0;font-size:13px"><tr><th style="text-align:left">' + T4("Area", "Area", "Zone", "Área") + f'</th>{th}</tr>{rows}</table>'
+    return (mh + gafor_legend() + '<table style="width:100%;border-collapse:collapse;margin:6px 0;font-size:13px"><tr><th style="text-align:left">' + T4("Area", "Area", "Zone", "Área") + f'</th>{th}</tr>{rows}</table>'
             '<div class="s mut">' + T4("Le aree 1-13 sono disegnate a mano dall'immagine delle aree GAFOR di meteoam.it: i confini sono approssimati. LIRU ricade nell'area 6.",
                                        "Areas 1-13 are drawn by hand from the GAFOR areas image of meteoam.it: boundaries are approximate. LIRU falls in area 6.",
                                        "Les zones 1-13 sont tracées à la main d'après l'image des zones GAFOR de meteoam.it : les limites sont approximatives. LIRU se trouve dans la zone 6.",
@@ -4639,9 +4747,8 @@ def gafor_tab_html():
 
 
 def gafor_html(h_all):
-    GL = "DOMX"
-    DS = {"D": ("Facile", "Easy", "Facile", "Fácil"), "O": ("Aperta", "Open", "Ouverte", "Abierta"), "M": ("Difficile", "Difficult", "Difficile", "Difícil"),
-          "X": ("Impraticabile", "Impracticable", "Impraticable", "Impracticable")}
+    DS = {"O": ("Favorevoli", "Favourable", "Favorables", "Favorables"), "D": ("Medie", "Medium", "Moyennes", "Medias"), "M": ("Medie (peggiori)", "Medium (worse)", "Moyennes (pires)", "Medias (peores)"),
+          "X": ("Critiche", "Critical", "Critiques", "Críticas")}
     if not h_all:
         return ""
     rows = ""
@@ -4650,8 +4757,8 @@ def gafor_html(h_all):
         if not hh:
             continue
         cl = [_gafor_hour(h) for h in hh]
-        w = GL[max(cl)]
-        rows += f'<div class="of-p c{min(3, max(cl))}"><b>{hh[0]["t"][11:13]}–{hh[-1]["t"][11:13]}Z</b> GAFOR <b>{w}</b> · ' + T4(*DS[w]) + "</div>"
+        w = max(cl)
+        rows += f'<div class="of-p c{min(3, w // 10)}"><b>{hh[0]["t"][11:13]}–{hh[-1]["t"][11:13]}Z</b> GAFOR <b>{GAF_L(w)}</b> · ' + T4(*DS["ODMX"[w // 10]]) + "</div>"
     return rows
 
 
@@ -4759,7 +4866,7 @@ def office_html(points, center, h_all, td, now, risks, frz_ft, charts=None, swl_
                                        "Dashboard estimate from the model: it is not the official GAFOR message, which remains the Air Force one.",
                                        "Estimation du tableau de bord à partir du modèle : ce n'est pas le message GAFOR officiel, qui reste celui de l'Armée de l'air.",
                                        "Estimación del panel a partir del modelo: no es el mensaje GAFOR oficial, que sigue siendo el de la Fuerza Aérea.") + '</div></div>'
-            + '<div class="osec" data-s="c" style="display:none">' + (swlh or "") + charts_html(charts, False, ("sfc", "sfc_f", "sw_f", "obs", "swh")) + charts_note() + '</div>'
+            + '<div class="osec" data-s="c" style="display:none">' + (swlh or "") + charts_html(charts, False, ("fronts", "sfc", "sfc_f", "sw_f", "obs", "swh")) + charts_note() + '</div>'
             + '</div>')
 
 
@@ -4856,11 +4963,6 @@ def render(points, metars, now, missing=(), sat=None, grid=None, apdata=None, da
         sigblk = "<h3>" + T4("SIGMET FIR Roma (LIRR)", "SIGMET Rome FIR (LIRR)", "SIGMET FIR de Rome (LIRR)", "SIGMET FIR de Roma (LIRR)") + "</h3>" + sigmet_html(sgs, sts, now)
         ars, ats = _state("airmet.json", fetch_airmets, now)
         sigblk += "<h3>" + T4("AIRMET FIR Roma (LIRR)", "AIRMET Rome FIR (LIRR)", "AIRMET FIR de Rome (LIRR)", "AIRMET FIR de Roma (LIRR)") + "</h3>" + sigmet_html(ars, ats, now, "AIRMET")
-        if (sgs or ars) and draw_sigmet_map(sgs, now, ars):
-            sigblk += (f'<div class="chart"><a href="charts/sigm.png?v={int(now.timestamp()) // 300}" target="_blank" rel="noopener"><img loading="lazy" alt="" src="charts/sigm.png?v={int(now.timestamp()) // 300}"></a></div>')
-            if (_chart_dir() / "sigm.png").exists() and _chart_dir().resolve() != (DOCS / "charts").resolve():
-                (DOCS / "charts").mkdir(parents=True, exist_ok=True)
-                shutil.copyfile(_chart_dir() / "sigm.png", DOCS / "charts" / "sigm.png")
     except Exception as e:  # noqa: BLE001
         print("SIGMET:", str(e)[:100])
     office = office_html(points, center, _hall, MM.get("trend"), now, risks, ft, charts, False, sigblk, swll_html(swl, now))
@@ -4912,7 +5014,7 @@ def render(points, metars, now, missing=(), sat=None, grid=None, apdata=None, da
 <title>Cruscotto LIRU</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet"><style>{CSS}</style></head><body data-wx="{wx}">
 {LANG_JS}
 {gate_html()}{tour_html()}
-<header class="appbar"><div class="ttl"><span class="sweep"></span><div><h1>Cruscotto LIRU</h1><div class="mut sub">50 NM · {MODEL} · {now:%H:%M}Z · v10.24</div></div></div>
+<header class="appbar"><div class="ttl"><span class="sweep"></span><div><h1>Cruscotto LIRU</h1><div class="mut sub">50 NM · {MODEL} · {now:%H:%M}Z · v10.25</div></div></div>
 <div class="rt">{age_js}<button id="rf" class="rf" aria-label="Aggiorna / Refresh" title="Aggiorna / Refresh">⟳</button><div class="lang"><button data-l="it">IT</button><button data-l="en">EN</button><button data-l="fr">FR</button><button data-l="es">ES</button></div></div></header>
 {banner_html(points, now)}
 <main>
@@ -5007,7 +5109,9 @@ def main():
             fresh = (now.timestamp() - mp.stat().st_mtime) < 15 * 60
         if not fresh:
             meta = fetch_charts(meta)
-            for k in ("sfc_f", "sw_f"):
+            if meta.get("gafor_f", {}).get("gv") != 2:
+                meta.pop("gafor_f", None)
+            for k in ("sfc_f", "sw_f", "gafor_f"):
                 meta.pop(k, None) if k in meta and (now.timestamp() - float(meta[k].get("ep", 0))) > 3600 else None
             miss = [k for k, o in (("sfc_f", "sfc"), ("sw_f", None), ("gafor_f", None)) if k not in meta and not (o and o in meta and (_chart_dir() / meta[o]["f"]).exists())]
             if miss:
@@ -5015,6 +5119,8 @@ def main():
                     fm = fetch_fictitious(now, miss)
                     for v in fm.values():
                         v["ep"] = now.timestamp()
+                    if "gafor_f" in fm:
+                        fm["gafor_f"]["gv"] = 2
                     meta.update(fm)
                 except Exception as e:  # noqa: BLE001
                     print("carte fittizie non create:", str(e)[:120])
