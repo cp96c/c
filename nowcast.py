@@ -1667,7 +1667,8 @@ var dir=b.r.h,rad=dir*Math.PI/180,ux=Math.sin(rad),uy=-Math.cos(rad),dist=(1-ph)
 var cr=Math.asin(Math.max(-1,Math.min(1,b.c.xw/65)))*180/Math.PI;ac.innerHTML='<g transform="translate('+px+' '+py+') rotate('+(dir-cr)+')"><path d="M0 -11 L3 -2 L13 3 L13 6 L3 4 L2 10 L5 12 L5 14 L0 13 L-5 14 L-5 12 L-2 10 L-3 4 L-13 6 L-13 3 L-3 -2Z" fill="#fff" stroke="#e0242c" stroke-width="1.2"/></g>'}
 sl.oninput=upd;lim.onchange=upd;setup();
 var auto=true,rs=null;sl.addEventListener("input",function(e){if(e.isTrusted){auto=false;clearTimeout(rs);rs=setTimeout(function(){auto=true},15000)}});
-setInterval(function(){if(!auto||!R.offsetParent||W.length<2)return;sl.value=(+sl.value+1)%W.length;upd()},3000);
+var lastT=null;function follow(){var t=window.__tsel;if(t===lastT)return;lastT=t;if(!t||t.length<13)return;var lb=t.slice(11,13)+"Z",j=-1;W.forEach(function(w,i){if(w.l==="F"&&w.t===lb)j=i});if(j>=0&&+sl.value!==j){sl.value=j;upd()}}
+setInterval(function(){if(window.__tsel||!auto||!R.offsetParent||W.length<2)return;sl.value=(+sl.value+1)%W.length;upd()},3000);setInterval(follow,500);setTimeout(follow,300);
 var k=0;/* MET ora corrente: indice 0 se METAR, altrimenti prima ora */sl.value=0;upd();requestAnimationFrame(frame);
 /* effemeridi */
 function J(y,m,d){return Date.UTC(y,m,d,12)/864e5+2440587.5}
@@ -3774,7 +3775,7 @@ if(KS.length>1)if(!ok.length)txt.push(tr2("Settore migliore: ","Best sector: ")+
 txt.push(tr2("Decisione finale al pilota/istruttore: verificare meteo reale, spazi aerei e briefing ufficiale.","Final decision rests with the pilot/instructor: check actual weather, airspace and official briefing."));
 h+='<div class="cb-br"><b>'+tr2("Briefing","Briefing")+'</b><p>'+txt.map(esc).join(" ")+'</p></div>';
 return h+'<div class="s tip">'+tr2("Verde: attività possibile. Giallo: limitata. Rosso: non possibile. Stima del modello da nubi, precipitazioni, raffiche, zero termico e CAPE.","Green: activity possible. Yellow: limited. Red: not possible. Model estimate from cloud, precipitation, gusts, freezing level and CAPE.")+'</div></div>'}
-var NVARS="wind_direction_10m,precipitation,weather_code,cape,temperature_2m,dew_point_2m,wind_speed_10m,wind_gusts_10m,cloud_cover_low,cloud_cover_mid,cloud_cover_high,freezing_level_height,visibility",TSEL="",BRC={},CONSD=null;
+var NVARS="wind_direction_10m,precipitation,weather_code,cape,temperature_2m,dew_point_2m,wind_speed_10m,wind_gusts_10m,cloud_cover_low,cloud_cover_mid,cloud_cover_high,freezing_level_height,visibility",TSEL="",BRC={},CONSD=null;Object.defineProperty(window,"__tsel",{get:function(){return TSEL}});
 function tgHour(sd){var st=sd.hs[0].time.indexOf(sd.key),m0=tgM0(sd);return {r:vfrRisk("tg",m0||sd.area),hh:st>=0?sd.key.slice(11,16)+"Z":""}}
 function spotAt(t){var r=(D.spot||[]).filter(function(x){return x.t===t})[0];return r&&r.l?r:null}
 function tgM0(sd){var st=sd.hs[0].time.indexOf(sd.key),m=st>=0?worstOf(sd.hs.map(function(h){return hourM(h,st)})):null,sp=spotAt(sd.key);if(m&&sp)m.spot=sp.l;return m}
@@ -5480,7 +5481,7 @@ def render(points, metars, now, missing=(), sat=None, grid=None, apdata=None, da
 <title>Briefing meteo LIRU</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet"><style>{CSS}</style></head><body data-wx="{wx}">
 {LANG_JS}
 {gate_html()}{tour_html()}
-<header class="appbar"><div class="ttl"><span class="sweep"></span><div><h1>Briefing meteo LIRU</h1><div class="mut sub">50 NM · {MODEL} · {now:%H:%M}Z · v10.59</div><div class="mut sub" id="eph-top"></div><div class="sub hnote">⚠ {T4("Solo indicativo · decide l'istruttore","Indicative only · instructor decides","Indicatif · décide l'instructeur","Indicativo · decide el instructor")}</div></div></div>
+<header class="appbar"><div class="ttl"><span class="sweep"></span><div><h1>Briefing meteo LIRU</h1><div class="mut sub">50 NM · {MODEL} · {now:%H:%M}Z · v10.60</div><div class="mut sub" id="eph-top"></div><div class="sub hnote">⚠ {T4("Solo indicativo · decide l'istruttore","Indicative only · instructor decides","Indicatif · décide l'instructeur","Indicativo · decide el instructor")}</div></div></div>
 <div class="rt">{age_js}<button id="rf" class="rf" aria-label="Aggiorna / Refresh" title="Aggiorna / Refresh">⟳</button><div class="lang"><button data-l="it">IT</button><button data-l="en">EN</button><button data-l="fr">FR</button><button data-l="es">ES</button></div></div></header>
 {banner_html(points, now)}
 <main>
