@@ -5290,7 +5290,7 @@ def office_html(points, center, h_all, td, now, risks, frz_ft, charts=None, swl_
     jl, wtxt = judge(points, spots, cap, capw)
     hdr = T4(f"{LBL['it']} · LIRU e area 50 NM · emesso alle {now:%H:%M}Z", f"{LBL['en']} · LIRU and 50 NM area · issued at {now:%H:%M}Z",
              f"{LBL['fr']} · LIRU et zone 50 NM · émis à {now:%H:%M}Z", f"{LBL['es']} · LIRU y área de 50 NM · emitido a las {now:%H:%M}Z")
-    CH = (("b", "Bollettino", "Bulletin", "Bulletin", "Boletín"), ("a", "SIGMET / AIRMET", "SIGMET / AIRMET", "SIGMET / AIRMET", "SIGMET / AIRMET"), ("g", "GAFOR", "GAFOR", "GAFOR", "GAFOR"), ("c", "Carte", "Charts", "Cartes", "Cartas"))
+    CH = (("b", "Bollettino", "Bulletin", "Bulletin", "Boletín"), ("a", "SIGMET / AIRMET", "SIGMET / AIRMET", "SIGMET / AIRMET", "SIGMET / AIRMET"), ("g", "GAFOR", "GAFOR", "GAFOR", "GAFOR"), ("c", "Carte", "Charts", "Cartes", "Cartas"), ("m", "METAR / TAF", "METAR / TAF", "METAR / TAF", "METAR / TAF"))
     chips = ('<div class="ochips">' + "".join(f'<button type="button" class="och{" on" if k == "b" else ""}" data-s="{k}">' + T4(a_, b_, c_, d_) + "</button>" for k, a_, b_, c_, d_ in CH) + '</div>'
              '<script>(function(){var r=document.currentScript.parentNode;r.querySelectorAll(".och").forEach(function(b){b.onclick=function(){var k=b.getAttribute("data-s");'
              'r.querySelectorAll(".och").forEach(function(x){x.classList.toggle("on",x===b)});r.querySelectorAll(".osec").forEach(function(x){x.style.display=x.getAttribute("data-s")===k?"":"none"});window.scrollTo(0,0)}})})()</script>')
@@ -5326,6 +5326,7 @@ def office_html(points, center, h_all, td, now, risks, frz_ft, charts=None, swl_
                                        "Estimation du tableau de bord à partir du modèle : ce n'est pas le message GAFOR officiel, qui reste celui de l'Armée de l'air.",
                                        "Estimación del panel a partir del modelo: no es el mensaje GAFOR oficial, que sigue siendo el de la Fuerza Aérea.") + '</div></div>'
             + '<div class="osec" data-s="c" style="display:none">' + (swlh or "") + charts_html(charts, False, ("fronts", "sfc", "sfc_f", "sw_f", "obs", "swh")) + charts_note() + '</div>'
+            + '<div class="osec" data-s="m" style="display:none">@@MTAF@@</div>'
             + '</div>')
 
 
@@ -5464,6 +5465,7 @@ def render(points, metars, now, missing=(), sat=None, grid=None, apdata=None, da
                 f"Page generated at {now:%H:%M}Z on {now:%d/%m}. If the data stays old, check that the latest run (aggiorna-cruscotto) succeeded and is recent: ")
               + '<a id="actl" href="https://github.com" target="_blank" rel="noopener">GitHub Actions</a>')
     foot = footer_html()
+    office = office.replace("@@MTAF@@", '<div class="s">' + chip_key + '</div><div class="chips2">' + ap_chips + '</div>' + stations)
     foot_s = footer_html(True)
     panel_js = PANEL_JS.replace("__INFO__", json.dumps(info_dict(), ensure_ascii=False))
     tabs = [("map", "🗺️", "Aeroporti", "Airports"), ("office", "🧭", "Briefing", "Briefing"), ("info", "ℹ️", "Info", "Info")]
@@ -5477,7 +5479,7 @@ def render(points, metars, now, missing=(), sat=None, grid=None, apdata=None, da
 <title>Briefing meteo LIRU</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet"><style>{CSS}</style></head><body data-wx="{wx}">
 {LANG_JS}
 {gate_html()}{tour_html()}
-<header class="appbar"><div class="ttl"><span class="sweep"></span><div><h1>Briefing meteo LIRU</h1><div class="mut sub">50 NM · {MODEL} · {now:%H:%M}Z · v10.56</div><div class="mut sub" id="eph-top"></div><div class="sub hnote">⚠ {T4("Solo indicativo · decide l'istruttore","Indicative only · instructor decides","Indicatif · décide l'instructeur","Indicativo · decide el instructor")}</div></div></div>
+<header class="appbar"><div class="ttl"><span class="sweep"></span><div><h1>Briefing meteo LIRU</h1><div class="mut sub">50 NM · {MODEL} · {now:%H:%M}Z · v10.57</div><div class="mut sub" id="eph-top"></div><div class="sub hnote">⚠ {T4("Solo indicativo · decide l'istruttore","Indicative only · instructor decides","Indicatif · décide l'instructeur","Indicativo · decide el instructor")}</div></div></div>
 <div class="rt">{age_js}<button id="rf" class="rf" aria-label="Aggiorna / Refresh" title="Aggiorna / Refresh">⟳</button><div class="lang"><button data-l="it">IT</button><button data-l="en">EN</button><button data-l="fr">FR</button><button data-l="es">ES</button></div></div></header>
 {banner_html(points, now)}
 <main>
@@ -5486,7 +5488,7 @@ def render(points, metars, now, missing=(), sat=None, grid=None, apdata=None, da
 <div class="s tip">{T("Tocca una tessera per capire cosa significa e vedere la prospettiva oraria.", "Tap a tile to see what it means and its hourly outlook.")}</div></div>{eph_card()}
 
 <div class="card" id="notam-card" hidden><h2>NOTAM · <span id="nt-ap">LIRU</span></h2><div id="nt-b"></div><div class="s">{T("Indicativi, da servizio esterno: fa fede solo il NOTAM ufficiale.", "Indicative, from an external service: only the official NOTAM is authoritative.")}</div></div>
-<div class="mut hint">{T("Tocca un settore sulla mappa per METAR/TAF fittizi e immagine prevista.", "Tap a sector on the map for fictitious METAR/TAF and the forecast image.")}</div>{foot}</div><div class="dk-p" id="dk-ps" hidden><button type="button" class="dk-back" id="dk-back">← {T("Indietro", "Back")}</button>{cards}</div><div class="dk-p" id="dk-pt" hidden>{briefing_html()}<h2>{T("METAR e TAF", "METAR and TAF")}</h2><div class="s">{chip_key}</div><div class="chips2">{ap_chips}</div>{stations}{rwblk}{foot_s}</div></div></div></section>
+<div class="mut hint">{T("Tocca un settore sulla mappa per METAR/TAF fittizi e immagine prevista.", "Tap a sector on the map for fictitious METAR/TAF and the forecast image.")}</div>{foot}</div><div class="dk-p" id="dk-ps" hidden><button type="button" class="dk-back" id="dk-back">← {T("Indietro", "Back")}</button>{cards}</div><div class="dk-p" id="dk-pt" hidden>{briefing_html()}{rwblk}{foot_s}</div></div></div></section>
 <section id="t-office" class="tab">{subbar("office")}{office}{foot_s}</section>
 <section id="t-risk" class="tab">{subbar("risk")}{risk_html()}{foot_s}</section>
 <section id="t-info" class="tab"><div class="card"><button type="button" id="tour-re" class="rreset">🧭 {T4("Rivedi la guida", "Replay the guide", "Revoir le guide", "Ver la guía otra vez")}</button></div>{PAL_HTML}{models_card()}{tutorial_html()}<div class="card"><h2>{T("Come leggere", "How to read")}</h2><div class="s">{legend}</div></div>
