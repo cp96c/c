@@ -3361,6 +3361,20 @@ CSS += r"""
 .pbtn{margin-top:4px;padding:7px 10px;border-radius:10px;border:0;background:#c8102e;color:#fff;font-weight:700;font-size:12px;cursor:pointer}
 @media (min-width:900px){.dock[data-p="t"]{width:460px}.dock[data-p="t"] .dk-b{max-height:calc(100dvh - 300px)}}
 """
+CSS += r"""
+#t-map>.mapcard .viewbar{right:auto;width:min(210px,56vw)}
+#t-map>.mapcard .viewbar select{font-size:13px;padding:6px 8px}
+#t-map>.mapcard .optd>summary{padding:6px 12px;font-size:13px}
+#t-map .leaflet-control-zoom{display:none}
+@media (min-width:900px){#t-map .leaflet-control-zoom{display:block}#t-map .leaflet-top.leaflet-left{left:auto;right:10px;top:60px}#t-map>.mapcard .viewbar{width:230px}}
+.optd .opts #lg,.optd .opts #st{position:static!important;max-width:none!important;background:none!important;padding:0!important;font-size:12px}
+"""
+CSS += r"""
+#t-map>.mapcard>.bar{flex-wrap:nowrap!important;gap:8px;padding:6px 10px!important}
+#t-map>.mapcard>.bar .btn{padding:6px 10px;min-width:0}
+#t-map>.mapcard>.bar input[type=range]{flex:1;min-width:0}
+#t-map>.mapcard>.bar #tl{flex:none;font-size:10.5px;white-space:normal;line-height:1.15;max-width:44%;text-align:right}
+"""
 MAP_HTML = """<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <div class="card mapcard">
 <div class="viewbar"><label for="ap"><span class="it">Vista</span><span class="en">View</span></label><select id="ap"><option value="" data-it="LIRU · 50 NM" data-en="LIRU · 50 NM">LIRU · 50 NM</option><option value="IT" data-it="Italia intera" data-en="Whole Italy">Italia intera</option>__APOPT__</select></div>
@@ -3979,6 +3993,7 @@ window.__dockOpen=function(p){if(p)setP(p);dk.classList.add("open");setTimeout(f
 dk.querySelectorAll(".dk-t").forEach(function(b){b.onclick=function(){var p=b.getAttribute("data-p");if(dk.classList.contains("open")&&dk.getAttribute("data-p")===p){dk.classList.remove("open")}else{setP(p);dk.classList.add("open")}setTimeout(fitMap,60)}});dk.setAttribute("data-p","m");if(window.ResizeObserver)new ResizeObserver(fitMap).observe(dk);
 var al=document.getElementById("aptl"),da=document.getElementById("dk-a");if(al&&da&&window.MutationObserver){var f=function(){da.textContent=al.textContent};f();new MutationObserver(f).observe(al,{childList:true,characterData:true,subtree:true})}}
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",dockInit);else dockInit();
+(function(){var o=document.querySelector(".optd .opts"),lg=$("lg"),st=$("st");if(!o||!lg)return;var g=document.createElement("div");g.className="optg";g.innerHTML='<b><span class="it">Legenda e stato</span><span class="en">Legend and status</span></b>';g.appendChild(lg);if(st)g.appendChild(st);o.appendChild(g)})();
 window.__consOpen=function(id){map.closePopup();openBr("cons");CSEL=id};window.__mount=function(host){if(host){host.appendChild(MC)}else{var h=document.getElementById("t-map");if(MC.parentNode!==h){h.insertBefore(MC,h.firstChild);NAV.clearLayers();MC.classList.remove("big");if(APM&&BRK==="nav"){$("ap").value="";$("ap").onchange()}fitTo(L.latLng(C).toBounds(190000));CONS=false;TG=false;CT.hidden=true;CONSD=null;if(fr.length)show(ix)}}setTimeout(function(){map.invalidateSize()},60)};
 window.__brShow=function(){};
 window.__brLang=function(){brBtns();if(BRR)BRR()};
@@ -5397,7 +5412,7 @@ def render(points, metars, now, missing=(), sat=None, grid=None, apdata=None, da
 <title>Briefing meteo LIRU</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet"><style>{CSS}</style></head><body data-wx="{wx}">
 {LANG_JS}
 {gate_html()}{tour_html()}
-<header class="appbar"><div class="ttl"><span class="sweep"></span><div><h1>Briefing meteo LIRU</h1><div class="mut sub">50 NM · {MODEL} · {now:%H:%M}Z · v10.53</div><div class="mut sub" id="eph-top"></div></div></div>
+<header class="appbar"><div class="ttl"><span class="sweep"></span><div><h1>Briefing meteo LIRU</h1><div class="mut sub">50 NM · {MODEL} · {now:%H:%M}Z · v10.54</div><div class="mut sub" id="eph-top"></div></div></div>
 <div class="rt">{age_js}<button id="rf" class="rf" aria-label="Aggiorna / Refresh" title="Aggiorna / Refresh">⟳</button><div class="lang"><button data-l="it">IT</button><button data-l="en">EN</button><button data-l="fr">FR</button><button data-l="es">ES</button></div></div></header>
 {banner_html(points, now)}
 <main>
