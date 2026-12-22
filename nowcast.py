@@ -1506,8 +1506,8 @@ def tutorial_html():
                   "Le tessere riassumono i valori a LIRU nelle prossime ore: CAPE, vento, raffiche, zero termico, nubi, ghiaccio e turbolenza. Il colore e le 4 tacche indicano il livello. Tocca una tessera per capire che cosa significa.",
                   "The tiles summarise the values at LIRU for the next hours: CAPE, wind, gusts, freezing level, clouds, icing and turbulence. The colour and the 4 bars show the level. Tap a tile to learn what it means.")
             + sec("METAR e TAF", "METAR and TAF",
-                  "Si trovano nella scheda Briefing, pagina Training, sezione METAR e TAF. Quelli UFFICIALI vengono da aviationweather.gov. Se manca il METAR di LIRU, o per il TAF di oggi e di domani, il sistema ne genera uno FITTIZIO dal modello: serve a capire la tendenza, non è valido per la navigazione. Nei TAF, BECMG indica un cambio graduale e TEMPO una variazione temporanea.",
-                  "They are in the Briefing tab, Training page, METAR and TAF section. OFFICIAL ones come from aviationweather.gov. If the LIRU METAR is missing, or for today's and tomorrow's TAF, the system generates a FICTITIOUS one from the model: it shows the trend and is not valid for navigation. In TAFs, BECMG means a gradual change and TEMPO a temporary variation.")
+                  "Si trovano nella scheda Briefing, Ufficio meteo, sezione METAR / TAF. Quelli UFFICIALI vengono da aviationweather.gov. Se manca il METAR di LIRU, o per il TAF di oggi e di domani, il sistema ne genera uno FITTIZIO dal modello: serve a capire la tendenza, non è valido per la navigazione. Nei TAF, BECMG indica un cambio graduale e TEMPO una variazione temporanea.",
+                  "They are in the Briefing tab, Weather office, METAR / TAF section. OFFICIAL ones come from aviationweather.gov. If the LIRU METAR is missing, or for today's and tomorrow's TAF, the system generates a FICTITIOUS one from the model: it shows the trend and is not valid for navigation. In TAFs, BECMG means a gradual change and TEMPO a temporary variation.")
             + sec("Tendenza a 18 ore", "18-hour trend",
                   "La barra del tempo sotto la mappa continua oltre le previsioni: i fotogrammi «TENDENZA» (uno ogni 3 ore, fino a +18 ore) mostrano sui settori e sui punti il fenomeno scelto dal voto dei modelli e quanti modelli concordano. Sotto la barra trovi vento, raffiche, temperatura e nubi previsti a LIRU. Serve a capire come evolve la giornata, non l'ora esatta.",
                   "The time bar under the map continues beyond the forecasts: the “TREND” frames (one every 3 hours, up to +18 hours) show on the sectors and points the phenomenon chosen by the model vote and how many models agree. Below the bar you find the wind, gusts, temperature and clouds forecast at LIRU. It shows how the day evolves, not the exact time.")
@@ -3400,7 +3400,7 @@ html:has(#t-map.on),body:has(#t-map.on){overflow:hidden!important;height:100dvh}
 .dk-back{margin:6px 0;padding:8px 12px;border-radius:10px;border:0;background:#c8102e;color:#fff;font-weight:700;font-size:13px;cursor:pointer}
 """
 CSS += r"""
-.hnote{font-weight:800;font-size:10.5px;letter-spacing:.2px;color:#fff;opacity:.95;margin-top:1px}
+.hnote{font-weight:800;font-size:10.5px;letter-spacing:.2px;color:#fff;opacity:.95;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:62vw}
 .gate-c .limits{margin:10px 0;padding:10px 12px;border:2px solid #c8102e;border-radius:12px;color:#8a1020;font-weight:600;font-size:13px;line-height:1.4}
 """
 MAP_HTML = """<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
@@ -4032,6 +4032,7 @@ PRB.setContent(hd+prbBody(m,wd,key)+(id&&kind==="cons"?bestHrs(h,id):"")+btn+'<d
 
 function fitMap(){var ab=document.querySelector(".appbar"),tb=document.querySelector(".tabbar");if(!ab||!tb)return;var tbh=tb.getBoundingClientRect().top>window.innerHeight/2?tb.offsetHeight:0,H=Math.max(300,window.innerHeight-ab.getBoundingClientRect().bottom-tbh-2),r=document.documentElement.style;r.setProperty("--mh",H+"px");r.setProperty("--tbh",tbh+"px");var dk=document.getElementById("dock");if(dk)r.setProperty("--shh",dk.offsetHeight+"px");setTimeout(function(){map.invalidateSize(false)},50)}
 window.addEventListener("resize",fitMap);window.__fitMap=fitMap;setTimeout(fitMap,100);setTimeout(fitMap,800);
+(function(){function f(){if(typeof fitMap==="function")try{fitMap()}catch(e){}}window.addEventListener("load",function(){setTimeout(f,100)});window.addEventListener("resize",f);if(window.ResizeObserver){var a=document.querySelector(".appbar");if(a)new ResizeObserver(f).observe(a)}})();
 function dockInit(){var dk=document.getElementById("dock"),h=document.getElementById("dk-h");if(!dk||!h)return;h.onclick=function(){dk.classList.toggle("open");setTimeout(fitMap,60)};
 function setP(p){dk.querySelectorAll(".dk-t").forEach(function(b){b.classList.toggle("on",b.getAttribute("data-p")===p)});var bk=document.getElementById("dk-back");if(bk)bk.onclick=function(){window.__dockOpen("m")};var a=document.getElementById("dk-pm"),b2=document.getElementById("dk-pt");var c3=document.getElementById("dk-ps");if(a)a.hidden=p!=="m";if(b2)b2.hidden=p!=="t";if(c3)c3.hidden=p!=="s";dk.setAttribute("data-p",p)}
 window.__dockOpen=function(p){if(p)setP(p);dk.classList.add("open");setTimeout(fitMap,60)};
@@ -5479,7 +5480,7 @@ def render(points, metars, now, missing=(), sat=None, grid=None, apdata=None, da
 <title>Briefing meteo LIRU</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet"><style>{CSS}</style></head><body data-wx="{wx}">
 {LANG_JS}
 {gate_html()}{tour_html()}
-<header class="appbar"><div class="ttl"><span class="sweep"></span><div><h1>Briefing meteo LIRU</h1><div class="mut sub">50 NM · {MODEL} · {now:%H:%M}Z · v10.57</div><div class="mut sub" id="eph-top"></div><div class="sub hnote">⚠ {T4("Solo indicativo · decide l'istruttore","Indicative only · instructor decides","Indicatif · décide l'instructeur","Indicativo · decide el instructor")}</div></div></div>
+<header class="appbar"><div class="ttl"><span class="sweep"></span><div><h1>Briefing meteo LIRU</h1><div class="mut sub">50 NM · {MODEL} · {now:%H:%M}Z · v10.58</div><div class="mut sub" id="eph-top"></div><div class="sub hnote">⚠ {T4("Solo indicativo · decide l'istruttore","Indicative only · instructor decides","Indicatif · décide l'instructeur","Indicativo · decide el instructor")}</div></div></div>
 <div class="rt">{age_js}<button id="rf" class="rf" aria-label="Aggiorna / Refresh" title="Aggiorna / Refresh">⟳</button><div class="lang"><button data-l="it">IT</button><button data-l="en">EN</button><button data-l="fr">FR</button><button data-l="es">ES</button></div></div></header>
 {banner_html(points, now)}
 <main>
