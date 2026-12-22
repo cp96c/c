@@ -1344,7 +1344,7 @@ def flight_risks(points, levs, now):
     for i, p in enumerate(points):
         lev = levs[i] if levs and i < len(levs) else None
         r = _risk_point(p, lev)
-        where = T("LIRU", "LIRU") if not p.get("ring") else T(f"settore {p.get('sector')}, {p.get('ring')} NM", f"sector {p.get('sector')}, {p.get('ring')} NM")
+        where = T("LIRU · suolo (GND)", "LIRU · surface (GND)") if not p.get("ring") else T(f"settore {p.get('sector')}, {p.get('ring')} NM, blocco 0–2000 ft", f"sector {p.get('sector')}, {p.get('ring')} NM, block 0–2000 ft")
         for k in ("ice", "turb", "carb"):
             lv, why = r[k]
             cur = out[k]
@@ -2686,7 +2686,7 @@ def sector_card(sec, by, now, sc_only=False):
     if wc:
         wt = pts[0]["hrs"][codes.index(wc)]["t"][11:13]
         head = (f'<div class="hd"><b class="sn">{sec}</b><span class="b c{pheno_cls(wc)}" data-info="code"><b>{wc}</b></span>'
-                f'<span class="s">{T(f"nel settore, entro le {wt}Z", f"in the sector, by {wt}Z")}</span></div>')
+                f'<span class="s">{T(f"nel settore (blocco 0–2000 ft), entro le {wt}Z", f"in the sector (block 0–2000 ft), by {wt}Z")}</span></div>')
     else:
         head = f'<div class="hd"><b class="sn">{sec}</b><span class="s">{T("nessun fenomeno nel modello", "no phenomena in the model")}</span></div>'
     rings = ""
@@ -3485,8 +3485,8 @@ if(T!=null&&rh!=null&&T>=-5&&T<=28){cb=((code||rh>=95)&&T>=0&&T<=25)?3:(rh>=80&&
 var sp=(T==null||Td==null)?null:T-Td,o={cape:[R(cape),lv3(cape,300,1000,2000)],wind:[w==null?null:R(w),lv3(w,15,25,35)],gust:[gu==null?null:R(gu),lv3(gu,20,30,40)],frz:[ft,ft==null?null:ft<=3000?3:ft<=6000?2:ft<=9000?1:0],
 clouds:[ct[0],cl],ice:[RK[ice],ice],turb:[RK[tb],tb],temp:[T==null?"n/d":R(T)+"/"+(Td==null?"n/d":R(Td)),sp==null?null:sp<=2?2:sp<=4?1:0],carb:[RK[cb],cb],code:[code||"NIL",codeLvl(code)]},x=o[key];if(ix===0)ctr=x;if(!best||(x[1]||0)>(best[1]||0))best=x});var x=best;
 S.push({t:h.time[i].slice(11,13),v:x[0],l:x[1]==null?0:x[1],n:(typeof x[0]==="number")?x[0]:null});S2.push({t:h.time[i].slice(11,13),v:ctr[0],l:ctr[1]==null?0:ctr[1]})}
-var un={cape:" J/kg",wind:" kt",gust:" kt",frz:" ft"}[key]||"",html='<h4>'+tr2("Prospettiva oraria · ","Hourly outlook · ")+ap+(PT.length>1?tr2(" e settori fino a 50 NM (valore peggiore)"," and sectors up to 50 NM (worst value)"):"")+'</h4><div class="ogrid">'+S.map(function(x){return '<div class="oc c'+x.l+'"><i>'+x.t+'Z</i><b>'+(x.v==null?"n/d":x.v)+'</b></div>'}).join("")+'</div>';
-if(PT.length>1&&S2.some(function(x,i){return x.l!==S[i].l||x.v!==S[i].v}))html+='<div class="s" style="margin-top:8px"><b>'+tr2("Solo sull'aeroporto LIRU","At LIRU airport only")+'</b> '+tr2("(è il punto usato da METAR e TAF fittizi; i riquadri sopra includono anche i settori fino a 50 NM, quindi possono essere più severi):","(the point used by the model METAR and TAF; the boxes above also include sectors up to 50 NM, so they can be more severe):")+'</div><div class="ogrid">'+S2.map(function(x){return '<div class="oc c'+x.l+'"><i>'+x.t+'Z</i><b>'+(x.v==null?"n/d":x.v)+'</b></div>'}).join("")+'</div>';
+var un={cape:" J/kg",wind:" kt",gust:" kt",frz:" ft"}[key]||"",html='<h4>'+tr2("Prospettiva oraria · ","Hourly outlook · ")+ap+(PT.length>1?tr2(" (suolo) e settori fino a 50 NM, blocco 0–2000 ft (valore peggiore)"," (surface) and sectors up to 50 NM, block 0–2000 ft (worst value)"):"")+'</h4><div class="ogrid">'+S.map(function(x){return '<div class="oc c'+x.l+'"><i>'+x.t+'Z</i><b>'+(x.v==null?"n/d":x.v)+'</b></div>'}).join("")+'</div>';
+if(PT.length>1&&S2.some(function(x,i){return x.l!==S[i].l||x.v!==S[i].v}))html+='<div class="s" style="margin-top:8px"><b>'+tr2("Solo sull'aeroporto LIRU, al suolo (GND)","At LIRU airport only, surface (GND)")+'</b> '+tr2("(è il punto usato da METAR e TAF fittizi; i riquadri sopra includono anche i settori fino a 50 NM (blocco 0–2000 ft), quindi possono essere più severi):","(the point used by the model METAR and TAF; the boxes above also include sectors up to 50 NM (block 0–2000 ft), so they can be more severe):")+'</div><div class="ogrid">'+S2.map(function(x){return '<div class="oc c'+x.l+'"><i>'+x.t+'Z</i><b>'+(x.v==null?"n/d":x.v)+'</b></div>'}).join("")+'</div>';
 var mx=Math.max.apply(null,S.map(function(x){return x.l})),f2=-1,l2=-1;S.forEach(function(x,i){if(x.l>=2){if(f2<0)f2=i;l2=i}});var av=function(a2,b2){var q=S.slice(a2,b2);return q.reduce(function(s2,x){return s2+x.l},0)/Math.max(1,q.length)},
 tr=av(S.length-4,S.length)-av(0,4),txt=[];
 if(mx===0)txt.push(tr2("Valori nei limiti per tutte le prossime 12 ore.","Values within limits for the whole next 12 hours."));
@@ -4978,7 +4978,7 @@ def office_html(points, center, h_all, td, now, risks, frz_ft, charts=None, swl_
             + h2("Evoluzione nelle prossime 24 ore", "Evolution over the next 24 hours", "Évolution sur les 24 prochaines heures", "Evolución en las próximas 24 horas") + ev
             + h2("Fenomeni significativi", "Significant phenomena", "Phénomènes significatifs", "Fenómenos significativos") + ph + tr_txt
             + h2("Quota di zero termico, ghiaccio, turbolenza", "Freezing level, icing, turbulence", "Isotherme 0 °C, givrage, turbulence", "Isoterma 0 °C, engelamiento, turbulencia") + f'<div class="s">{alt}</div>'
-            + (h2("Settori interessati (25 e 50 NM)", "Sectors involved (25 and 50 NM)", "Secteurs concernés (25 et 50 NM)", "Sectores afectados (25 y 50 NM)") + secs_html if secs_html else "")
+            + (h2("Settori interessati (25 e 50 NM, blocco 0–2000 ft)", "Sectors involved (25 and 50 NM, block 0–2000 ft)", "Secteurs concernés (25 et 50 NM, bloc 0–2000 ft)", "Sectores afectados (25 y 50 NM, bloque 0–2000 ft)") + secs_html if secs_html else "")
             + h2("Orografia", "Terrain", "Relief", "Orografía") + '<div id="of-orog" class="s">…</div>'
             + '</div><div class="osec" data-s="a" style="display:none">' + (sigtxt or "") + '</div>'
             + '<div class="osec" data-s="g" style="display:none">'
@@ -5136,7 +5136,7 @@ def render(points, metars, now, missing=(), sat=None, grid=None, apdata=None, da
 <title>Briefing meteo LIRU</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet"><style>{CSS}</style></head><body data-wx="{wx}">
 {LANG_JS}
 {gate_html()}{tour_html()}
-<header class="appbar"><div class="ttl"><span class="sweep"></span><div><h1>Briefing meteo LIRU</h1><div class="mut sub">50 NM · {MODEL} · {now:%H:%M}Z · v10.43</div><div class="mut sub" id="eph-top"></div></div></div>
+<header class="appbar"><div class="ttl"><span class="sweep"></span><div><h1>Briefing meteo LIRU</h1><div class="mut sub">50 NM · {MODEL} · {now:%H:%M}Z · v10.44</div><div class="mut sub" id="eph-top"></div></div></div>
 <div class="rt">{age_js}<button id="rf" class="rf" aria-label="Aggiorna / Refresh" title="Aggiorna / Refresh">⟳</button><div class="lang"><button data-l="it">IT</button><button data-l="en">EN</button><button data-l="fr">FR</button><button data-l="es">ES</button></div></div></header>
 {banner_html(points, now)}
 <main>
