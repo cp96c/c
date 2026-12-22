@@ -3353,6 +3353,14 @@ body:has(#t-map.on) .banner{display:none!important}
 #t-map>.mapcard .viewbar{right:auto;width:300px}
 }
 """
+CSS += r"""
+.dk-tabs{display:flex;gap:8px;padding:0 12px 10px}.dk-t{flex:1;padding:8px;border-radius:12px;border:1.5px solid rgba(255,255,255,.28);background:transparent;color:inherit;font:inherit;font-weight:700;font-size:13px;cursor:pointer}.dk-t.on{background:#c8102e;border-color:#c8102e;color:#fff}
+.dk-p[hidden]{display:none}.dock[data-p="t"] .dk-b{max-height:min(52dvh,560px)}
+.dock #rw{display:block!important}.dock #dk-pt h2{margin:14px 0 6px}
+.pbr{display:flex;flex-wrap:wrap;gap:4px;margin:4px 0 6px}.pbh{min-width:28px;text-align:center;padding:3px 4px;border-radius:7px;font-size:12px;font-weight:800;color:#fff;background:#2e9e4f}.pbh.c1{background:#e0b400;color:#222}.pbh.c2{background:#f29a3c;color:#222}.pbh.c3{background:#d4001a}
+.pbtn{margin-top:4px;padding:7px 10px;border-radius:10px;border:0;background:#c8102e;color:#fff;font-weight:700;font-size:12px;cursor:pointer}
+@media (min-width:900px){.dock[data-p="t"]{width:460px}.dock[data-p="t"] .dk-b{max-height:calc(100dvh - 300px)}}
+"""
 MAP_HTML = """<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <div class="card mapcard">
 <div class="viewbar"><label for="ap"><span class="it">Vista</span><span class="en">View</span></label><select id="ap"><option value="" data-it="LIRU · 50 NM" data-en="LIRU · 50 NM">LIRU · 50 NM</option><option value="IT" data-it="Italia intera" data-en="Whole Italy">Italia intera</option>__APOPT__</select></div>
@@ -3397,7 +3405,8 @@ d.borders.forEach(function(l){L.polyline(ll(l),{color:K.ln,weight:1,opacity:.5,d
 LC.forEach(function(l){map.removeLayer(l)})}).catch(function(){});
 [25,50].forEach(function(r){L.circle(C,{radius:r*1852,color:K.ring,weight:1,opacity:.55,dashArray:"2 6",fill:false,interactive:false}).addTo(map);
 L.marker([C[0]+r/60,C[1]],{interactive:false,icon:L.divIcon({className:"rl",iconSize:[0,0],html:"<div>"+r+" NM</div>"})}).addTo(map)});
-D.a.forEach(function(a){L.circleMarker([a[1],a[2]],{radius:3.5,color:K.ar,weight:1,fillColor:K.land,fillOpacity:1,interactive:false}).addTo(map)
+function pickAp(code){if(BRK)return;var s=$("ap");if(!s)return;if(code==="LIRU")s.value="";else if([].some.call(s.options,function(o){return o.value===code}))s.value=code;else return;s.onchange()}
+map.createPane("aph").style.zIndex=430;D.a.forEach(function(a){if(!a[3])L.circleMarker([a[1],a[2]],{pane:"aph",radius:14,stroke:false,fillOpacity:0,bubblingMouseEvents:false}).on("click",function(){pickAp(a[0])}).addTo(map);L.circleMarker([a[1],a[2]],{radius:3.5,color:K.ar,weight:1,fillColor:K.land,fillOpacity:1,interactive:false}).addTo(map)
 .bindTooltip(a[0],{permanent:true,direction:"bottom",offset:[0,4],className:a[3]?"loc":""})});
 L.marker(C,{interactive:false,icon:L.divIcon({className:"liru",iconSize:[0,0],html:'<div class="ping"></div><div class="lm"></div><div class="ll">LIRU</div>'})}).addTo(map);
 fetch("airspace.json").then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(j){AIRD=j.data||[];var AC={4:"#ff5a8a",13:"#ff5a8a",7:"#4da3ff",26:"#4da3ff",1:"#ff3b30",2:"#ff3b30",3:"#ff3b30"};
@@ -3878,7 +3887,7 @@ ord.forEach(function(r,n){var id=r.p.id,open=CSEL===id;h+='<details class="ptd c
 +briefBlock("cons",sd.pm[id],esc(r.p.n),{nowhy:1,cls:[0,1,3][r.mx],pill:(TSEL?tr2("All'orario scelto: ","At the chosen time: "):tr2("Prossime ore: ","Next hours: "))+LVt[r.mx]})+orogBlock(sd.pm[id],[[r.p.lat,r.p.lon]],tr2("Orografia · ","Terrain · ")+esc(r.p.n))+consBlock(sd.cons,[id],{title:r.p.n,sub:tr2("blocco 2000–4000 ft","block 2000–4000 ft")})+'</details>'});return h}
 function gotoSlot(){if(!TSEL||!fr.length||typeof FT==="undefined")return;var j=FT.indexOf(TSEL);if(j>=0&&nr+j<fr.length)ix=nr+j}
 function openBr(k){openBr0(k);gotoSlot();if(fr.length)show(ix)}
-function openBr0(k){if(k!=="nav"&&APM){$("ap").value="";$("ap").onchange()}BRK=k;CONS=(k==="cons");TG=(k==="tg");TGD=null;TWD={};CONSD=null;CWD={};CSEL=null;CT.hidden=true;MC.classList.toggle("big",k==="tg");fillTimes();document.getElementById("nav-sel").hidden=k!=="nav";document.getElementById("brief-host").appendChild(MC);if(k==="cons")MC.parentNode.insertBefore(CT,MC);NAV.clearLayers();brBtns();
+function openBr0(k){if(k!=="nav"&&APM){$("ap").value="";$("ap").onchange()}BRK=k;CONS=(k==="cons");TG=(k==="tg");TGD=null;TWD={};CONSD=null;CWD={};CSEL=null;CT.hidden=true;MC.classList.toggle("big",k==="tg");fillTimes();document.getElementById("nav-sel").hidden=k!=="nav";if(window.__dockOpen)window.__dockOpen("t");NAV.clearLayers();brBtns();
 if(k==="tg"){var R5=5;L.circle(C,{radius:R5*1852,color:"#4da3ff",weight:2,dashArray:"6 4",fill:false,interactive:false}).addTo(NAV);var cpT=[{lat:C[0],lon:C[1],s:null,r:0}];
 Object.keys(D.sb).forEach(function(kk){var bb=D.sb[kk],poly=[C];for(var q=0;q<11;q++)poly.push(destp(C[0],C[1],bb-22.5+4.5*q,R5));
 TWD[kk]={w:L.polygon(poly,{color:"#888",weight:1,fillOpacity:.06,interactive:false}).addTo(NAV),l:L.marker(destp(C[0],C[1],bb,4.1),{interactive:false,icon:pillIcon(kk,null,"")}).addTo(NAV)};
@@ -3944,11 +3953,15 @@ if(BRK&&typeof BRR==="function")try{BRR()}catch(e){}
 }).catch(function(e){el.innerHTML='<div class="s">'+tr2("Dati non disponibili: ","Data not available: ")+esc(e&&e.message||e)+'</div>'})}
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",initBr);else initBr();
 setTimeout(bhRun,600);(function(){var x=document.getElementById("nv-a"),y=document.getElementById("nv-b");[x,y].forEach(function(e){if(e)e.addEventListener("change",bhRun)})})();
-var CPL=L.layerGroup().addTo(map),PRB=null;
+map.createPane("cpp").style.zIndex=440;var CPL=L.layerGroup().addTo(map),PRB=null;
 function cplSync(){var on=MC.parentNode&&MC.parentNode.id==="t-map"&&$("ccp")&&$("ccp").checked;if(on&&!map.hasLayer(CPL))CPL.addTo(map);if(!on&&map.hasLayer(CPL))map.removeLayer(CPL)}
-(D.cpt||[]).forEach(function(q){var m=L.circleMarker([q.lat,q.lon],{radius:6,color:"#fff",weight:2,fillColor:"#2aa8e0",fillOpacity:1,bubblingMouseEvents:false}).addTo(CPL);m.bindTooltip(q.n,{permanent:true,direction:"right",offset:[6,0],className:"loc"});m.on("click",function(){probe(q.lat,q.lon,q.n)})});
+(D.cpt||[]).forEach(function(q){var m=L.circleMarker([q.lat,q.lon],{pane:"cpp",radius:6,color:"#fff",weight:2,fillColor:"#2aa8e0",fillOpacity:1,bubblingMouseEvents:false}).addTo(CPL);m.bindTooltip(q.n,{permanent:true,direction:"right",offset:[6,0],className:"loc"});m.on("click",function(){probe(q.lat,q.lon,q.n,q.id)})});
 $("ccp").onchange=cplSync;$("csec").onchange=function(){SECV=this.checked;if(fr.length)show(ix)};
-function probe(lat,lon,name){var key=(ix>=nr&&FT[ix-nr])?FT[ix-nr]:new Date().toISOString().slice(0,13)+":00",hd=(name?'<b>'+esc(name)+'</b> · ':'')+lat.toFixed(3)+", "+lon.toFixed(3)+" · "+key.slice(11,16)+"Z";
+function bestHrs(h,id){var sl=[];dayHours(14).forEach(function(t){var jj=h.time.indexOf(t);if(jj<0)return;sl.push({t:t,l:vfrRisk("cons",hourM(h,jj)).lvl||0})});if(!sl.length)return "";
+var mn=Math.min.apply(null,sl.map(function(x){return x.l})),bi=-1,bl=0,ci=-1,cl=0;sl.forEach(function(x,i){if(x.l===mn){if(ci<0){ci=i;cl=0}cl++;if(cl>bl){bl=cl;bi=ci}}else ci=-1});
+var tx0=bi>=0?(tr2("Ore migliori: ","Best hours: ")+sl[bi].t.slice(11,13)+"–"+("0"+((+sl[bi+bl-1].t.slice(11,13)+1)%24)).slice(-2)+"Z · "+[tr2("attività possibile","activity possible"),tr2("limitata","limited"),tr2("limitata","limited"),tr2("non possibile","not possible")][mn]):"";
+return '<div class="s"><b>'+tx0+'</b></div><div class="pbr">'+sl.map(function(x){return '<span class="pbh c'+x.l+'">'+x.t.slice(11,13)+'</span>'}).join("")+'</div><button type="button" class="pbtn" onclick="window.__consOpen&&window.__consOpen(\\''+esc(id)+'\\')">'+tr2("Apri briefing Consolidamento","Open Consolidation briefing")+'</button>'}
+function probe(lat,lon,name,id){var key=(ix>=nr&&FT[ix-nr])?FT[ix-nr]:new Date().toISOString().slice(0,13)+":00",hd=(name?'<b>'+esc(name)+'</b> · ':'')+lat.toFixed(3)+", "+lon.toFixed(3)+" · "+key.slice(11,16)+"Z";
 if(PRB)map.closePopup(PRB);PRB=L.popup({maxWidth:260,className:"prb"}).setLatLng([lat,lon]).setContent(hd+'<div class="s">'+tr2("Carico i valori…","Loading values…")+'</div>').openOn(map);
 function rq(m){return fetch("https://api.open-meteo.com/v1/forecast?latitude="+lat.toFixed(3)+"&longitude="+lon.toFixed(3)+"&hourly="+NVARS+"&models="+m+"&wind_speed_unit=kn&timezone=UTC&forecast_hours=40").then(function(r){if(!r.ok)throw new Error("HTTP "+r.status);return r.json()})}
 rq(D.br.best||"icon_eu").catch(function(){return rq("icon_eu")}).then(function(d){var h=d.hourly,j=h.time.indexOf(key);if(j<0)j=0;var m=hourM(h,j),wd=h.wind_direction_10m?h.wind_direction_10m[j]:null,R=Math.round,
@@ -3956,15 +3969,18 @@ row=function(a,b){return '<tr><td>'+a+'</td><td><b>'+b+'</b></td></tr>'},nb=func
 PRB.setContent(hd+'<table class="prt">'+row(tr2("Fenomeno","Phenomenon"),m.code||"NIL")+row(tr2("Vento","Wind"),(wd==null?"":R(wd)+"° ")+R(m.wind||0)+" kt · "+tr2("raff. ","gust ")+R(m.gust||0))
 +row("CAPE",R(m.cape||0)+" J/kg")+row(tr2("Pioggia","Rain"),(m.precip||0).toFixed(1)+" mm/h")+row(tr2("Temp / Td","Temp / Td"),(m.temp==null?"n/d":R(m.temp))+"° / "+(m.spr==null||m.temp==null?"n/d":R(m.temp-m.spr))+"°")
 +row(tr2("Nubi b/m/a","Cloud l/m/h"),nb(m.lo)+" / "+nb(m.mi)+" / "+nb(m.hi))+row(tr2("Base nubi","Cloud base"),m.base==null?"n/d":"~"+m.base+" ft")+row(tr2("Visibilità","Visibility"),m.vis==null?"n/d":(m.vis/1000).toFixed(1)+" km")
-+row(tr2("Zero termico","Freezing lvl"),m.frz==null?"n/d":m.frz+" ft")+'</table><div class="s">'+tr2("Modello ","Model ")+esc(D.mi&&D.mi.name||"")+tr2(" · stima, non ufficiale"," · estimate, unofficial")+'</div>')}).catch(function(e){PRB.setContent(hd+'<div class="s">'+tr2("Dati non disponibili: ","Data not available: ")+esc(e&&e.message||e)+'</div>')})}
++row(tr2("Zero termico","Freezing lvl"),m.frz==null?"n/d":m.frz+" ft")+'</table>'+(id?bestHrs(h,id):"")+'<div class="s">'+tr2("Modello ","Model ")+esc(D.mi&&D.mi.name||"")+tr2(" · stima, non ufficiale"," · estimate, unofficial")+'</div>')}).catch(function(e){PRB.setContent(hd+'<div class="s">'+tr2("Dati non disponibili: ","Data not available: ")+esc(e&&e.message||e)+'</div>')})}
 map.on("click",function(e){if(!(MC.parentNode&&MC.parentNode.id==="t-map"))return;probe(e.latlng.lat,e.latlng.lng)});
 function fitMap(){var ab=document.querySelector(".appbar"),tb=document.querySelector(".tabbar");if(!ab||!tb)return;var tbh=tb.getBoundingClientRect().top>window.innerHeight/2?tb.offsetHeight:0,H=Math.max(300,window.innerHeight-ab.getBoundingClientRect().bottom-tbh-2),r=document.documentElement.style;r.setProperty("--mh",H+"px");r.setProperty("--tbh",tbh+"px");var dk=document.getElementById("dock");if(dk)r.setProperty("--shh",dk.offsetHeight+"px");setTimeout(function(){map.invalidateSize(false)},50)}
 window.addEventListener("resize",fitMap);window.__fitMap=fitMap;setTimeout(fitMap,100);setTimeout(fitMap,800);
-function dockInit(){var dk=document.getElementById("dock"),h=document.getElementById("dk-h");if(!dk||!h)return;h.onclick=function(){dk.classList.toggle("open");setTimeout(fitMap,60)};if(window.ResizeObserver)new ResizeObserver(fitMap).observe(dk);
+function dockInit(){var dk=document.getElementById("dock"),h=document.getElementById("dk-h");if(!dk||!h)return;h.onclick=function(){dk.classList.toggle("open");setTimeout(fitMap,60)};
+function setP(p){dk.querySelectorAll(".dk-t").forEach(function(b){b.classList.toggle("on",b.getAttribute("data-p")===p)});var a=document.getElementById("dk-pm"),b2=document.getElementById("dk-pt");if(a)a.hidden=p!=="m";if(b2)b2.hidden=p!=="t";dk.setAttribute("data-p",p)}
+window.__dockOpen=function(p){if(p)setP(p);dk.classList.add("open");setTimeout(fitMap,60)};
+dk.querySelectorAll(".dk-t").forEach(function(b){b.onclick=function(){var p=b.getAttribute("data-p");if(dk.classList.contains("open")&&dk.getAttribute("data-p")===p){dk.classList.remove("open")}else{setP(p);dk.classList.add("open")}setTimeout(fitMap,60)}});dk.setAttribute("data-p","m");if(window.ResizeObserver)new ResizeObserver(fitMap).observe(dk);
 var al=document.getElementById("aptl"),da=document.getElementById("dk-a");if(al&&da&&window.MutationObserver){var f=function(){da.textContent=al.textContent};f();new MutationObserver(f).observe(al,{childList:true,characterData:true,subtree:true})}}
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",dockInit);else dockInit();
-window.__mount=function(host){if(host){host.appendChild(MC)}else{var h=document.getElementById("t-map");if(MC.parentNode!==h){h.insertBefore(MC,h.firstChild);NAV.clearLayers();MC.classList.remove("big");if(APM&&BRK==="nav"){$("ap").value="";$("ap").onchange()}fitTo(L.latLng(C).toBounds(190000));CONS=false;TG=false;CT.hidden=true;CONSD=null;if(fr.length)show(ix)}}setTimeout(function(){map.invalidateSize()},60)};
-window.__brShow=function(){if(BRK){document.getElementById("brief-host").appendChild(MC);setTimeout(function(){map.invalidateSize()},60)}};
+window.__consOpen=function(id){map.closePopup();openBr("cons");CSEL=id};window.__mount=function(host){if(host){host.appendChild(MC)}else{var h=document.getElementById("t-map");if(MC.parentNode!==h){h.insertBefore(MC,h.firstChild);NAV.clearLayers();MC.classList.remove("big");if(APM&&BRK==="nav"){$("ap").value="";$("ap").onchange()}fitTo(L.latLng(C).toBounds(190000));CONS=false;TG=false;CT.hidden=true;CONSD=null;if(fr.length)show(ix)}}setTimeout(function(){map.invalidateSize()},60)};
+window.__brShow=function(){};
 window.__brLang=function(){brBtns();if(BRR)BRR()};
 window.__br={risk:vfrRisk,open:openBr};
 var LAY={geocolour:"mtg_fd:rgb_geocolour",ir:"mtg_fd:ir105_hrfi"},fr=[],rad=[],sat=[],ix=0,tm=null,run=true,nr=0,FG=[];
@@ -4645,7 +4661,7 @@ var tabs=document.querySelectorAll(".tab"),tb=document.querySelectorAll(".tabbar
 var ab=document.querySelector(".appbar");if(ab)document.documentElement.style.setProperty("--abh",ab.offsetHeight+"px");(function(){var g=document.getElementById("gate");if(!g)return;var ok=false;try{ok=sessionStorage.getItem("acc")==="1"}catch(e){}
 if(ok)return;g.classList.add("on");document.body.style.overflow="hidden";var ck=document.getElementById("gate-ck"),bt=document.getElementById("gate-ok");
 ck.onchange=function(){bt.disabled=!ck.checked};bt.onclick=function(){if(!ck.checked)return;try{sessionStorage.setItem("acc","1")}catch(e){}g.classList.remove("on");document.body.style.overflow="";if(window.__tourGo)setTimeout(window.__tourGo,250)}})();
-var BG=["office","brief","risk"];
+var BG=["office","risk"];
 (function(){var R=document.getElementById("tour");if(!R)return;var st=[].slice.call(document.querySelectorAll("#tour-src .tour-s")),i=0,hl=document.getElementById("tour-hl"),c=document.getElementById("tour-c"),nx=document.getElementById("tour-next");
 function pos(){var s=st[i];if(!s)return;var el=document.querySelector(s.dataset.sel);if(!el)return;var r=el.getBoundingClientRect(),vh=innerHeight,p=6;
 hl.style.left=(r.left-p)+"px";hl.style.top=(r.top-p)+"px";hl.style.width=(r.width+2*p)+"px";hl.style.height=Math.min(r.height,vh)+2*p+"px";
@@ -4661,8 +4677,8 @@ nx.onclick=function(){if(i>=st.length-1){end();return}i++;show()};document.getEl
 addEventListener("resize",pos);addEventListener("scroll",pos,true);
 var re=document.getElementById("tour-re");if(re)re.onclick=start;window.__tourGo=go;
 var g=document.getElementById("gate");if(!g||!g.classList.contains("on"))setTimeout(go,600)})();
-function openTab(id){tabs.forEach(function(t){t.classList.toggle("on",t.id==="t-"+id)});var gid=BG.indexOf(id)>=0?"office":id;tb.forEach(function(x){x.classList.toggle("on",x.dataset.t===gid)});try{if(BG.indexOf(id)>=0)sessionStorage.setItem("sub",id)}catch(e){}
-if(id==="map"&&window.__mount)window.__mount(null);if(id==="brief"&&window.__brShow)window.__brShow();
+function openTab(id){if(id==="brief"){id="map";if(window.__dockOpen)window.__dockOpen("t")}tabs.forEach(function(t){t.classList.toggle("on",t.id==="t-"+id)});var gid=BG.indexOf(id)>=0?"office":id;tb.forEach(function(x){x.classList.toggle("on",x.dataset.t===gid)});try{if(BG.indexOf(id)>=0)sessionStorage.setItem("sub",id)}catch(e){}
+if(id==="map"&&window.__mount)window.__mount(null);
 if(window.__map)setTimeout(function(){window.__map.invalidateSize()},60);window.scrollTo(0,0)}
 tb.forEach(function(b){b.onclick=function(){var t=b.dataset.t;if(t==="office"){try{t=sessionStorage.getItem("sub")||"office"}catch(e){t="office"}}openTab(t)}});
 document.querySelectorAll(".subbar button").forEach(function(b){b.onclick=function(){openTab(b.dataset.go)}});
@@ -5372,7 +5388,7 @@ def render(points, metars, now, missing=(), sat=None, grid=None, apdata=None, da
     panel_js = PANEL_JS.replace("__INFO__", json.dumps(info_dict(), ensure_ascii=False))
     tabs = [("map", "🗺️", "Aeroporti", "Airports"), ("office", "🧭", "Briefing", "Briefing"), ("info", "ℹ️", "Info", "Info")]
     on = ' class="on"'
-    SUBS = [("office", "📋", "Meteo", "Weather"), ("brief", "🛫", "Training", "Training"), ("risk", "⚠️", "Rischio", "Risk")]
+    SUBS = [("office", "📋", "Meteo", "Weather"), ("risk", "⚠️", "Rischio", "Risk")]
     def subbar(cur):
         return '<div class="subbar">' + "".join(f'<button data-go="{k}"{on if k == cur else ""}><span class="ic">{ic}</span>{T(a, b)}</button>' for k, ic, a, b in SUBS) + '</div>'
     nav = "".join(f'<button data-t="{k}"{on if k == "map" else ""}><span class="ic">{ic}</span>{T(a, b)}</button>' for k, ic, a, b in tabs)
@@ -5381,20 +5397,18 @@ def render(points, metars, now, missing=(), sat=None, grid=None, apdata=None, da
 <title>Briefing meteo LIRU</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet"><style>{CSS}</style></head><body data-wx="{wx}">
 {LANG_JS}
 {gate_html()}{tour_html()}
-<header class="appbar"><div class="ttl"><span class="sweep"></span><div><h1>Briefing meteo LIRU</h1><div class="mut sub">50 NM · {MODEL} · {now:%H:%M}Z · v10.52</div><div class="mut sub" id="eph-top"></div></div></div>
+<header class="appbar"><div class="ttl"><span class="sweep"></span><div><h1>Briefing meteo LIRU</h1><div class="mut sub">50 NM · {MODEL} · {now:%H:%M}Z · v10.53</div><div class="mut sub" id="eph-top"></div></div></div>
 <div class="rt">{age_js}<button id="rf" class="rf" aria-label="Aggiorna / Refresh" title="Aggiorna / Refresh">⟳</button><div class="lang"><button data-l="it">IT</button><button data-l="en">EN</button><button data-l="fr">FR</button><button data-l="es">ES</button></div></div></header>
 {banner_html(points, now)}
 <main>
-<section id="t-map" class="tab on">{map_card}<div id="dock" class="dock"><button type="button" class="dk-h" id="dk-h"><span class="dk-j c{jl_}">{jl_w}</span><span class="dk-w">{jl_t}</span><span class="dk-a" id="dk-a">LIRU</span><span class="dk-r">▲</span></button><div class="dk-b" id="dk-b"><div class="card" id="aptop"><div class="s" id="aptiles-s">{liru_ph} · {T("Regime", "Regime")}: {regime(points)}<br>{top}</div><div id="aptiles-m">{missing_note(missing)}</div></div>
+<section id="t-map" class="tab on">{map_card}<div id="dock" class="dock"><button type="button" class="dk-h" id="dk-h"><span class="dk-j c{jl_}">{jl_w}</span><span class="dk-w">{jl_t}</span><span class="dk-a" id="dk-a">LIRU</span><span class="dk-r">▲</span></button><div class="dk-tabs"><button type="button" class="dk-t on" data-p="m">🧭 {T("Meteo", "Weather")}</button><button type="button" class="dk-t" data-p="t">🛫 Training</button></div><div class="dk-b" id="dk-b"><div class="dk-p" id="dk-pm"><div class="card" id="aptop"><div class="s" id="aptiles-s">{liru_ph} · {T("Regime", "Regime")}: {regime(points)}<br>{top}</div><div id="aptiles-m">{missing_note(missing)}</div></div>
 <div class="card" id="aptiles"><h2 id="aptl">LIRU</h2><div class="tiles" id="aptiles-b">{tiles}</div>
 <div class="s tip">{T("Tocca una tessera per capire cosa significa e vedere la prospettiva oraria.", "Tap a tile to see what it means and its hourly outlook.")}</div></div>{eph_card()}
 
 <div class="card" id="notam-card" hidden><h2>NOTAM · <span id="nt-ap">LIRU</span></h2><div id="nt-b"></div><div class="s">{T("Indicativi, da servizio esterno: fa fede solo il NOTAM ufficiale.", "Indicative, from an external service: only the official NOTAM is authoritative.")}</div></div>
-<div class="mut hint">{T("Tocca un settore sulla mappa per METAR/TAF fittizi e immagine prevista.", "Tap a sector on the map for fictitious METAR/TAF and the forecast image.")}</div>{cards}{foot}</div></div></section>
+<div class="mut hint">{T("Tocca un settore sulla mappa per METAR/TAF fittizi e immagine prevista.", "Tap a sector on the map for fictitious METAR/TAF and the forecast image.")}</div>{cards}{foot}</div><div class="dk-p" id="dk-pt" hidden>{briefing_html()}<h2>{T("METAR e TAF", "METAR and TAF")}</h2><div class="s">{chip_key}</div><div class="chips2">{ap_chips}</div>{stations}{rwblk}{foot_s}</div></div></div></section>
 <section id="t-office" class="tab">{subbar("office")}{office}{foot_s}</section>
 <section id="t-risk" class="tab">{subbar("risk")}{risk_html()}{foot_s}</section>
-<section id="t-brief" class="tab">{subbar("brief")}{briefing_html()}<h2>{T("METAR e TAF", "METAR and TAF")}</h2><div class="s">{chip_key}</div><div class="chips2">{ap_chips}</div>{stations}{rwblk}{foot_s}</section>
-
 <section id="t-info" class="tab"><div class="card"><button type="button" id="tour-re" class="rreset">🧭 {T4("Rivedi la guida", "Replay the guide", "Revoir le guide", "Ver la guía otra vez")}</button></div>{PAL_HTML}{models_card()}{tutorial_html()}<div class="card"><h2>{T("Come leggere", "How to read")}</h2><div class="s">{legend}</div></div>
 <div class="card"><h2>{T("Stato dei dati", "Data status")}</h2><div class="s">{status}</div></div>
 <div class="card"><h2>{T("Crediti", "Credits")}</h2><div class="s">{credits}</div></div>{foot}</section>
