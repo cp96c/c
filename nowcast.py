@@ -3315,6 +3315,12 @@ CSS += r"""
 #rw>*{grid-column:1/-1}#rw>.rw-svg{grid-column:1;grid-row:3 / span 4;margin:8px 0}#rw>.rw-ctl{grid-column:1;grid-row:7;max-width:380px}
 #rw>.rw-xw,#rw>.rw-tab{grid-column:2}}
 """
+CSS += r"""
+.vwbar{display:flex;gap:8px;margin:8px 0}.ovb{flex:1;padding:10px;border-radius:12px;border:2px solid #c8102e;background:#fff;font-weight:700;color:#8a1020;font-size:15px}.ovb.on{background:#c8102e;color:#fff}
+.of-txtv{display:none;font-size:15px;line-height:1.45}.osec.vwx .of-txtv{display:block}.osec.vwx .of-riq{display:none}.of-txtv p{margin:8px 0 2px}
+.of-dt{border:1px solid #d9d9d9;border-radius:10px;margin:8px 0;background:#fff}.of-dt>summary{cursor:pointer;padding:11px 12px;font-weight:700;list-style:none}.of-dt>summary::-webkit-details-marker{display:none}
+.of-dt>summary::after{content:"▾";float:right}.of-dt[open]>summary::after{content:"▴"}.of-dt>div{padding:0 12px 10px}.of-sum{font-size:15px}
+"""
 MAP_HTML = """<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <div class="card mapcard">
 <div class="viewbar"><label for="ap"><span class="it">Vista</span><span class="en">View</span></label><select id="ap"><option value="" data-it="LIRU · 50 NM" data-en="LIRU · 50 NM">LIRU · 50 NM</option><option value="IT" data-it="Italia intera" data-en="Whole Italy">Italia intera</option>__APOPT__</select></div>
@@ -4619,7 +4625,7 @@ var sh=document.getElementById("sheet");
 function openInfo(k){var d=INFO[k];if(!d)return;document.getElementById("sh-t").innerHTML=d[0];document.getElementById("sh-b").innerHTML=d[1];sh.hidden=false;document.body.classList.add("noscroll")}
 function closeInfo(){sh.hidden=true;document.body.classList.remove("noscroll")}
 function syncTiles(){var a=document.getElementById("aptiles-b"),b=document.getElementById("of-tiles"),os=document.getElementById("of-tt");if(!a||!b||(os&&os.value))return;var sel=(b.querySelector(".tile.sel")||{}).dataset;var k=sel&&sel.info;b.innerHTML=a.innerHTML;var h=document.getElementById("of-tl-h"),l=document.getElementById("aptl");if(h&&l)h.textContent=l.textContent;if(k){var q=b.querySelector('.tile[data-info="'+k+'"]');if(q)q.classList.add("sel")}}
-window.__showTile=function(k,go){var d=INFO[k],det=document.getElementById("of-tdet");if(!d||!det)return false;syncTiles();var q=document.querySelector('#of-tiles .tile[data-info="'+k+'"]');document.querySelectorAll("#of-tiles .tile").forEach(function(x){x.classList.remove("sel")});if(q)q.classList.add("sel");
+window.__showTile=function(k,go){var d=INFO[k],det=document.getElementById("of-tdet");if(!d||!det)return false;var rb=document.querySelector('.ovb[data-v="r"]');if(rb)rb.click();syncTiles();var q=document.querySelector('#of-tiles .tile[data-info="'+k+'"]');document.querySelectorAll("#of-tiles .tile").forEach(function(x){x.classList.remove("sel")});if(q)q.classList.add("sel");
 det.innerHTML="<h4>"+d[0]+"</h4><div>"+d[1]+"</div>";if(window.__tileOutlook)window.__tileOutlook(k,det);
 if(go){try{sessionStorage.setItem("sub","office")}catch(x){}openTab("office");var c=document.querySelector('#office .och[data-s="b"]');if(c)c.click()}
 setTimeout(function(){var z=document.getElementById("of-tl");if(z&&z.scrollIntoView)z.scrollIntoView({behavior:"smooth",block:"start"})},go?120:0);return true};
@@ -4987,9 +4993,8 @@ def spot_data(points):
     return out
 
 
-def spot_html(spot):
+def spot_html(spot, part="all"):
     sp = (spot or [])[:12]
-    names = [(" ", "Improbabile", "Unlikely"), ("c1", "Possibile", "Possible"), ("c2", "Altamente possibile", "Highly possible"), ("c3", "Stima", "Estimate")]
     head = '<div class="s"><b>' + T("Spot di pioggia su LIRU", "Rain spots over LIRU") + "</b> · " + T("probabilità di un rovescio breve (~20 min)", "probability of a brief shower (~20 min)") + "</div>"
     if not sp:
         return head
@@ -4999,7 +5004,19 @@ def spot_html(spot):
         f'<div class="s"><b>{x["t"][11:13]}Z</b> {x["lab"]}{"" if x["lab"].endswith("%") else " (" + str(x["p"]) + "%)"} · {T(x["it"], x["en"])}</div>' for x in sp if x["l"])
     leg = ('<div class="s mut">' + T("<30% improbabile · PROB30 possibile · PROB40 altamente possibile · ≥50% stima. Calcolo del cruscotto da rovesci a 25 e 50 NM, vento a 700 hPa e tempo di arrivo; non ufficiale: guarda il radar.",
                                       "<30% unlikely · PROB30 possible · PROB40 highly possible · ≥50% estimate. Dashboard estimate from showers at 25 and 50 NM, 700 hPa wind and arrival time; unofficial: check the radar.") + "</div>")
+    if part == "cells":
+        return head + '<div class="ogrid">' + cells + "</div>" + leg
+    if part == "lines":
+        return lines or ('<div class="s">' + T("Nessuna ora con probabilità di spot pari o superiore a PROB30.", "No hour with spot probability at or above PROB30.") + "</div>")
     return head + '<div class="ogrid">' + cells + "</div>" + lines + leg
+
+
+def spot_sentence(spot):
+    sp = [x for x in (spot or [])[:12] if x["l"]]
+    if not sp:
+        return T("nessuno spot atteso nelle prossime ore (sotto il 30%).", "no spot expected in the next hours (below 30%).")
+    m = max(sp, key=lambda x: x["p"])
+    return T(f'massimo {m["lab"]} alle {m["t"][11:13]}Z ({m["it"]}).', f'maximum {m["lab"]} at {m["t"][11:13]}Z ({m["en"]}).')
 
 
 def office_html(points, center, h_all, td, now, risks, frz_ft, charts=None, swl_ok=False, sigtxt="", swlh="", secs=()):
@@ -5088,6 +5105,11 @@ def office_html(points, center, h_all, td, now, risks, frz_ft, charts=None, swl_
                 "fr": f"Isotherme 0 °C vers {fz} ft. Givrage en nuage : {rk(il, 'fr')}. Turbulence (du sol à 5000 ft) : {rk(tl_, 'fr')}.",
                 "es": f"Isoterma 0 °C hacia {fz} ft. Engelamiento en nube: {rk(il, 'es')}. Turbulencia (del suelo a 5000 ft): {rk(tl_, 'es')}."}[k] for k in LG4))
     h2 = lambda a, b, c, d: "<h3>" + T4(a, b, c, d) + "</h3>"
+    dt = lambda a, b, c, d, body: '<details class="of-dt"><summary>' + T4(a, b, c, d) + "</summary><div>" + body + "</div></details>"
+    spots = spot_data(points)
+    JW = [("Basso", "Low", "Faible", "Bajo"), ("Moderato", "Moderate", "Modéré", "Moderado"), ("Alto", "High", "Élevé", "Alto"), ("Molto alto", "Very high", "Très élevé", "Muy alto")]
+    wph = max((p["ph"] for p in points if p.get("ph")), key=lambda c: RANK[c], default=None)
+    jl = max(pheno_cls(wph) or 0 if wph else 0, 0 if (cap or 0) < 300 else 1 if cap < 1000 else 2 if cap < 2000 else 3, 1 if any(x.get("lv", 0) >= 2 for x in spots) else 0)
     hdr = T4(f"{LBL['it']} · LIRU e area 50 NM · emesso alle {now:%H:%M}Z", f"{LBL['en']} · LIRU and 50 NM area · issued at {now:%H:%M}Z",
              f"{LBL['fr']} · LIRU et zone 50 NM · émis à {now:%H:%M}Z", f"{LBL['es']} · LIRU y área de 50 NM · emitido a las {now:%H:%M}Z")
     CH = (("b", "Bollettino", "Bulletin", "Bulletin", "Boletín"), ("a", "SIGMET / AIRMET", "SIGMET / AIRMET", "SIGMET / AIRMET", "SIGMET / AIRMET"), ("g", "GAFOR", "GAFOR", "GAFOR", "GAFOR"), ("c", "Carte", "Charts", "Cartes", "Cartas"))
@@ -5098,15 +5120,25 @@ def office_html(points, center, h_all, td, now, risks, frz_ft, charts=None, swl_
             f'<div class="s mut">{hdr}</div>'
             + chips
             + '<div class="osec" data-s="b">'
-            + '<div class="of-tl" id="of-tl"><h4>' + T4("Tessere meteo", "Weather tiles", "Tuiles météo", "Teselas meteo") + ' · <span id="of-tl-h">LIRU</span></h4><label class="tsel">' + T4("Orario", "Time", "Heure", "Hora") + '<select id="of-tt"></select></label><div class="tiles" id="of-tiles"></div><div class="s" id="of-ts"></div>'
+            + '<div class="of-p c' + str(jl) + ' of-sum"><b>' + T4("Giudizio sintetico: ", "Overall: ", "Synthèse : ", "Resumen: ") + T4(*JW[jl]) + '</b> · ' + T4(*(cs[k].split(";")[0].split(":")[0] + "." for k in LG4)) + '</div>'
+            + '<div class="vwbar"><button type="button" class="ovb on" data-v="r">' + T4("Riquadri", "Tiles", "Tuiles", "Teselas") + '</button><button type="button" class="ovb" data-v="x">' + T4("Testuale", "Text", "Texte", "Texto") + '</button></div>'
+              '<script>(function(){var o=document.currentScript.parentNode,bs=o.querySelectorAll(".ovb");function set(v){o.classList.toggle("vwx",v==="x");bs.forEach(function(b){b.classList.toggle("on",b.getAttribute("data-v")===v)});try{localStorage.setItem("ofv",v)}catch(e){}}'
+              'bs.forEach(function(b){b.onclick=function(){set(b.getAttribute("data-v"))}});var s="r";try{s=localStorage.getItem("ofv")||"r"}catch(e){}set(s)})()</script>'
+            + '<div class="of-tl of-riq" id="of-tl"><h4>' + T4("Tessere meteo", "Weather tiles", "Tuiles météo", "Teselas meteo") + ' · <span id="of-tl-h">LIRU</span></h4><label class="tsel">' + T4("Orario", "Time", "Heure", "Hora") + '<select id="of-tt"></select></label><div class="tiles" id="of-tiles"></div><div class="s" id="of-ts"></div>'
               '<div id="of-tdet" class="of-tdet s">' + T4("Tocca una tessera per vederne il significato e la prospettiva oraria.", "Tap a tile to see its meaning and hourly outlook.", "Touchez une tuile pour voir sa signification et la perspective horaire.", "Toque una tesela para ver su significado y la perspectiva horaria.") + '</div></div>'
-            + h2("Situazione generale", "General situation", "Situation générale", "Situación general") + f'<div class="s">{gen}</div>'
-            + h2("Evoluzione nelle prossime 24 ore", "Evolution over the next 24 hours", "Évolution sur les 24 prochaines heures", "Evolución en las próximas 24 horas") + ev
-            + spot_html(spot_data(points))
-            + h2("Fenomeni significativi", "Significant phenomena", "Phénomènes significatifs", "Fenómenos significativos") + ph + tr_txt
-            + h2("Quota di zero termico, ghiaccio, turbolenza", "Freezing level, icing, turbulence", "Isotherme 0 °C, givrage, turbulence", "Isoterma 0 °C, engelamiento, turbulencia") + f'<div class="s">{alt}</div>'
-            + (h2("Settori interessati (25 e 50 NM, blocco 0–2000 ft)", "Sectors involved (25 and 50 NM, block 0–2000 ft)", "Secteurs concernés (25 et 50 NM, bloc 0–2000 ft)", "Sectores afectados (25 y 50 NM, bloque 0–2000 ft)") + secs_html if secs_html else "")
-            + h2("Orografia", "Terrain", "Relief", "Orografía") + '<div id="of-orog" class="s">…</div>'
+            + '<div class="of-riq">' + spot_html(spots, "cells") + '</div>'
+            + '<div class="of-txtv">'
+            + '<p><b>' + T4("Situazione", "Situation", "Situation", "Situación") + '</b> ' + gen + '</p>'
+            + '<p><b>' + T4("Fenomeni", "Phenomena", "Phénomènes", "Fenómenos") + '</b></p>' + ph
+            + '<p><b>' + T4("Spot di pioggia", "Rain spots", "Averses isolées", "Chubascos aislados") + '</b> ' + spot_sentence(spots) + '</p>'
+            + '<p><b>' + T4("Quota e turbolenza", "Altitude and turbulence", "Altitude et turbulence", "Altitud y turbulencia") + '</b> ' + alt + '</p>'
+            + '</div>'
+            + dt("Evoluzione nelle prossime 24 ore", "Evolution over the next 24 hours", "Évolution sur les 24 prochaines heures", "Evolución en las próximas 24 horas", ev)
+            + dt("Fenomeni significativi e tendenza", "Significant phenomena and trend", "Phénomènes significatifs et tendance", "Fenómenos significativos y tendencia", ph + tr_txt)
+            + dt("Spot di pioggia: dettaglio ore", "Rain spots: hourly detail", "Averses isolées : détail horaire", "Chubascos aislados: detalle horario", spot_html(spots, "lines"))
+            + dt("Zero termico, ghiaccio, turbolenza", "Freezing level, icing, turbulence", "Isotherme 0 °C, givrage, turbulence", "Isoterma 0 °C, engelamiento, turbulencia", f'<div class="s">{alt}</div>')
+            + (dt("Settori interessati (25 e 50 NM, blocco 0–2000 ft)", "Sectors involved (25 and 50 NM, block 0–2000 ft)", "Secteurs concernés (25 et 50 NM, bloc 0–2000 ft)", "Sectores afectados (25 y 50 NM, bloque 0–2000 ft)", secs_html) if secs_html else "")
+            + dt("Orografia", "Terrain", "Relief", "Orografía", '<div id="of-orog" class="s">…</div>')
             + '</div><div class="osec" data-s="a" style="display:none">' + (sigtxt or "") + '</div>'
             + '<div class="osec" data-s="g" style="display:none">'
             + h2("GAFOR stimato", "Estimated GAFOR", "GAFOR estimé", "GAFOR estimado") + gafor_legend() + charts_html(charts, False, ("gafor_f",), False) + gafor_tab_html()
@@ -5263,7 +5295,7 @@ def render(points, metars, now, missing=(), sat=None, grid=None, apdata=None, da
 <title>Briefing meteo LIRU</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet"><style>{CSS}</style></head><body data-wx="{wx}">
 {LANG_JS}
 {gate_html()}{tour_html()}
-<header class="appbar"><div class="ttl"><span class="sweep"></span><div><h1>Briefing meteo LIRU</h1><div class="mut sub">50 NM · {MODEL} · {now:%H:%M}Z · v10.48</div><div class="mut sub" id="eph-top"></div></div></div>
+<header class="appbar"><div class="ttl"><span class="sweep"></span><div><h1>Briefing meteo LIRU</h1><div class="mut sub">50 NM · {MODEL} · {now:%H:%M}Z · v10.49</div><div class="mut sub" id="eph-top"></div></div></div>
 <div class="rt">{age_js}<button id="rf" class="rf" aria-label="Aggiorna / Refresh" title="Aggiorna / Refresh">⟳</button><div class="lang"><button data-l="it">IT</button><button data-l="en">EN</button><button data-l="fr">FR</button><button data-l="es">ES</button></div></div></header>
 {banner_html(points, now)}
 <main>
