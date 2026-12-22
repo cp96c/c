@@ -5109,7 +5109,31 @@ def office_html(points, center, h_all, td, now, risks, frz_ft, charts=None, swl_
     spots = spot_data(points)
     JW = [("Basso", "Low", "Faible", "Bajo"), ("Moderato", "Moderate", "Modéré", "Moderado"), ("Alto", "High", "Élevé", "Alto"), ("Molto alto", "Very high", "Très élevé", "Muy alto")]
     wph = max((p["ph"] for p in points if p.get("ph")), key=lambda c: RANK[c], default=None)
-    jl = max(pheno_cls(wph) or 0 if wph else 0, 0 if (cap or 0) < 300 else 1 if cap < 1000 else 2 if cap < 2000 else 3, 1 if any(x.get("lv", 0) >= 2 for x in spots) else 0)
+    c_ph = (pheno_cls(wph) or 0) if wph else 0
+    c_cp = 0 if (cap or 0) < 300 else 1 if cap < 1000 else 2 if cap < 2000 else 3
+    sp_hi = [x for x in spots if x.get("lv", 0) >= 2]
+    c_sp = 1 if sp_hi else 0
+    jl = max(c_ph, c_cp, c_sp)
+    why = {"it": [], "en": [], "fr": [], "es": []}
+    if jl > 0:
+        if c_ph == jl and wph:
+            ss = ", ".join(sorted({p.get("sector") for p in points[1:] if p.get("ph") == wph and p.get("sector")}, key=list(SECTORS).index)) or "LIRU"
+            tt = min((p.get("ph_time") or "99Z") for p in points if p.get("ph") == wph)
+            why["it"].append(f"{wph} nei settori {ss} entro le {tt}")
+            why["en"].append(f"{wph} in sectors {ss} by {tt}")
+            why["fr"].append(f"{wph} dans les secteurs {ss} avant {tt}")
+            why["es"].append(f"{wph} en los sectores {ss} antes de {tt}")
+        if c_cp == jl:
+            why["it"].append(f"CAPE {cap:.0f} J/kg ({capw})")
+            why["en"].append(f"CAPE {cap:.0f} J/kg ({capw})")
+            why["fr"].append(f"CAPE {cap:.0f} J/kg ({capw})")
+            why["es"].append(f"CAPE {cap:.0f} J/kg ({capw})")
+        if c_sp and jl <= 1:
+            m_ = max(sp_hi, key=lambda x: x["p"])
+            for k_ in LG4:
+                why[k_].append(("spot di pioggia " if k_ == "it" else "rain spot ") + f'{m_["lab"]} {m_["t"][11:13]}Z')
+    nowhy = ("nessun fenomeno significativo, CAPE bassa", "no significant phenomena, low CAPE", "aucun phénomène significatif, CAPE faible", "ningún fenómeno significativo, CAPE baja")
+    wtxt = T4(*(("; ".join(why[k_]) if why[k_] else nowhy[i_]) for i_, k_ in enumerate(LG4)))
     hdr = T4(f"{LBL['it']} · LIRU e area 50 NM · emesso alle {now:%H:%M}Z", f"{LBL['en']} · LIRU and 50 NM area · issued at {now:%H:%M}Z",
              f"{LBL['fr']} · LIRU et zone 50 NM · émis à {now:%H:%M}Z", f"{LBL['es']} · LIRU y área de 50 NM · emitido a las {now:%H:%M}Z")
     CH = (("b", "Bollettino", "Bulletin", "Bulletin", "Boletín"), ("a", "SIGMET / AIRMET", "SIGMET / AIRMET", "SIGMET / AIRMET", "SIGMET / AIRMET"), ("g", "GAFOR", "GAFOR", "GAFOR", "GAFOR"), ("c", "Carte", "Charts", "Cartes", "Cartas"))
@@ -5120,7 +5144,7 @@ def office_html(points, center, h_all, td, now, risks, frz_ft, charts=None, swl_
             f'<div class="s mut">{hdr}</div>'
             + chips
             + '<div class="osec" data-s="b">'
-            + '<div class="of-p c' + str(jl) + ' of-sum"><b>' + T4("Giudizio sintetico: ", "Overall: ", "Synthèse : ", "Resumen: ") + T4(*JW[jl]) + '</b> · ' + T4(*(cs[k].split(";")[0].split(":")[0] + "." for k in LG4)) + '</div>'
+            + '<div class="of-p c' + str(jl) + ' of-sum"><b>' + T4("Giudizio sintetico: ", "Overall: ", "Synthèse : ", "Resumen: ") + T4(*JW[jl]) + '</b> · ' + wtxt + '</div>'
             + '<div class="vwbar"><button type="button" class="ovb on" data-v="r">' + T4("Riquadri", "Tiles", "Tuiles", "Teselas") + '</button><button type="button" class="ovb" data-v="x">' + T4("Testuale", "Text", "Texte", "Texto") + '</button></div>'
               '<script>(function(){var o=document.currentScript.parentNode,bs=o.querySelectorAll(".ovb");function set(v){o.classList.toggle("vwx",v==="x");bs.forEach(function(b){b.classList.toggle("on",b.getAttribute("data-v")===v)});try{localStorage.setItem("ofv",v)}catch(e){}}'
               'bs.forEach(function(b){b.onclick=function(){set(b.getAttribute("data-v"))}});var s="r";try{s=localStorage.getItem("ofv")||"r"}catch(e){}set(s)})()</script>'
@@ -5295,7 +5319,7 @@ def render(points, metars, now, missing=(), sat=None, grid=None, apdata=None, da
 <title>Briefing meteo LIRU</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet"><style>{CSS}</style></head><body data-wx="{wx}">
 {LANG_JS}
 {gate_html()}{tour_html()}
-<header class="appbar"><div class="ttl"><span class="sweep"></span><div><h1>Briefing meteo LIRU</h1><div class="mut sub">50 NM · {MODEL} · {now:%H:%M}Z · v10.49</div><div class="mut sub" id="eph-top"></div></div></div>
+<header class="appbar"><div class="ttl"><span class="sweep"></span><div><h1>Briefing meteo LIRU</h1><div class="mut sub">50 NM · {MODEL} · {now:%H:%M}Z · v10.50</div><div class="mut sub" id="eph-top"></div></div></div>
 <div class="rt">{age_js}<button id="rf" class="rf" aria-label="Aggiorna / Refresh" title="Aggiorna / Refresh">⟳</button><div class="lang"><button data-l="it">IT</button><button data-l="en">EN</button><button data-l="fr">FR</button><button data-l="es">ES</button></div></div></header>
 {banner_html(points, now)}
 <main>
