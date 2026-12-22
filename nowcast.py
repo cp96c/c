@@ -3572,6 +3572,7 @@ add(g==null?0:kind==="tg"?(g>=35?3:g>=25?2:g>=18?1:0):(g>=40?3:g>=30?2:g>=22?1:0
 add(w==null?0:kind==="tg"?(w>=22?2:w>=15?1:0):(w>=28?2:w>=20?1:0),"Vento medio "+Math.round(w||0)+" kt","Mean wind "+Math.round(w||0)+" kt");
 add(kind==="tg"?(cape>=1500?2:cape>=800?1:0):(cape>=2000?3:cape>=1000?2:cape>=500?1:0),"CAPE "+Math.round(cape)+" J/kg","CAPE "+Math.round(cape)+" J/kg");
 add(code?codeLvl(code):0,"Fenomeno previsto: "+code,"Forecast phenomenon: "+code);
+if(m.spot)add(m.spot,"Rovesci nei dintorni: possibile spot breve su LIRU","Showers nearby: possible brief spot over LIRU");
 if((m.lo||0)>=50&&m.base!=null){var mn=kind==="tg"?1200:kind==="cons"?2000:3000;add(kind==="tg"?(m.base<800?3:m.base<1200?2:0):(m.base<1000?3:m.base<mn?2:m.base<mn+1000?1:0),"Base nubi bassa stimata ~"+Math.round(m.base)+" ft","Estimated low cloud base ~"+Math.round(m.base)+" ft")}
 if(kind==="tg"){var f=tgf(m);add(f.vis,"Visibilità "+(f.vk==null?"n/d":f.vk.toFixed(1))+" km","Visibility "+(f.vk==null?"n/d":f.vk.toFixed(1))+" km");
 add(f.fog,"Nebbia "+["","possibile","probabile","in atto"][f.fog],"Fog "+["","possible","likely","present"][f.fog]);
@@ -3686,11 +3687,12 @@ txt.push(tr2("Decisione finale al pilota/istruttore: verificare meteo reale, spa
 h+='<div class="cb-br"><b>'+tr2("Briefing","Briefing")+'</b><p>'+txt.map(esc).join(" ")+'</p></div>';
 return h+'<div class="s tip">'+tr2("Verde: attività possibile. Giallo: limitata. Rosso: non possibile. Stima del modello da nubi, precipitazioni, raffiche, zero termico e CAPE.","Green: activity possible. Yellow: limited. Red: not possible. Model estimate from cloud, precipitation, gusts, freezing level and CAPE.")+'</div></div>'}
 var NVARS="wind_direction_10m,precipitation,weather_code,cape,temperature_2m,dew_point_2m,wind_speed_10m,wind_gusts_10m,cloud_cover_low,cloud_cover_mid,cloud_cover_high,freezing_level_height,visibility",TSEL="",BRC={},CONSD=null;
-function tgHour(sd){var st=sd.hs[0].time.indexOf(sd.key),m0=st>=0?worstOf(sd.hs.map(function(h){return hourM(h,st)})):null;return {r:vfrRisk("tg",m0||sd.area),hh:st>=0?sd.key.slice(11,16)+"Z":""}}
-function tgM0(sd){var st=sd.hs[0].time.indexOf(sd.key);return st>=0?worstOf(sd.hs.map(function(h){return hourM(h,st)})):null}
+function tgHour(sd){var st=sd.hs[0].time.indexOf(sd.key),m0=tgM0(sd);return {r:vfrRisk("tg",m0||sd.area),hh:st>=0?sd.key.slice(11,16)+"Z":""}}
+function spotAt(t){var r=(D.spot||[]).filter(function(x){return x.t===t})[0];return r&&r.l?r:null}
+function tgM0(sd){var st=sd.hs[0].time.indexOf(sd.key),m=st>=0?worstOf(sd.hs.map(function(h){return hourM(h,st)})):null,sp=spotAt(sd.key);if(m&&sp)m.spot=sp.l;return m}
 function tgHead(sd){var th=tgHour(sd),m0=tgM0(sd),r0=th.r,rw=vfrRisk("tg",sd.area),hh=th.hh;
 var pl=tr2("Alle "+hh+": ","At "+hh+": ")+lw(r0.lvl);
-return briefBlock("tg",m0||sd.area,"Touch and go training",{cls:r0.lvl==null?"n":r0.lvl,pill:pl})+'<div class="s">'+tr2("Valori e badge si riferiscono all'ora scelta. Nelle 3 ore successive il rischio massimo è: ","Values and badge refer to the chosen hour. In the following 3 hours the maximum risk is: ")+lw(rw.lvl)+".</div>"}
+return briefBlock("tg",m0||sd.area,"Touch and go training",{cls:r0.lvl==null?"n":r0.lvl,pill:pl})+'<div class="s">'+tr2("Valori e badge si riferiscono all'ora scelta. Nelle 3 ore successive il rischio massimo è: ","Values and badge refer to the chosen hour. In the following 3 hours the maximum risk is: ")+lw(rw.lvl)+".</div>"+(spotAt(sd.key)?'<div class="s"><b>'+tr2("Spot di pioggia: ","Rain spot: ")+'</b>'+esc(tr2(spotAt(sd.key).it,spotAt(sd.key).en))+'</div>':"")}
 function slotNote(){return TSEL?'<div class="s">'+tr2("Orario scelto: ","Chosen time: ")+'<b>'+TSEL.slice(11,16)+'Z</b>'+tr2(" (previsione per le 3 ore successive).",
 " (forecast for the following 3 hours).")+'</div>':'<div class="s">'+tr2("Orario: prossime 3 ore.","Time: next 3 hours.")+'</div>'}
 function sunT(y,m,d,la,lo){var lat=la==null?41.9515:la,lon=lo==null?12.4986:lo,r=Math.PI/180,z=-.833,n=Math.round(Date.UTC(y,m,d,12)/864e5+2440587.5-2451545+.0008),Js=n-lon/360,M=(357.5291+.98560028*Js)%360,
@@ -3775,7 +3777,7 @@ if(m=a.match(/^Vento medio (\\d+)/))return ["Vento "+m[1],"Wind "+m[1]];
 if(m=a.match(/^CAPE (\\d+)/))return ["CAPE "+m[1],"CAPE "+m[1]];
 if(/^Visibilit/.test(a)){m=a.match(/([\\d.]+) km/);return ["Vis "+(m?m[1]:""),"Vis "+(m?m[1]:"")]}if(/^Nebbia/.test(a))return ["Nebbia","Fog"];if(/^Pista/.test(a))return ["Pista","Rwy"];if(/^Ghiaccio su/.test(a))return ["Brina","Frost"];if(/^Turbol/.test(a))return ["Turbol.","Turb."];if(/^Ghiaccio/.test(a))return ["Ghiaccio","Icing"];
 return [a.split(" ")[0],b.split(" ")[0]]}
-function vfrRow(kind,hs,t0,n){var out=[];for(var j=t0;j<t0+n;j++){var m=worstOf(hs.map(function(h){return hourM(h,j)})),r=vfrRisk(kind,m),th=r.why.map(function(x){return [x[0]>=3?3:x[0],shortWhy(x),[x[1],x[2]]]});
+function vfrRow(kind,hs,t0,n){var out=[];for(var j=t0;j<t0+n;j++){var m=worstOf(hs.map(function(h){return hourM(h,j)})),sp=kind==="tg"?spotAt(hs[0].time[j]):null;if(m&&sp)m.spot=sp.l;var r=vfrRisk(kind,m),th=r.why.map(function(x){return [x[0]>=3?3:x[0],shortWhy(x),[x[1],x[2]]]});
 out.push({l:r.lvl==null?0:r.lvl,s:th.length?th[0][1]:["OK","OK"],w:th.length?th[0][2]:["rischio basso","low risk"],th:th})}return out}
 function vfrBox(kind,defs,hs,key,title){var t=hs[0].time,st=t.indexOf(key);if(st<0)return "";var n=Math.min(6,t.length-st),DC={t:t.slice(st,st+n),s:{},cl:[0,1,2,3]},ks=[];
 defs.forEach(function(d){PN[d[0]]=d[1];ks.push(d[0]);DC.s[d[0]]=vfrRow(kind,d[2].map(function(i){return hs[i]}),st,n)});return consBlock(DC,ks,{title:title,vfr:true,sub:tr2("rischio VFR","VFR risk")})}
@@ -4876,6 +4878,73 @@ def gafor_html(h_all):
     return rows
 
 
+def spot_data(points):
+    """Rovesci sparsi: probabilita' indicativa di uno 'spot' breve (~20 min) su LIRU, anche se il punto LIRU e' asciutto.
+    Il modello a 2 km non risolve la singola cella: si guardano i rovesci (SH/TS) nei punti a 25 e 50 NM, il vento di
+    guida (700 hPa) e il tempo di arrivo. Livello 1 = possibile, 2 = probabile. Stima dell'autore, non una procedura ufficiale."""
+    center = points[0]
+    by = {(p["sector"], p["ring"]): p for p in points[1:]}
+    out = []
+    sh = lambda c: bool(c) and ("SH" in c or "TS" in c)
+    for i, ch in enumerate(center["hrs"]):
+        mv, kt = ch.get("m"), ch.get("k")
+        if mv is None or kt is None:
+            wd, ws = ch.get("wd"), ch.get("ws")
+            mv, kt = ((wd + 180) % 360 if wd is not None else None), (max(1.5 * ws, 10) if ws is not None else 15)
+        kt = max(kt or 15, 8)
+        n25 = n50 = 0
+        ups = []
+        for (sec, r), p in by.items():
+            if len(p["hrs"]) <= i or not sh(p["hrs"][i]["ph"]):
+                continue
+            if r == RINGS_NM[0]:
+                n25 += 1
+            else:
+                n50 += 1
+            if mv is not None:
+                d = abs(((SECTORS[sec] + 180) % 360 - mv + 180) % 360 - 180)
+                if d <= 50:
+                    ups.append((r / kt * 60.0, sec, r))
+        gw = ch.get("gw")
+        near_c = sh(ch["ph"])
+        ups.sort()
+        lvl = 0
+        if near_c:
+            lvl = 2
+        elif any(u[2] == RINGS_NM[0] for u in ups) or n25 >= 3:
+            lvl = 2
+        elif n25 >= 1 or ups or n50 >= 3 or sh(gw):
+            lvl = 1
+        if not lvl:
+            out.append({"t": ch["t"], "l": 0})
+            continue
+        bits_it, bits_en = [], []
+        if near_c:
+            bits_it.append("rovescio previsto sul punto LIRU")
+            bits_en.append("shower forecast at the LIRU point")
+        if n25 or n50:
+            bits_it.append(f"rovesci in {n25} settori a 25 NM e {n50} a 50 NM")
+            bits_en.append(f"showers in {n25} sectors at 25 NM and {n50} at 50 NM")
+        if ups:
+            e, sec, r = ups[0]
+            bits_it.append(f"a monte: settore {sec} {r} NM, può arrivare su LIRU in ~{int(round(e / 5.0) * 5)} min")
+            bits_en.append(f"upwind: sector {sec} {r} NM, could reach LIRU in ~{int(round(e / 5.0) * 5)} min")
+        out.append({"t": ch["t"], "l": lvl, "it": "; ".join(bits_it), "en": "; ".join(bits_en)})
+    return out
+
+
+def spot_html(spot):
+    rows = [x for x in (spot or []) if x["l"]]
+    if not rows:
+        return ('<div class="s">' + T("Nessun rovescio nei dintorni (25 e 50 NM) nelle prossime ore: nessuno spot atteso.",
+                                      "No showers around (25 and 50 NM) in the next hours: no spot expected.") + "</div>")
+    cells = "".join(f'<div class="oc c{x["l"]}"><i>{x["t"][11:13]}Z</i><b>{"Prob." if x["l"] == 2 else "Poss."}</b></div>' for x in spot[:12])
+    lines = "".join(f'<div class="s"><b>{x["t"][11:13]}Z</b> · {T(x["it"], x["en"])}</div>' for x in rows[:6])
+    return ('<div class="ogrid">' + cells + "</div>" + lines + '<div class="s mut">' +
+            T("Spot = rovescio breve (~20 min) su LIRU. Il modello (2 km) non risolve la singola cella: la stima usa i rovesci previsti a 25 e 50 NM, il vento a 700 hPa e il tempo di arrivo. È un indizio, non una previsione puntuale; in caso di dubbio guarda il radar.",
+              "Spot = brief shower (~20 min) over LIRU. The 2 km model cannot resolve single cells: the estimate uses showers forecast at 25 and 50 NM, the 700 hPa wind and arrival time. It is a hint, not a point forecast; if in doubt check the radar.") + "</div>")
+
+
 def office_html(points, center, h_all, td, now, risks, frz_ft, charts=None, swl_ok=False, sigtxt="", swlh="", secs=()):
     """Bollettino testuale della giornata, come lo darebbe un ufficio meteo."""
     LBL = {"it": "Bollettino meteorologico", "en": "Weather bulletin", "fr": "Bulletin météorologique", "es": "Boletín meteorológico"}
@@ -4978,6 +5047,7 @@ def office_html(points, center, h_all, td, now, risks, frz_ft, charts=None, swl_
             + h2("Evoluzione nelle prossime 24 ore", "Evolution over the next 24 hours", "Évolution sur les 24 prochaines heures", "Evolución en las próximas 24 horas") + ev
             + h2("Fenomeni significativi", "Significant phenomena", "Phénomènes significatifs", "Fenómenos significativos") + ph + tr_txt
             + h2("Quota di zero termico, ghiaccio, turbolenza", "Freezing level, icing, turbulence", "Isotherme 0 °C, givrage, turbulence", "Isoterma 0 °C, engelamiento, turbulencia") + f'<div class="s">{alt}</div>'
+            + h2("Spot di pioggia su LIRU (rovesci sparsi)", "Rain spots over LIRU (scattered showers)", "Averses isolées sur LIRU", "Chubascos aislados sobre LIRU") + spot_html(spot_data(points))
             + (h2("Settori interessati (25 e 50 NM, blocco 0–2000 ft)", "Sectors involved (25 and 50 NM, block 0–2000 ft)", "Secteurs concernés (25 et 50 NM, bloc 0–2000 ft)", "Sectores afectados (25 y 50 NM, bloque 0–2000 ft)") + secs_html if secs_html else "")
             + h2("Orografia", "Terrain", "Relief", "Orografía") + '<div id="of-orog" class="s">…</div>'
             + '</div><div class="osec" data-s="a" style="display:none">' + (sigtxt or "") + '</div>'
@@ -5064,7 +5134,7 @@ def render(points, metars, now, missing=(), sat=None, grid=None, apdata=None, da
                     "best": best_id, "bestName": MODEL_NAMES.get(best_id, best_id)},
              "tr": trend_map(MM.get("trend"), points), "cons": cons_data(points),
              "bp": [{"lat": p["lat"], "lon": p["lon"], "s": p.get("sector"), "r": p.get("ring")} for p in points],
-             "swl": swl, "cpt": cons_points_data()}
+             "swl": swl, "cpt": cons_points_data(), "spot": spot_data(points)}
     map_card = MAP_HTML.replace("__DATA__", json.dumps(map_data(points, sat, grid, apdata, extra))).replace("__APOPT__", AP_OPTS)
     mm = {k: v for k, v in metars if v.startswith(("METAR", "SPECI"))}
     ap = apdata or {}
@@ -5136,7 +5206,7 @@ def render(points, metars, now, missing=(), sat=None, grid=None, apdata=None, da
 <title>Briefing meteo LIRU</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet"><style>{CSS}</style></head><body data-wx="{wx}">
 {LANG_JS}
 {gate_html()}{tour_html()}
-<header class="appbar"><div class="ttl"><span class="sweep"></span><div><h1>Briefing meteo LIRU</h1><div class="mut sub">50 NM · {MODEL} · {now:%H:%M}Z · v10.44</div><div class="mut sub" id="eph-top"></div></div></div>
+<header class="appbar"><div class="ttl"><span class="sweep"></span><div><h1>Briefing meteo LIRU</h1><div class="mut sub">50 NM · {MODEL} · {now:%H:%M}Z · v10.45</div><div class="mut sub" id="eph-top"></div></div></div>
 <div class="rt">{age_js}<button id="rf" class="rf" aria-label="Aggiorna / Refresh" title="Aggiorna / Refresh">⟳</button><div class="lang"><button data-l="it">IT</button><button data-l="en">EN</button><button data-l="fr">FR</button><button data-l="es">ES</button></div></div></header>
 {banner_html(points, now)}
 <main>
