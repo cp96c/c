@@ -3639,7 +3639,7 @@ ms.forEach(function(m,i){var r=vfrRisk("nav",m),isEnd=(i===0||i===4);L.circleMar
 .bindTooltip(i===0?a:i===4?b:"",{permanent:isEnd,direction:"top"})});
 var nb=document.querySelector('.tr[data-k="nav"]');nb.className="tr c"+lvl+" sel";nb.querySelector(".rk").textContent=tr2("Rischio stimato: ","Estimated risk: ")+lw(lvl);
 BRR=function(){var u=D.models_name||used;brFill(slotNote()+'<div class="brhead"><b>'+a+' → '+b+'</b><span class="pill2 c'+lvl+'">'+tr2("Rischio: ","Risk: ")+lw(lvl)+'</span></div><div class="s">'+tr2("Modello prevalente: ","Prevailing model: ")+esc(D.br.bestName||used)
-+tr2(" · dati delle prossime 3 ore sui punti della rotta.", " · data for the next 3 hours at points along the route.")+'</div>'+briefBlock("nav",ms[0],tr2("Partenza ","Departure ")+a)+stHtml(a)+briefBlock("nav",route,tr2("Rotta (peggiore tra i punti intermedi)","Route (worst of the intermediate points)"))+orogBlock(worstOf(ms),pts.map(function(q){return [q.lat,q.lon]}),tr2("Orografia lungo la rotta","Terrain along the route"))+briefBlock("nav",ms[4],tr2("Destinazione ","Destination ")+b)+stHtml(b)+vfrBox("nav",[["DEP",a,[0]],["ENR",tr2("Rotta","Route"),[1,2,3]],["ARR",b,[4]]],hl,TSEL||new Date().toISOString().slice(0,13)+":00",tr2("Navigation – rischi e briefing","Navigation – risks and briefing")))};BRR()})
++tr2(" · dati delle prossime 3 ore sui punti della rotta.", " · data for the next 3 hours at points along the route.")+'</div>'+briefBlock("nav",ms[0],tr2("Partenza ","Departure ")+a)+stHtml(a)+briefBlock("nav",route,tr2("Rotta (peggiore tra i punti intermedi)","Route (worst of the intermediate points)"))+orogBlock(worstOf(ms),pts.map(function(q){return [q.lat,q.lon]}),tr2("Orografia lungo la rotta","Terrain along the route"))+briefBlock("nav",ms[4],tr2("Destinazione ","Destination ")+b)+stHtml(b)+rdrBlock(pts.map(function(q,i){return {n:i===0?tr2("Partenza ","Departure ")+a:i===pts.length-1?tr2("Destinazione ","Destination ")+b:tr2("Rotta ","Route ")+i,lat:q.lat,lon:q.lon}}),"nav")+vfrBox("nav",[["DEP",a,[0]],["ENR",tr2("Rotta","Route"),[1,2,3]],["ARR",b,[4]]],hl,TSEL||new Date().toISOString().slice(0,13)+":00",tr2("Navigation – rischi e briefing","Navigation – risks and briefing")))};BRR()})
 .catch(function(e){BRR=function(){brFill('<div class="s">'+tr2("Dati non disponibili per la rotta: ","Data not available for the route: ")+esc(e&&e.message||e)+'</div>')};BRR()})}
 function consBlock(c0,keys,o){o=o||{};var DC=c0||D.cons,KS=keys||CONSK;if(!DC||!DC.t||!DC.t.length)return "";var T0=DC.t,N=Math.min(6,T0.length),hz=function(i){return T0[i].slice(11,16)+"Z"},
 LV=[tr2("attività possibile","activity possible"),tr2("limitata","limited"),tr2("non possibile","not possible")],CL=DC.cl||[0,1,3],
@@ -3779,6 +3779,44 @@ if(/^Visibilit/.test(a)){m=a.match(/([\\d.]+) km/);return ["Vis "+(m?m[1]:""),"V
 return [a.split(" ")[0],b.split(" ")[0]]}
 function vfrRow(kind,hs,t0,n){var out=[];for(var j=t0;j<t0+n;j++){var m=worstOf(hs.map(function(h){return hourM(h,j)})),sp=kind==="tg"?spotAt(hs[0].time[j]):null;if(m&&sp)m.spot=sp.l;var r=vfrRisk(kind,m),th=r.why.map(function(x){return [x[0]>=3?3:x[0],shortWhy(x),[x[1],x[2]]]});
 out.push({l:r.lvl==null?0:r.lvl,s:th.length?th[0][1]:["OK","OK"],w:th.length?th[0][2]:["rischio basso","low risk"],th:th})}return out}
+var RDC={};
+function rdrBlock(tg,key){if(TSEL)return '<div class="s">'+tr2("Radar: la prospettiva a 0–60 minuti vale solo per l'ora attuale (scegli «Adesso»).","Radar: the 0–60 min outlook only applies to the current time (choose “Now”).")+'</div>';
+var sig=key+"|"+tg.map(function(p){return p.lat.toFixed(2)+","+p.lon.toFixed(2)}).join(";"),c=RDC[sig],ph='<div class="s">'+tr2("Radar: analisi in corso…","Radar: analysing…")+'</div>';
+if(c&&c.busy)return c.h||ph;if(c&&Date.now()-c.t<240000)return c.h;
+RDC[sig]={t:0,busy:1,h:c?c.h:""};rdrRun(tg,function(h){RDC[sig]={t:Date.now(),h:h};try{if(BRR)BRR()}catch(e){}});return c&&c.h?c.h:ph}
+window.__rdrRun=rdrRun;function rdrRun(tg,done){var fail=function(m){done('<div class="s">'+tr2("Radar non disponibile: ","Radar not available: ")+esc(m)+'</div>')};
+fetch("https://api.rainviewer.com/public/weather-maps.json").then(function(r){if(!r.ok)throw new Error("HTTP "+r.status);return r.json()}).then(function(j){
+var pa=(j.radar&&j.radar.past)||[];if(pa.length<3)throw new Error("poche immagini");var host=j.host||"https://tilecache.rainviewer.com",FR=[pa[pa.length-3],pa[pa.length-1]],
+la=tg.map(function(p){return p.lat}),lo=tg.map(function(p){return p.lon}),a0=Math.min.apply(null,la)-.6,a1=Math.max.apply(null,la)+.6,o0=Math.min.apply(null,lo)-.8,o1=Math.max.apply(null,lo)+.8,Z=7,
+gx=function(l,z){return (l+180)/360*Math.pow(2,z)},gy=function(l,z){var r=l*Math.PI/180;return (1-Math.log(Math.tan(r)+1/Math.cos(r))/Math.PI)/2*Math.pow(2,z)},X0,X1,Y0,Y1;
+for(;Z>=5;Z--){X0=Math.floor(gx(o0,Z));X1=Math.floor(gx(o1,Z));Y0=Math.floor(gy(a1,Z));Y1=Math.floor(gy(a0,Z));if((X1-X0+1)*(Y1-Y0+1)<=9)break}
+var W=(X1-X0+1)*256,H=(Y1-Y0+1)*256,gw=W/2,gh=H/2;
+function load(fr){return new Promise(function(res,rej){var cv=document.createElement("canvas");cv.width=W;cv.height=H;var cx=cv.getContext("2d"),n=0,tot=(X1-X0+1)*(Y1-Y0+1),bad=0;
+function fin(){if(++n<tot)return;if(bad>=tot){rej(new Error("immagini non scaricabili"));return}try{var d=cx.getImageData(0,0,W,H).data,g=new Float32Array(gw*gh);for(var i=0;i<gw*gh;i++)g[i]=-99;
+for(var y=0;y<H;y++)for(var x=0;x<W;x++){var k=(y*W+x)*4;if(d[k+3]>0){var v=d[k]-32,q=(y>>1)*gw+(x>>1);if(v>g[q])g[q]=v}}res({g:g,t:fr.time})}catch(e){rej(new Error("immagini non leggibili dal browser"))}}
+for(var X=X0;X<=X1;X++)for(var Y=Y0;Y<=Y1;Y++)(function(X,Y){var im=new Image();im.crossOrigin="anonymous";im.onload=function(){cx.drawImage(im,(X-X0)*256,(Y-Y0)*256);fin()};im.onerror=function(){bad++;fin()};im.src=host+fr.path+"/256/"+Z+"/"+X+"/"+Y+"/0/1_1.png"})(X,Y)})}
+return Promise.all(FR.map(load)).then(function(F){var A=F[0],B=F[1],kmpx=156.543*Math.cos((a0+a1)/2*Math.PI/180)/Math.pow(2,Z)*2*1.0,dtH=Math.max((B.t-A.t)/3600,.05),maxS=Math.min(22,Math.ceil(45/kmpx)),TH=25,mxB=-99;
+for(var i=0;i<B.g.length;i++)if(B.g[i]>mxB)mxB=B.g[i];
+var LB=[],LA=[];for(var i2=0;i2<B.g.length;i2++){if(B.g[i2]>=15)LB.push(i2);if(A.g[i2]>=15)LA.push(i2)}
+var sb=Math.max(1,Math.ceil(LB.length/6000)),sa=Math.max(1,Math.ceil(LA.length/6000)),mot=null;
+var cl=function(v){return v<15?0:Math.min(v,55)/10};
+if(LB.length>=20&&LA.length>=20){var best=1e18;for(var dy=-maxS;dy<=maxS;dy++)for(var dx=-maxS;dx<=maxS;dx++){var s=.002*(dx*dx+dy*dy);
+for(var u=0;u<LB.length;u+=sb){var p=LB[u],px=p%gw,py=(p-px)/gw,qx=px-dx,qy=py-dy,a=(qx<0||qy<0||qx>=gw||qy>=gh)?0:cl(A.g[qy*gw+qx]),e=cl(B.g[p])-a;s+=e*e}
+for(var u2=0;u2<LA.length;u2+=sa){var p2=LA[u2],px2=p2%gw,py2=(p2-px2)/gw,qx2=px2+dx,qy2=py2+dy,b=(qx2<0||qy2<0||qx2>=gw||qy2>=gh)?0:cl(B.g[qy2*gw+qx2]),e2=cl(A.g[p2])-b;s+=e2*e2}
+if(s<best){best=s;mot={dx:dx,dy:dy}}}}
+var vk=mot?Math.hypot(mot.dx,mot.dy)*kmpx/dtH/1.852:0,hh=function(t){var d=new Date(t*1000);return ("0"+d.getUTCHours()).slice(-2)+":"+("0"+d.getUTCMinutes()).slice(-2)+"Z"};
+var rows=tg.map(function(p){var tx=(gx(p.lon,Z)*256-X0*256)/2,ty=(gy(p.lat,Z)*256-Y0*256)/2,mx=function(x,y,r){var m=-99;for(var yy=Math.floor(y-r);yy<=Math.ceil(y+r);yy++)for(var xx=Math.floor(x-r);xx<=Math.ceil(x+r);xx++)if(xx>=0&&yy>=0&&xx<gw&&yy<gh&&B.g[yy*gw+xx]>m)m=B.g[yy*gw+xx];return m},
+r0=Math.max(1,3/kmpx),now0=mx(tx,ty,r0),lvl=0,txt;
+if(now0>=TH){lvl=2;txt=tr2("pioggia in atto sul punto (","rain over the point (")+Math.round(now0)+" dBZ)"}
+else if(mot&&vk>=4){var L=Math.hypot(mot.dx,mot.dy),ux=mot.dx/L,uy=mot.dy/L,dmax=Math.min(vk*1.852/kmpx,110/kmpx),hit=null;
+for(var d=r0;d<=dmax&&!hit;d+=1){var m2=mx(tx-ux*d,ty-uy*d,Math.max(1.5,.12*d));if(m2>=TH)hit={d:d,m:m2}}
+if(hit){var eta=hit.d*kmpx/(vk*1.852)*60;lvl=eta<=30?2:1;txt=tr2("cella in avvicinamento ("+Math.round(hit.m)+" dBZ, a "+Math.round(hit.d*kmpx/1.852)+" NM), arrivo stimato ~"+(Math.round(eta/5)*5)+" min","cell approaching ("+Math.round(hit.m)+" dBZ, "+Math.round(hit.d*kmpx/1.852)+" NM away), estimated arrival ~"+(Math.round(eta/5)*5)+" min")}
+else txt=tr2("nessuna cella in avvicinamento nei prossimi 60 min","no cell approaching in the next 60 min")}
+else{var near=mx(tx,ty,5.5/kmpx);if(near>=TH){lvl=1;txt=tr2("eco a meno di 3 NM, sistema quasi fermo","echo within 3 NM, near-stationary system")}else txt=mot?tr2("eco quasi fermi, nessuno vicino","near-stationary echoes, none close"):tr2("nessun eco rilevante nell'area","no significant echoes in the area")}
+return '<div class="bl"><span class="bk">'+esc(p.n)+'</span><b>'+txt+'</b><i class="bd c'+lvl+'"></i></div>'}).join("");
+var dir=mot&&vk>=4?Math.round((Math.atan2(mot.dx,-mot.dy)*180/Math.PI+180+360)%360):null,
+h='<div class="brhead"><b>'+tr2("Radar · prossimi 60 minuti","Radar · next 60 minutes")+'</b></div>'+rows+'<div class="s mut">'+tr2("Immagine radar delle ","Radar image at ")+hh(B.t)+(dir!=null?tr2(" · le celle si muovono da "+dir+"° a "+Math.round(vk)+" kt"," · cells moving from "+dir+"° at "+Math.round(vk)+" kt"):tr2(" · movimento non determinabile"," · motion not determinable"))+" · max "+(mxB>-90?Math.round(mxB)+" dBZ":"–")+". "+tr2("Estrapolazione del movimento: non prevede nascita o dissolvimento delle celle, controlla sempre il radar.","Motion extrapolation: does not predict cell growth or decay, always check the radar.")+'</div>';
+done(h)})}).catch(function(e){fail(e&&e.message||e)})}
 function vfrBox(kind,defs,hs,key,title){var t=hs[0].time,st=t.indexOf(key);if(st<0)return "";var n=Math.min(6,t.length-st),DC={t:t.slice(st,st+n),s:{},cl:[0,1,2,3]},ks=[];
 defs.forEach(function(d){PN[d[0]]=d[1];ks.push(d[0]);DC.s[d[0]]=vfrRow(kind,d[2].map(function(i){return hs[i]}),st,n)});return consBlock(DC,ks,{title:title,vfr:true,sub:tr2("rischio VFR","VFR risk")})}
 function fhr(sd,id){var a=(sd.cons&&sd.cons.s[id])||[],i=-1;a.forEach(function(x,j){if(i<0&&x.l>=1)i=j});if(i<0||!sd.cons.t[i])return "";if(TSEL){return i===0?"":tr2(" · poi peggiora dalle "," · then worsens from ")+sd.cons.t[i].slice(11,16)+"Z"}return i===0?tr2(" · adesso"," · now"):tr2(" · dalle "," · from ")+sd.cons.t[i].slice(11,16)+"Z"}
@@ -3794,10 +3832,10 @@ Object.keys(D.sb).forEach(function(kk){var bb=D.sb[kk],poly=[C];for(var q=0;q<11
 TWD[kk]={w:L.polygon(poly,{color:"#888",weight:1,fillOpacity:.06,interactive:false}).addTo(NAV),l:L.marker(destp(C[0],C[1],bb,4.1),{interactive:false,icon:pillIcon(kk,null,"")}).addTo(NAV)};
 [2.5,5].forEach(function(r){var pp=destp(C[0],C[1],bb,r);cpT.push({lat:pp[0],lon:pp[1],s:kk,r:r})})});
 fitTo(L.latLng(C).toBounds(R5*1852*2.5));drawCircuit();
-slotData(function(sd){TGD=sd.cons;if(TSEL){var rt=tgHour(sd).r;setBtn("tg",rt.lvl,tr2("Alle ","At ")+tgHour(sd).hh+": "+lw(rt.lvl))}BRR=function(){brFill(slotNote()+'<div class="s">'+tr2("Fenomeni calcolati entro 5 NM da LIRU (8 settori, punti a 2,5 e 5 NM), visibili nella mappa. Circuito: pista 34 mano sinistra, pista 16 mano destra. Modello: ","Phenomena computed within 5 NM of LIRU (8 sectors, points at 2.5 and 5 NM), shown on the map. Circuit: runway 34 left-hand, runway 16 right-hand. Model: ")+esc(D.mi.name)+'.</div>'+tgHead(sd)+vfrBox("tg",[["LIRU","LIRU",sd.hs.map(function(x,i){return i})]],sd.hs,sd.key,tr2("Touch and go – rischi e briefing","Touch and go – risks and briefing")))};BRR();if(fr.length)show(ix)},
+slotData(function(sd){TGD=sd.cons;if(TSEL){var rt=tgHour(sd).r;setBtn("tg",rt.lvl,tr2("Alle ","At ")+tgHour(sd).hh+": "+lw(rt.lvl))}BRR=function(){brFill(slotNote()+'<div class="s">'+tr2("Fenomeni calcolati entro 5 NM da LIRU (8 settori, punti a 2,5 e 5 NM), visibili nella mappa. Circuito: pista 34 mano sinistra, pista 16 mano destra. Modello: ","Phenomena computed within 5 NM of LIRU (8 sectors, points at 2.5 and 5 NM), shown on the map. Circuit: runway 34 left-hand, runway 16 right-hand. Model: ")+esc(D.mi.name)+'.</div>'+tgHead(sd)+rdrBlock([{n:"LIRU",lat:C[0],lon:C[1]}],"tg")+vfrBox("tg",[["LIRU","LIRU",sd.hs.map(function(x,i){return i})]],sd.hs,sd.key,tr2("Touch and go – rischi e briefing","Touch and go – risks and briefing")))};BRR();if(fr.length)show(ix)},
 {pts:cpT,rings:[2.5,5],area:function(){return true},tag:"tg5",tg:true,keys:Object.keys(D.sb)})}
 else if(k==="cons"){var cp=[{lat:C[0],lon:C[1],s:null,r:0}];(D.cpt||[]).forEach(function(q){cp.push({lat:q.lat,lon:q.lon,s:q.id,r:99})});PTL=L.layerGroup().addTo(NAV);fitSel();
-slotData(function(sd){BRR=function(){brFill(slotNote()+ptCards(sd))};if(TSEL){var bst=ptRank(sd)[0];if(bst)setBtn("cons",[0,1,3][bst.mx],tr2("Miglior punto: ","Best point: ")+[tr2("possibile","possible"),tr2("limitata","limited"),tr2("non possibile","not possible")][bst.mx])}consTop(sd);drawPts(sd);BRR();if(fr.length)show(ix)},
+slotData(function(sd){BRR=function(){brFill(slotNote()+rdrBlock((D.cpt||[]).map(function(q){return {n:q.n,lat:q.lat,lon:q.lon}}),"cons")+ptCards(sd))};if(TSEL){var bst=ptRank(sd)[0];if(bst)setBtn("cons",[0,1,3][bst.mx],tr2("Miglior punto: ","Best point: ")+[tr2("possibile","possible"),tr2("limitata","limited"),tr2("non possibile","not possible")][bst.mx])}consTop(sd);drawPts(sd);BRR();if(fr.length)show(ix)},
 {pts:cp,rings:[99],area:function(){return true},tag:"c99",keys:(D.cpt||[]).map(function(q){return q.id})})}
 else{var nb=document.getElementById("nv-b");if(nb.selectedIndex===0)nb.selectedIndex=1;navGo()}}
 document.addEventListener("click",function(e){var c=e.target.closest&&e.target.closest(".bhc");if(!c)return;TSEL=c.dataset.t;fillTimes();openBr(c.dataset.k);var f=document.getElementById("brief-txt");if(f&&f.scrollIntoView)setTimeout(function(){f.scrollIntoView({behavior:"smooth",block:"start"})},300)});
@@ -5206,7 +5244,7 @@ def render(points, metars, now, missing=(), sat=None, grid=None, apdata=None, da
 <title>Briefing meteo LIRU</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet"><style>{CSS}</style></head><body data-wx="{wx}">
 {LANG_JS}
 {gate_html()}{tour_html()}
-<header class="appbar"><div class="ttl"><span class="sweep"></span><div><h1>Briefing meteo LIRU</h1><div class="mut sub">50 NM · {MODEL} · {now:%H:%M}Z · v10.45</div><div class="mut sub" id="eph-top"></div></div></div>
+<header class="appbar"><div class="ttl"><span class="sweep"></span><div><h1>Briefing meteo LIRU</h1><div class="mut sub">50 NM · {MODEL} · {now:%H:%M}Z · v10.46</div><div class="mut sub" id="eph-top"></div></div></div>
 <div class="rt">{age_js}<button id="rf" class="rf" aria-label="Aggiorna / Refresh" title="Aggiorna / Refresh">⟳</button><div class="lang"><button data-l="it">IT</button><button data-l="en">EN</button><button data-l="fr">FR</button><button data-l="es">ES</button></div></div></header>
 {banner_html(points, now)}
 <main>
