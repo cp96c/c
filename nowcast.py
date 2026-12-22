@@ -4931,70 +4931,75 @@ def gafor_html(h_all):
 
 
 def spot_data(points):
-    """Rovesci sparsi: probabilita' indicativa di uno 'spot' breve (~20 min) su LIRU, anche se il punto LIRU e' asciutto.
-    Il modello a 2 km non risolve la singola cella: si guardano i rovesci (SH/TS) nei punti a 25 e 50 NM, il vento di
-    guida (700 hPa) e il tempo di arrivo. Livello 1 = possibile, 2 = probabile. Stima dell'autore, non una procedura ufficiale."""
+    """Rovesci sparsi: stima della probabilita' di uno 'spot' breve (~20 min) su LIRU, anche con il punto LIRU asciutto.
+    Il modello a 2 km non risolve la singola cella: si contano i rovesci (SH/TS) nei punti a 25 e 50 NM; quelli a monte
+    (vento a 700 hPa) contribuiscono all'ora in cui possono arrivare. Pesi stimati dall'autore, non una procedura ufficiale."""
     center = points[0]
     by = {(p["sector"], p["ring"]): p for p in points[1:]}
-    out = []
     sh = lambda c: bool(c) and ("SH" in c or "TS" in c)
+    n = len(center["hrs"])
+    P = [5.0] * n
+    src = [None] * n          # fonte principale: (peso, settore, NM, minuti)
+    cen = [False] * n
     for i, ch in enumerate(center["hrs"]):
         mv, kt = ch.get("m"), ch.get("k")
         if mv is None or kt is None:
             wd, ws = ch.get("wd"), ch.get("ws")
             mv, kt = ((wd + 180) % 360 if wd is not None else None), (max(1.5 * ws, 10) if ws is not None else 15)
         kt = max(kt or 15, 8)
-        n25 = n50 = 0
-        ups = []
+        if sh(ch["ph"]):
+            cen[i] = True
+        if sh(ch.get("gw")):
+            P[i] += 8
         for (sec, r), p in by.items():
             if len(p["hrs"]) <= i or not sh(p["hrs"][i]["ph"]):
                 continue
-            if r == RINGS_NM[0]:
-                n25 += 1
+            eta = r / kt * 60.0
+            up = mv is not None and abs(((SECTORS[sec] + 180) % 360 - mv + 180) % 360 - 180) <= 50
+            if up and eta <= 240:
+                j = i + int(eta / 60.0 + 0.5)
+                if j < n:
+                    w = (22.0 if r == RINGS_NM[0] else 10.0) * (0.85 ** (eta / 60.0))
+                    P[j] += w
+                    if src[j] is None or w > src[j][0]:
+                        src[j] = (w, sec, r, int(round(eta / 5.0) * 5))
             else:
-                n50 += 1
-            if mv is not None:
-                d = abs(((SECTORS[sec] + 180) % 360 - mv + 180) % 360 - 180)
-                if d <= 50:
-                    ups.append((r / kt * 60.0, sec, r))
-        gw = ch.get("gw")
-        near_c = sh(ch["ph"])
-        ups.sort()
-        lvl = 0
-        if near_c:
-            lvl = 2
-        elif any(u[2] == RINGS_NM[0] for u in ups) or n25 >= 3:
-            lvl = 2
-        elif n25 >= 1 or ups or n50 >= 3 or sh(gw):
-            lvl = 1
-        if not lvl:
-            out.append({"t": ch["t"], "l": 0})
-            continue
-        bits_it, bits_en = [], []
-        if near_c:
-            bits_it.append("rovescio previsto sul punto LIRU")
-            bits_en.append("shower forecast at the LIRU point")
-        if n25 or n50:
-            bits_it.append(f"rovesci in {n25} settori a 25 NM e {n50} a 50 NM")
-            bits_en.append(f"showers in {n25} sectors at 25 NM and {n50} at 50 NM")
-        if ups:
-            e, sec, r = ups[0]
-            bits_it.append(f"a monte: settore {sec} {r} NM, può arrivare su LIRU in ~{int(round(e / 5.0) * 5)} min")
-            bits_en.append(f"upwind: sector {sec} {r} NM, could reach LIRU in ~{int(round(e / 5.0) * 5)} min")
-        out.append({"t": ch["t"], "l": lvl, "it": "; ".join(bits_it), "en": "; ".join(bits_en)})
+                P[i] += 4.0 if r == RINGS_NM[0] else 1.5
+    out = []
+    for i, ch in enumerate(center["hrs"]):
+        p = min(85.0, P[i])
+        if cen[i]:
+            p = max(p, 60.0)
+        lvl = 0 if p < 30 else 1 if p < 40 else 2 if p < 50 else 3
+        lab = "" if p < 30 else "PROB30" if p < 40 else "PROB40" if p < 50 else f"{int(round(p / 5.0) * 5)}%"
+        e = {"t": ch["t"], "p": int(round(p)), "lab": lab, "l": 0 if lvl == 0 else (1 if lvl == 1 else 2)}
+        if lvl:
+            it = [("rovescio sul punto LIRU" if cen[i] else "")]
+            en = [("shower at LIRU point" if cen[i] else "")]
+            if src[i]:
+                _, sec, r, mi = src[i]
+                it.append(f"da {sec} {r} NM, ~{mi} min")
+                en.append(f"from {sec} {r} NM, ~{mi} min")
+            e["it"] = " · ".join(x for x in it if x) or "rovesci nei dintorni"
+            e["en"] = " · ".join(x for x in en if x) or "showers nearby"
+            e["lv"] = lvl
+        out.append(e)
     return out
 
 
 def spot_html(spot):
-    rows = [x for x in (spot or []) if x["l"]]
-    if not rows:
-        return ('<div class="s">' + T("Nessun rovescio nei dintorni (25 e 50 NM) nelle prossime ore: nessuno spot atteso.",
-                                      "No showers around (25 and 50 NM) in the next hours: no spot expected.") + "</div>")
-    cells = "".join(f'<div class="oc c{x["l"]}"><i>{x["t"][11:13]}Z</i><b>{"Prob." if x["l"] == 2 else "Poss."}</b></div>' for x in spot[:12])
-    lines = "".join(f'<div class="s"><b>{x["t"][11:13]}Z</b> · {T(x["it"], x["en"])}</div>' for x in rows[:6])
-    return ('<div class="ogrid">' + cells + "</div>" + lines + '<div class="s mut">' +
-            T("Spot = rovescio breve (~20 min) su LIRU. Il modello (2 km) non risolve la singola cella: la stima usa i rovesci previsti a 25 e 50 NM, il vento a 700 hPa e il tempo di arrivo. È un indizio, non una previsione puntuale; in caso di dubbio guarda il radar.",
-              "Spot = brief shower (~20 min) over LIRU. The 2 km model cannot resolve single cells: the estimate uses showers forecast at 25 and 50 NM, the 700 hPa wind and arrival time. It is a hint, not a point forecast; if in doubt check the radar.") + "</div>")
+    sp = (spot or [])[:12]
+    names = [(" ", "Improbabile", "Unlikely"), ("c1", "Possibile", "Possible"), ("c2", "Altamente possibile", "Highly possible"), ("c3", "Stima", "Estimate")]
+    head = '<div class="s"><b>' + T("Spot di pioggia su LIRU", "Rain spots over LIRU") + "</b> · " + T("probabilità di un rovescio breve (~20 min)", "probability of a brief shower (~20 min)") + "</div>"
+    if not sp:
+        return head
+    cells = "".join(
+        f'<div class="oc c{x.get("lv", 0) if x["l"] else 0}"><i>{x["t"][11:13]}Z</i><b>{x["lab"] or "–"}</b></div>' for x in sp)
+    lines = "".join(
+        f'<div class="s"><b>{x["t"][11:13]}Z</b> {x["lab"]}{"" if x["lab"].endswith("%") else " (" + str(x["p"]) + "%)"} · {T(x["it"], x["en"])}</div>' for x in sp if x["l"])
+    leg = ('<div class="s mut">' + T("<30% improbabile · PROB30 possibile · PROB40 altamente possibile · ≥50% stima. Calcolo del cruscotto da rovesci a 25 e 50 NM, vento a 700 hPa e tempo di arrivo; non ufficiale: guarda il radar.",
+                                      "<30% unlikely · PROB30 possible · PROB40 highly possible · ≥50% estimate. Dashboard estimate from showers at 25 and 50 NM, 700 hPa wind and arrival time; unofficial: check the radar.") + "</div>")
+    return head + '<div class="ogrid">' + cells + "</div>" + lines + leg
 
 
 def office_html(points, center, h_all, td, now, risks, frz_ft, charts=None, swl_ok=False, sigtxt="", swlh="", secs=()):
@@ -5097,9 +5102,9 @@ def office_html(points, center, h_all, td, now, risks, frz_ft, charts=None, swl_
               '<div id="of-tdet" class="of-tdet s">' + T4("Tocca una tessera per vederne il significato e la prospettiva oraria.", "Tap a tile to see its meaning and hourly outlook.", "Touchez une tuile pour voir sa signification et la perspective horaire.", "Toque una tesela para ver su significado y la perspectiva horaria.") + '</div></div>'
             + h2("Situazione generale", "General situation", "Situation générale", "Situación general") + f'<div class="s">{gen}</div>'
             + h2("Evoluzione nelle prossime 24 ore", "Evolution over the next 24 hours", "Évolution sur les 24 prochaines heures", "Evolución en las próximas 24 horas") + ev
+            + spot_html(spot_data(points))
             + h2("Fenomeni significativi", "Significant phenomena", "Phénomènes significatifs", "Fenómenos significativos") + ph + tr_txt
             + h2("Quota di zero termico, ghiaccio, turbolenza", "Freezing level, icing, turbulence", "Isotherme 0 °C, givrage, turbulence", "Isoterma 0 °C, engelamiento, turbulencia") + f'<div class="s">{alt}</div>'
-            + h2("Spot di pioggia su LIRU (rovesci sparsi)", "Rain spots over LIRU (scattered showers)", "Averses isolées sur LIRU", "Chubascos aislados sobre LIRU") + spot_html(spot_data(points))
             + (h2("Settori interessati (25 e 50 NM, blocco 0–2000 ft)", "Sectors involved (25 and 50 NM, block 0–2000 ft)", "Secteurs concernés (25 et 50 NM, bloc 0–2000 ft)", "Sectores afectados (25 y 50 NM, bloque 0–2000 ft)") + secs_html if secs_html else "")
             + h2("Orografia", "Terrain", "Relief", "Orografía") + '<div id="of-orog" class="s">…</div>'
             + '</div><div class="osec" data-s="a" style="display:none">' + (sigtxt or "") + '</div>'
@@ -5258,7 +5263,7 @@ def render(points, metars, now, missing=(), sat=None, grid=None, apdata=None, da
 <title>Briefing meteo LIRU</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet"><style>{CSS}</style></head><body data-wx="{wx}">
 {LANG_JS}
 {gate_html()}{tour_html()}
-<header class="appbar"><div class="ttl"><span class="sweep"></span><div><h1>Briefing meteo LIRU</h1><div class="mut sub">50 NM · {MODEL} · {now:%H:%M}Z · v10.47</div><div class="mut sub" id="eph-top"></div></div></div>
+<header class="appbar"><div class="ttl"><span class="sweep"></span><div><h1>Briefing meteo LIRU</h1><div class="mut sub">50 NM · {MODEL} · {now:%H:%M}Z · v10.48</div><div class="mut sub" id="eph-top"></div></div></div>
 <div class="rt">{age_js}<button id="rf" class="rf" aria-label="Aggiorna / Refresh" title="Aggiorna / Refresh">⟳</button><div class="lang"><button data-l="it">IT</button><button data-l="en">EN</button><button data-l="fr">FR</button><button data-l="es">ES</button></div></div></header>
 {banner_html(points, now)}
 <main>
