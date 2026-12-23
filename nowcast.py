@@ -1616,7 +1616,7 @@ def rw_html(metar_txt, hrs, now):
         '<svg id="rw-svg" viewBox="0 0 320 320" class="rw-svg"></svg>'
         '<div class="rw-ctl"><input type="range" id="rw-sl" min="0" max="0" value="0"><div id="rw-when" class="s"></div></div>'
         '<div class="rw-xw">' + T4("Soglia traverso di riferimento", "Reference crosswind threshold", "Seuil de vent traversier de référence", "Umbral de viento cruzado de referencia")
-        + ' <select id="rw-lim"><option>8</option><option>10</option><option>12</option><option selected>15</option><option>20</option></select> kt</div>'
+        + ' <select id="rw-lim"><option>8</option><option>10</option><option>12</option><option selected>15</option><option>20</option></select> <button type="button" id="rw-lock" class="pvb" style="flex:none;padding:3px 9px">🔓</button> kt</div>'
         '<div id="rw-tab" class="rw-tab"></div>'
         '<div class="s mut">' + T4("Valori calcolati dal vento a 10 m: sono solo un riferimento. Limiti dell'aeromobile, esperienza e decisione restano all'istruttore.",
                                   "Values computed from the 10 m wind: for reference only. Aircraft limits, experience and decision rest with the instructor.",
@@ -1665,6 +1665,13 @@ var ac=document.getElementById("rw-ac");if(vr||w.ws<=1){ac.innerHTML="";return}v
 var land=b.r.h+180;/* pista 16 -> si atterra verso 163; la geometria usa h come asse: atterraggio verso h */
 var dir=b.r.h,rad=dir*Math.PI/180,ux=Math.sin(rad),uy=-Math.cos(rad),dist=(1-ph)*190-60,px=160-ux*(dist)+0,py=160-uy*(dist);
 var cr=Math.asin(Math.max(-1,Math.min(1,b.c.xw/65)))*180/Math.PI;ac.innerHTML='<g transform="translate('+px+' '+py+') rotate('+(dir-cr)+')"><path d="M0 -11 L3 -2 L13 3 L13 6 L3 4 L2 10 L5 12 L5 14 L0 13 L-5 14 L-5 12 L-2 10 L-3 4 L-13 6 L-13 3 L-3 -2Z" fill="#fff" stroke="#e0242c" stroke-width="1.2"/></g>'}
+(function(){var lk=document.getElementById("rw-lock");if(!lk)return;var M={it:["Scegli un PIN per bloccare il limite di vento al traverso","Inserisci il PIN istruttore","PIN errato"],en:["Choose a PIN to lock the crosswind limit","Enter the instructor PIN","Wrong PIN"],fr:["Choisissez un PIN pour verrouiller la limite de vent traversier","Saisissez le PIN instructeur","PIN erroné"],es:["Elige un PIN para bloquear el límite de viento cruzado","Introduce el PIN del instructor","PIN erróneo"]}[window.LANG||"it"]||[];
+function hs(p){var e=new TextEncoder().encode("lir"+p);return crypto.subtle.digest("SHA-256",e).then(function(b){return Array.from(new Uint8Array(b)).map(function(x){return ("0"+x.toString(16)).slice(-2)}).join("")})}
+function st(){var h=null,u=null;try{h=localStorage.getItem("xwp");u=sessionStorage.getItem("xwu")}catch(e){}var locked=!!h&&u!=="1";lim.disabled=locked;lk.textContent=locked?"🔒":"🔓"}
+lk.onclick=function(){var h=null,u=null;try{h=localStorage.getItem("xwp");u=sessionStorage.getItem("xwu")}catch(e){}
+if(!h){var p=prompt(M[0]);if(!p)return;hs(p).then(function(x){try{localStorage.setItem("xwp",x);sessionStorage.removeItem("xwu")}catch(e){}st()})}
+else if(u!=="1"){var q=prompt(M[1]);if(!q)return;hs(q).then(function(x){if(x===h){try{sessionStorage.setItem("xwu","1")}catch(e){}st()}else alert(M[2])})}
+else{try{sessionStorage.removeItem("xwu")}catch(e){}st()}};st()})();
 sl.oninput=upd;lim.onchange=upd;setup();
 var auto=true,rs=null;sl.addEventListener("input",function(e){if(e.isTrusted){auto=false;clearTimeout(rs);rs=setTimeout(function(){auto=true},15000)}});
 var lastT=null;function follow(){var t=window.__tsel;if(t===lastT)return;lastT=t;if(!t||t.length<13)return;var lb=t.slice(11,13)+"Z",j=-1;W.forEach(function(w,i){if(w.l==="F"&&w.t===lb)j=i});if(j>=0&&+sl.value!==j){sl.value=j;upd()}}
@@ -3404,7 +3411,7 @@ CSS += r"""
 .hnote{font-weight:800;font-size:10.5px;letter-spacing:.2px;color:#fff;opacity:.95;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:62vw}
 .gate-c .limits{margin:10px 0;padding:10px 12px;border:2px solid #c8102e;border-radius:12px;color:#8a1020;font-weight:600;font-size:13px;line-height:1.4}
 """
-MAP_HTML = """<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+MAP_HTML = """<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="anonymous">
 <div class="card mapcard">
 <div class="viewbar"><label for="ap"><span class="it">Vista</span><span class="en">View</span></label><select id="ap"><option value="" data-it="LIRU · 50 NM" data-en="LIRU · 50 NM">LIRU · 50 NM</option><option value="IT" data-it="Italia intera" data-en="Whole Italy">Italia intera</option>__APOPT__</select></div>
 <div id="map"></div>
@@ -3417,7 +3424,7 @@ MAP_HTML = """<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/lib
 </div><div class="optg"><b><span class="it">Animazione</span><span class="en">Animation</span></b><label class="opt"><input type="checkbox" id="an" checked> <span class="it">Animazioni</span><span class="en">Animations</span></label><select id="cv"><option value="1" data-it="Velocità: lenta" data-en="Speed: slow">Velocità: lenta</option><option value="2" data-it="media" data-en="medium">media</option><option value="3" data-it="veloce" data-en="fast">veloce</option></select></div></div></details>
 <div class="s" id="st"></div><div id="apinfo" style="display:none"></div>
 <div class="s">Radar: <a href="https://www.rainviewer.com/">Weather data by RainViewer</a> · <span class="it">Nuvole: dati EUMETSAT modificati · Sfondo: Natural Earth · Altri crediti e avvertenze nella scheda Info.</span><span class="en">Clouds: modified EUMETSAT data · Background: Natural Earth · More credits and warnings in the Info tab.</span></div></div>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="anonymous"></script>
 <script>(function(){var D=__DATA__,C=D.c,$=function(i){return document.getElementById(i)},
 dark=true,
 K=dark?{land:"#1b2230",ln:"#9db1c6",ring:"#c3d0dd",lake:"#12324d",sea:"#0b1b2b",ar:"#f5f7fa"}:{land:"#f3f0e7",ln:"#5d6c7c",ring:"#40566b",lake:"#8fbfe4",sea:"#bcd8ee",ar:"#16202b"},
@@ -3854,7 +3861,8 @@ function drawPts(sd){PTL.clearLayers();var CLq=[0,1,3];(D.cpt||[]).forEach(funct
 if(sel)L.circle([q.lat,q.lon],{radius:3*1852,color:"#fff",weight:2,dashArray:"4 4",fill:false,interactive:false}).addTo(PTL);
 L.circleMarker([q.lat,q.lon],{radius:sel?9:7,color:"#000",weight:2,fillColor:SC[lv],fillOpacity:1,interactive:false}).addTo(PTL);
 L.marker([q.lat,q.lon],{interactive:false,icon:L.divIcon({className:"",iconSize:[0,0],html:'<div class="cl" style="margin-top:18px">'+esc(q.n)+'</div>'})}).addTo(PTL)})}
-function hourM(h,j){var g=function(n){return h[n]?h[n][j]:null},T=g("temperature_2m"),Td=g("dew_point_2m"),fz=g("freezing_level_height");
+var PLAUS={temperature_2m:[-70,60],dew_point_2m:[-80,50],wind_speed_10m:[0,200],wind_gusts_10m:[0,250],cape:[0,8000],cloud_cover_low:[0,100],cloud_cover_mid:[0,100],cloud_cover_high:[0,100],precipitation:[0,300],visibility:[0,100000],freezing_level_height:[0,9000],weather_code:[0,99],wind_direction_10m:[0,360]};
+function hourM(h,j){var g=function(n){var v=h[n]?h[n][j]:null;if(v==null)return null;var r=PLAUS[n];if(typeof v!=="number"||!isFinite(v)||(r&&(v<r[0]||v>r[1]))){window.__bad=(window.__bad||0)+1;return null}return v},T=g("temperature_2m"),Td=g("dew_point_2m"),fz=g("freezing_level_height");
 return {cape:g("cape"),wind:g("wind_speed_10m"),gust:g("wind_gusts_10m"),temp:T,lo:g("cloud_cover_low"),mi:g("cloud_cover_mid"),hi:g("cloud_cover_high"),base:(T==null||Td==null)?null:Math.max(0,Math.round((T-Td)*4)*100),
 precip:g("precipitation"),vis:g("visibility"),tmin:T,spr:(T==null||Td==null)?null:T-Td,pprev:j>0&&h.precipitation?(h.precipitation[j-1]||0):0,code:phen(g("precipitation"),null,g("weather_code"),g("cape"),T),ag:null,frz:fz==null?null:Math.round(fz*3.281)}}
 function shortWhy(x){var a=x[1],b=x[2],m;
@@ -4802,6 +4810,11 @@ def missing_note(missing):
     return f'<div class="s">{T(it, en)}</div>'
 
 
+GUARD_JS = r"""<script>(function(){try{if(window.top!==window.self){window.top.location.href=location.href}}catch(e){document.documentElement.style.display="none"}
+var h=location.hostname,ok=h==="cp96c.github.io"||h==="localhost"||h==="127.0.0.1"||location.protocol==="file:";if(ok)return;
+document.addEventListener("DOMContentLoaded",function(){var b=document.createElement("div");b.setAttribute("style","position:fixed;z-index:99999;top:0;left:0;right:0;padding:12px;background:#000;color:#ff4b4b;font:700 15px sans-serif;text-align:center");
+b.textContent="\u26a0 PAGINA NON UFFICIALE / UNOFFICIAL PAGE: https://cp96c.github.io/c/";document.body.prepend(b)})})();</script>
+"""
 LANG_JS = ('<script>var DJ=' + json.dumps({"fr": _FR, "es": _ES}, ensure_ascii=False).replace("</", "<\\/") + ';var LANG="it";try{LANG=localStorage.getItem("lang")||"it"}catch(e){}if(LANG!=="en"&&LANG!=="fr"&&LANG!=="es")LANG="it";'
            'try{var PL=localStorage.getItem("pal");if(PL)document.documentElement.setAttribute("data-pal",PL)}catch(e){}'
            'document.documentElement.lang=LANG;if(LANG!=="it")document.body.classList.add(LANG);</script>')
@@ -5477,11 +5490,13 @@ def render(points, metars, now, missing=(), sat=None, grid=None, apdata=None, da
         return '<div class="subbar">' + "".join(f'<button data-go="{k}"{on if k == cur else ""}><span class="ic">{ic}</span>{T(a, b)}</button>' for k, ic, a, b in SUBS) + '</div>'
     nav = "".join(f'<button data-t="{k}"{on if k == "map" else ""}><span class="ic">{ic}</span>{T(a, b)}</button>' for k, ic, a, b in tabs)
     return f"""<!doctype html><html lang="it"><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; connect-src 'self' https://api.open-meteo.com https://api.rainviewer.com; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Briefing meteo LIRU</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet"><style>{CSS}</style></head><body data-wx="{wx}">
-{LANG_JS}
+{GUARD_JS}{LANG_JS}
 {gate_html()}{tour_html()}
-<header class="appbar"><div class="ttl"><span class="sweep"></span><div><h1>Briefing meteo LIRU</h1><div class="mut sub">50 NM · {MODEL} · {now:%H:%M}Z · v10.60</div><div class="mut sub" id="eph-top"></div><div class="sub hnote">⚠ {T4("Solo indicativo · decide l'istruttore","Indicative only · instructor decides","Indicatif · décide l'instructeur","Indicativo · decide el instructor")}</div></div></div>
+<header class="appbar"><div class="ttl"><span class="sweep"></span><div><h1>Briefing meteo LIRU</h1><div class="mut sub">50 NM · {MODEL} · {now:%H:%M}Z · v10.61</div><div class="mut sub" id="eph-top"></div><div class="sub hnote">⚠ {T4("Solo indicativo · decide l'istruttore","Indicative only · instructor decides","Indicatif · décide l'instructeur","Indicativo · decide el instructor")}</div></div></div>
 <div class="rt">{age_js}<button id="rf" class="rf" aria-label="Aggiorna / Refresh" title="Aggiorna / Refresh">⟳</button><div class="lang"><button data-l="it">IT</button><button data-l="en">EN</button><button data-l="fr">FR</button><button data-l="es">ES</button></div></div></header>
 {banner_html(points, now)}
 <main>

@@ -1,0 +1,7 @@
+# Aggiorna ogni settimana le azioni GitHub (bloccate su un codice preciso) con una richiesta da approvare.
+version: 2
+updates:
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"

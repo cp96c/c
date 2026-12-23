@@ -8,11 +8,9 @@ on:
 # La pagina viene pubblicata direttamente da questo workflow
 # (Settings -> Pages -> Source: GitHub Actions): cosi' non vale il limite
 # di 10 pubblicazioni all'ora delle pagine pubblicate da un ramo.
+# Permessi minimi: di base sola lettura; ogni lavoro chiede solo quello che gli serve.
 permissions:
-  contents: write
-  pages: write
-  id-token: write
-  actions: read
+  contents: read
 
 concurrency:
   group: aggiorna
@@ -23,9 +21,11 @@ jobs:
   aggiorna:
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    permissions:
+      contents: write
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-python@v6
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
         with:
           python-version: "3.12"
       - run: pip install requests pillow matplotlib
@@ -33,7 +33,7 @@ jobs:
       # Le cache volatili (modelli, griglia, tendenze) stanno nella cache di GitHub Actions
       # e NON nel repository, che altrimenti crescerebbe di decine di MB al mese.
       - name: Ripristina la cache dei dati
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: cache
           key: cruscotto-cache-nessuna-corrispondenza-esatta
@@ -46,7 +46,7 @@ jobs:
           NOTAMIFY_API_KEY: ${{ secrets.NOTAMIFY_API_KEY }}
 
       - name: Salva la cache dei dati
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: cache
           key: cruscotto-cache-${{ github.run_id }}-${{ github.run_attempt }}
@@ -78,6 +78,7 @@ jobs:
       - name: Controlla la pagina prima di pubblicarla
         run: |
           ls -la docs
+          python check_page.py docs/index.html | tee -a "$GITHUB_STEP_SUMMARY"
           if [ ! -s docs/index.html ]; then
             echo "ERRORE: docs/index.html manca o e' vuoto" | tee -a "$GITHUB_STEP_SUMMARY"
             exit 1
@@ -88,7 +89,7 @@ jobs:
             echo "- file in docs: $(ls docs | wc -l)"
           } >> "$GITHUB_STEP_SUMMARY"
 
-      - uses: actions/upload-pages-artifact@v5
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5
         with:
           path: docs
 
@@ -98,6 +99,9 @@ jobs:
     needs: aggiorna
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment_retry.outputs.page_url || steps.deployment.outputs.page_url }}
@@ -105,13 +109,13 @@ jobs:
       - run: sleep 10
       - id: deployment
         continue-on-error: true
-        uses: actions/deploy-pages@v5
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5
       - name: Attendi e riprova
         if: steps.deployment.outcome == 'failure'
         run: sleep 45
       - id: deployment_retry
         if: steps.deployment.outcome == 'failure'
-        uses: actions/deploy-pages@v5
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5
 
       # Diagnosi: chiedo io il sito, dal server di GitHub, e scrivo cosa risponde.
       - name: Verifica che il sito risponda
