@@ -3411,6 +3411,20 @@ CSS += r"""
 .hnote{font-weight:800;font-size:10.5px;letter-spacing:.2px;color:#fff;opacity:.95;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:62vw}
 .gate-c .limits{margin:10px 0;padding:10px 12px;border:2px solid #c8102e;border-radius:12px;color:#8a1020;font-weight:600;font-size:13px;line-height:1.4}
 """
+CSS += r"""
+.ut-nav,.ut-cats,.ut-seg{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+.ut-nav button,.ut-cats button,.ut-seg button{padding:8px 12px;border-radius:999px;border:1.5px solid #c8102e;background:transparent;color:inherit;font-weight:700;font-size:13px;cursor:pointer}
+.ut-nav button.on,.ut-cats button.on,.ut-seg button.on{background:#c8102e;color:#fff}
+.ut-p[hidden]{display:none}.ut-lbl{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.4px;margin:12px 0 4px;opacity:.75}
+.ut-row{display:flex;gap:8px;align-items:center}.ut-row input,.ut-row select,.ut-grid input{flex:1;min-width:0;padding:10px;border-radius:10px;border:1.5px solid rgba(128,128,128,.5);background:transparent;color:inherit;font-size:16px;font-weight:600}
+.ut-btn{padding:10px 14px;border-radius:10px;border:0;background:#c8102e;color:#fff;font-weight:700;font-size:14px;cursor:pointer}
+.ut-out,.ut-cs{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px;margin:10px 0}
+.ut-c{border-radius:12px;padding:8px 10px;background:rgba(128,128,128,.14);border-left:5px solid #2e9e4f}.ut-c small{display:block;font-size:11px;opacity:.75;text-transform:uppercase;letter-spacing:.3px}.ut-c b{display:block;font-size:17px}
+.ut-c.c2{border-color:#f29a3c;background:rgba(242,154,60,.18)}.ut-c.c3{border-color:#d4001a;background:rgba(212,0,26,.18)}
+.ut-bar{height:12px;border-radius:8px;background:rgba(128,128,128,.25);overflow:hidden;margin:10px 0}.ut-bar i{display:block;height:100%;background:#2e9e4f}.ut-bar i.c2{background:#f29a3c}.ut-bar i.c3{background:#d4001a}
+.ut-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.ut-grid label{display:flex;flex-direction:column;gap:3px;font-size:12px;font-weight:700}
+.ut-rw{margin:10px 0}.ut-rw>b{display:block;font-size:15px;margin-bottom:4px}.ut-log{margin:8px 0}
+"""
 MAP_HTML = """<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="anonymous">
 <div class="card mapcard">
 <div class="viewbar"><label for="ap"><span class="it">Vista</span><span class="en">View</span></label><select id="ap"><option value="" data-it="LIRU · 50 NM" data-en="LIRU · 50 NM">LIRU · 50 NM</option><option value="IT" data-it="Italia intera" data-en="Whole Italy">Italia intera</option>__APOPT__</select></div>
@@ -4751,7 +4765,7 @@ var tabs=document.querySelectorAll(".tab"),tb=document.querySelectorAll(".tabbar
 var ab=document.querySelector(".appbar");if(ab)document.documentElement.style.setProperty("--abh",ab.offsetHeight+"px");(function(){var g=document.getElementById("gate");if(!g)return;var ok=false;try{ok=sessionStorage.getItem("acc")==="1"}catch(e){}
 if(ok)return;g.classList.add("on");document.body.style.overflow="hidden";var ck=document.getElementById("gate-ck"),bt=document.getElementById("gate-ok");
 ck.onchange=function(){bt.disabled=!ck.checked};bt.onclick=function(){if(!ck.checked)return;try{sessionStorage.setItem("acc","1")}catch(e){}g.classList.remove("on");document.body.style.overflow="";if(window.__tourGo)setTimeout(window.__tourGo,250)}})();
-var BG=["office","risk"];
+var BG=["office","risk","util"];
 (function(){var R=document.getElementById("tour");if(!R)return;var st=[].slice.call(document.querySelectorAll("#tour-src .tour-s")),i=0,hl=document.getElementById("tour-hl"),c=document.getElementById("tour-c"),nx=document.getElementById("tour-next");
 function pos(){var s=st[i];if(!s)return;var el=document.querySelector(s.dataset.sel);if(!el)return;var r=el.getBoundingClientRect(),vh=innerHeight,p=6;
 hl.style.left=(r.left-p)+"px";hl.style.top=(r.top-p)+"px";hl.style.width=(r.width+2*p)+"px";hl.style.height=Math.min(r.height,vh)+2*p+"px";
@@ -4809,6 +4823,90 @@ def missing_note(missing):
         it, en = it + " Moto non disponibile.", en + " Motion not available."
     return f'<div class="s">{T(it, en)}</div>'
 
+
+
+def util_html():
+    """Sezione utility per istruttori: conversioni, carburante, componenti del vento."""
+    return f"""<div class="card ut"><h2>🧰 {T4("Utility per istruttori", "Instructor utilities", "Utilitaires pour instructeurs", "Utilidades para instructores")}</h2>
+<div class="s">{T4("Strumenti di calcolo rapido. Valori indicativi: fanno fede il manuale di volo e i dati reali dell'aeromobile.", "Quick calculators. Indicative values: the flight manual and real aircraft data prevail.", "Calculs rapides. Valeurs indicatives : le manuel de vol et les données réelles de l'avion font foi.", "Cálculos rápidos. Valores indicativos: prevalecen el manual de vuelo y los datos reales de la aeronave.")}</div>
+<div class="ut-nav" id="ut-nav"><button type="button" data-u="cv" class="on">{T4("Conversioni", "Conversions", "Conversions", "Conversiones")}</button><button type="button" data-u="fu">{T4("Carburante", "Fuel", "Carburant", "Combustible")}</button><button type="button" data-u="wc">{T4("Vento al traverso", "Crosswind", "Vent traversier", "Viento cruzado")}</button></div>
+<div class="ut-p" id="ut-cv">
+<div class="ut-cats" id="ut-cats"></div>
+<div class="ut-row"><input type="number" id="ut-v" value="1" step="any" inputmode="decimal"><select id="ut-u"></select></div>
+<div class="ut-out" id="ut-o"></div><div class="s" id="ut-note"></div></div>
+<div class="ut-p" id="ut-fu" hidden>
+<div class="ut-lbl">{T4("Serbatoio pieno", "Full tank", "Plein complet", "Tanque lleno")}</div>
+<div class="ut-seg" id="fu-tank"><button type="button" data-v="142" class="on">142 lt</button><button type="button" data-v="92">92 lt</button></div>
+<div class="ut-lbl">{T4("Consumo", "Fuel flow", "Consommation", "Consumo")}</div>
+<div class="ut-row"><input type="number" id="fu-c" value="30" step="any" inputmode="decimal"><select id="fu-u"><option value="lt">lt/h</option><option value="gal">USgal/h</option><option value="lb">lb/h</option></select></div>
+<div class="ut-lbl">{T4("Minuti di volo", "Flight minutes", "Minutes de vol", "Minutos de vuelo")}</div>
+<div class="ut-row"><input type="number" id="fu-m" value="" min="0" step="1" inputmode="numeric" placeholder="min"><button type="button" id="fu-add" class="ut-btn">➕ {T4("Aggiungi", "Add", "Ajouter", "Añadir")}</button></div>
+<div class="ut-log" id="fu-log"></div>
+<div class="ut-res" id="fu-res"></div>
+<div class="s">{T4("Carburante convertito con AVGAS 0,72 kg/L (1 lt = 1,587 lb). Il residuo parte dal pieno e sottrae consumo × minuti totali. L'autonomia con riserva sottrae 30 min.", "Fuel converted with AVGAS 0.72 kg/L (1 L = 1.587 lb). Remaining starts from full and subtracts fuel flow × total minutes. Endurance with reserve subtracts 30 min.", "Carburant converti avec AVGAS 0,72 kg/L (1 L = 1,587 lb). Le reste part du plein et soustrait consommation × minutes totales. L'autonomie avec réserve retire 30 min.", "Combustible convertido con AVGAS 0,72 kg/L (1 L = 1,587 lb). El remanente parte del lleno y resta consumo × minutos totales. La autonomía con reserva resta 30 min.")}</div></div>
+<div class="ut-p" id="ut-wc" hidden>
+<div class="ut-grid"><label>{T4("Pista (numero)", "Runway (number)", "Piste (numéro)", "Pista (número)")}<input type="number" id="wc-r" value="16" min="1" max="36" step="1" inputmode="numeric"></label>
+<label>{T4("Vento da (°)", "Wind from (°)", "Vent de (°)", "Viento de (°)")}<input type="number" id="wc-d" value="" min="0" max="360" step="1" inputmode="numeric" placeholder="°"></label>
+<label>{T4("Velocità (kt)", "Speed (kt)", "Vitesse (kt)", "Velocidad (kt)")}<input type="number" id="wc-s" value="" min="0" step="1" inputmode="numeric" placeholder="kt"></label>
+<label>{T4("Raffica (kt)", "Gust (kt)", "Rafale (kt)", "Racha (kt)")}<input type="number" id="wc-g" value="" min="0" step="1" inputmode="numeric" placeholder="kt"></label>
+<label>{T4("Limite traverso (kt)", "Crosswind limit (kt)", "Limite traversier (kt)", "Límite cruzado (kt)")}<input type="number" id="wc-l" value="15" min="0" step="1" inputmode="numeric"></label></div>
+<div class="ut-res" id="wc-res"></div>
+<div class="s">{T4("Componente di prua/coda e traverso rispetto alla pista scelta e a quella opposta. Usa la direzione del vento con lo stesso riferimento (veri o magnetici) della pista.", "Head/tailwind and crosswind components for the chosen runway and its opposite. Use wind direction with the same reference (true or magnetic) as the runway.", "Composantes face/dos et traversière pour la piste choisie et son opposée. Utilisez une direction du vent de même référence que la piste.", "Componentes de frente/cola y cruzado para la pista elegida y la opuesta. Usa una dirección del viento con la misma referencia que la pista.")}</div></div>
+</div>"""
+
+UTIL_JS = "<script>"+r"""(function(){
+var $=function(i){return document.getElementById(i)},L=window.LANG||"it",
+I={it:{mn:"min",res:"Residuo",con:"Consumato",end:"Autonomia residua",endr:"Autonomia con riserva 30 min",none:"Inserisci consumo e minuti.",head:"vento in prua",tail:"vento in coda",r:"da destra",l:"da sinistra",cross:"Traverso",gust:"Raffica",rw:"Pista",ok:"entro il limite",over:"OLTRE il limite",en:"Esaurito",inp:"Inserisci direzione e velocità del vento.",clr:"Azzera"},
+en:{mn:"min",res:"Remaining",con:"Used",end:"Endurance left",endr:"Endurance with 30 min reserve",none:"Enter fuel flow and minutes.",head:"headwind",tail:"tailwind",r:"from the right",l:"from the left",cross:"Crosswind",gust:"Gust",rw:"Runway",ok:"within limit",over:"OVER the limit",en:"Empty",inp:"Enter wind direction and speed.",clr:"Reset"},
+fr:{mn:"min",res:"Reste",con:"Consommé",end:"Autonomie restante",endr:"Autonomie avec réserve 30 min",none:"Saisissez consommation et minutes.",head:"vent de face",tail:"vent arrière",r:"de la droite",l:"de la gauche",cross:"Traversier",gust:"Rafale",rw:"Piste",ok:"dans la limite",over:"AU-DELÀ de la limite",en:"Épuisé",inp:"Saisissez direction et vitesse du vent.",clr:"Remise à zéro"},
+es:{mn:"min",res:"Remanente",con:"Consumido",end:"Autonomía restante",endr:"Autonomía con reserva 30 min",none:"Introduce consumo y minutos.",head:"viento de frente",tail:"viento de cola",r:"por la derecha",l:"por la izquierda",cross:"Cruzado",gust:"Racha",rw:"Pista",ok:"dentro del límite",over:"POR ENCIMA del límite",en:"Agotado",inp:"Introduce dirección y velocidad del viento.",clr:"Reiniciar"}}[L]||{},
+nav=$("ut-nav");if(!nav)return;
+nav.querySelectorAll("button").forEach(function(b){b.onclick=function(){nav.querySelectorAll("button").forEach(function(x){x.classList.toggle("on",x===b)});["cv","fu","wc"].forEach(function(k){$("ut-"+k).hidden=k!==b.dataset.u})}});
+function fmt(x){if(!isFinite(x))return"–";var a=Math.abs(x);if(a===0)return"0";if(a>=1e6||a<1e-3)return x.toExponential(3);var d=a>=1000?0:a>=100?1:a>=10?2:3;return String(+x.toFixed(d))}
+var CV=[
+{n:{it:"Velocità",en:"Speed",fr:"Vitesse",es:"Velocidad"},u:[["kt",1],["km/h",1.852],["m/s",.514444],["mph",1.150779],["ft/min",101.2686]]},
+{n:{it:"Distanza",en:"Distance",fr:"Distance",es:"Distancia"},u:[["NM",1],["km",1.852],["SM",1.150779],["m",1852],["ft",6076.12]]},
+{n:{it:"Quota",en:"Height",fr:"Hauteur",es:"Altura"},u:[["ft",1],["m",.3048],["FL",.01],["cm",30.48],["in",12]]},
+{n:{it:"Temperatura",en:"Temperature",fr:"Température",es:"Temperatura"},t:1,u:[["°C"],["°F"],["K"]]},
+{n:{it:"Pressione",en:"Pressure",fr:"Pression",es:"Presión"},u:[["hPa",1],["inHg",.02953],["mmHg",.750062],["kPa",.1]]},
+{n:{it:"Massa",en:"Mass",fr:"Masse",es:"Masa"},u:[["kg",1],["lb",2.204623],["g",1000]]},
+{n:{it:"Volume",en:"Volume",fr:"Volume",es:"Volumen"},u:[["L",1],["USgal",.264172],["imp gal",.219969],["m³",.001]]},
+{n:{it:"Carburante AVGAS",en:"AVGAS fuel",fr:"Carburant AVGAS",es:"Combustible AVGAS"},u:[["L",1],["USgal",.264172],["kg",.72],["lb",1.587329]],note:{it:"Densità AVGAS 100LL: 0,72 kg/L",en:"AVGAS 100LL density: 0.72 kg/L",fr:"Densité AVGAS 100LL : 0,72 kg/L",es:"Densidad AVGAS 100LL: 0,72 kg/L"}}];
+var ci=0;
+function toBase(c,u,v){if(c.t){return u===0?v:u===1?(v-32)*5/9:v-273.15}return v/c.u[u][1]}
+function fromBase(c,u,b){if(c.t){return u===0?b:u===1?b*9/5+32:b+273.15}return b*c.u[u][1]}
+function cvDraw(){var c=CV[ci],v=parseFloat($("ut-v").value),u=+$("ut-u").value,o="";
+if(isFinite(v)){var b=toBase(c,u,v);c.u.forEach(function(x,i){if(i===u)return;o+='<div class="ut-c"><small>'+x[0]+'</small><b>'+fmt(fromBase(c,i,b))+'</b></div>'})}
+$("ut-o").innerHTML=o;$("ut-note").textContent=c.note?(c.note[L]||c.note.it):""}
+function cvCat(i){ci=i;var c=CV[i];$("ut-u").innerHTML=c.u.map(function(x,k){return'<option value="'+k+'">'+x[0]+'</option>'}).join("");$("ut-cats").querySelectorAll("button").forEach(function(b,k){b.classList.toggle("on",k===i)});cvDraw()}
+$("ut-cats").innerHTML=CV.map(function(c){return'<button type="button">'+(c.n[L]||c.n.it)+'</button>'}).join("");
+$("ut-cats").querySelectorAll("button").forEach(function(b,i){b.onclick=function(){cvCat(i)}});
+$("ut-v").oninput=cvDraw;$("ut-u").onchange=cvDraw;cvCat(0);
+var FS={tank:142,c:30,u:"lt",log:[]};try{var q=JSON.parse(localStorage.getItem("fuel")||"{}");if(q.tank===92||q.tank===142)FS.tank=q.tank;if(q.c>0)FS.c=q.c;if(q.u==="lt"||q.u==="gal"||q.u==="lb")FS.u=q.u;if(q.log&&q.log.length)FS.log=q.log.filter(function(x){return x>0&&x<1500})}catch(e){}
+function fsave(){try{localStorage.setItem("fuel",JSON.stringify(FS))}catch(e){}}
+function perH(){var c=parseFloat($("fu-c").value);if(!(c>0))return 0;return FS.u==="lt"?c:FS.u==="gal"?c*3.78541:c/1.587329}
+function hm(h){if(!(h>0))return"0:00";var m=Math.round(h*60);return Math.floor(m/60)+":"+("0"+(m%60)).slice(-2)}
+function fuDraw(){var r=perH(),tot=FS.log.reduce(function(a,b){return a+b},0),used=r*tot/60,res=Math.max(0,FS.tank-used),h=r>0?res/r:0,hr=Math.max(0,h-.5);
+document.querySelectorAll("#fu-tank button").forEach(function(b){b.classList.toggle("on",+b.dataset.v===FS.tank)});
+$("fu-log").innerHTML=FS.log.map(function(m,i){return'<span class="nwc" data-i="'+i+'">'+m+" "+I.mn+' ✕</span>'}).join("")+(FS.log.length?'<span class="nwc c" data-i="c">'+I.clr+" ("+tot+" "+I.mn+")</span>":"");
+$("fu-log").querySelectorAll(".nwc").forEach(function(c){c.onclick=function(){var i=c.dataset.i;if(i==="c")FS.log=[];else FS.log.splice(+i,1);fsave();fuDraw()}});
+if(!(r>0)){$("fu-res").innerHTML='<div class="s">'+I.none+"</div>";return}
+var pc=Math.max(0,Math.min(100,res/FS.tank*100)),cl=h<.5?"c3":h<1?"c2":"c0";
+$("fu-res").innerHTML='<div class="ut-bar"><i class="'+cl+'" style="width:'+pc.toFixed(0)+'%"></i></div><div class="ut-cs"><div class="ut-c"><small>'+I.res+' (L)</small><b>'+fmt(res)+'</b></div><div class="ut-c"><small>'+I.res+' (USgal)</small><b>'+fmt(res*.264172)+'</b></div><div class="ut-c"><small>'+I.res+' (lb)</small><b>'+fmt(res*1.587329)+'</b></div><div class="ut-c '+cl+'"><small>'+I.end+'</small><b>'+(res<=0?I.en:hm(h)+" h")+'</b></div><div class="ut-c"><small>'+I.endr+'</small><b>'+hm(hr)+' h</b></div><div class="ut-c"><small>'+I.con+' (L)</small><b>'+fmt(used)+'</b></div></div>'}
+document.querySelectorAll("#fu-tank button").forEach(function(b){b.onclick=function(){FS.tank=+b.dataset.v;fsave();fuDraw()}});
+$("fu-c").value=FS.c;$("fu-u").value=FS.u;
+$("fu-c").oninput=function(){var c=parseFloat($("fu-c").value);if(c>0)FS.c=c;fsave();fuDraw()};$("fu-u").onchange=function(){FS.u=$("fu-u").value;fsave();fuDraw()};
+function fadd(){var m=parseFloat($("fu-m").value);if(m>0&&m<1500){FS.log.push(Math.round(m));$("fu-m").value="";fsave();fuDraw()}}
+$("fu-add").onclick=fadd;$("fu-m").onkeydown=function(e){if(e.key==="Enter"){e.preventDefault();fadd()}};fuDraw();
+function wcDraw(){var rw=parseFloat($("wc-r").value),d=parseFloat($("wc-d").value),s=parseFloat($("wc-s").value),g=parseFloat($("wc-g").value),lm=parseFloat($("wc-l").value),o="";
+if(!(rw>=1&&rw<=36)||!isFinite(d)||!(s>=0)){$("wc-res").innerHTML='<div class="s">'+I.inp+"</div>";return}
+function comp(h,w){var a=(d-h)*Math.PI/180;return{hd:w*Math.cos(a),cx:w*Math.sin(a)}}
+function one(lbl,c){var hd=Math.round(c.hd),cx=Math.round(Math.abs(c.cx)),side=c.cx>=0?I.r:I.l,bad=lm>0&&cx>lm;return'<div class="ut-c '+(bad?"c3":(lm>0&&cx>=lm*.8)?"c2":"c0")+'"><small>'+lbl+'</small><b>'+(hd>=0?"▼ ":"▲ ")+Math.abs(hd)+" kt "+(hd>=0?I.head:I.tail)+'</b><b>'+I.cross+" "+cx+" kt "+(cx?side:"")+'</b><small>'+(bad?I.over:I.ok)+"</small></div>"}
+function rowFor(num,h){var c1=comp(h,s),c2=(isFinite(g)&&g>s)?comp(h,g):null;return'<div class="ut-rw"><b>'+I.rw+" "+("0"+num).slice(-2)+"</b>"+one(I.gust&&c2?"":"",c1)+(c2?one(I.gust+" "+g+" kt",c2):"")+"</div>"}
+var rec=((rw+17)%36)+1;$("wc-res").innerHTML=rowFor(rw,rw*10)+rowFor(rec,rec*10)}
+["wc-r","wc-d","wc-s","wc-g","wc-l"].forEach(function(i){$(i).oninput=wcDraw});wcDraw();
+})();
+"""+"</script>"
 
 GUARD_JS = r"""<script>(function(){try{if(window.top!==window.self){window.top.location.href=location.href}}catch(e){document.documentElement.style.display="none"}
 var h=location.hostname,ok=h==="cp96c.github.io"||h==="localhost"||h==="127.0.0.1"||location.protocol==="file:";if(ok)return;
@@ -5485,7 +5583,7 @@ def render(points, metars, now, missing=(), sat=None, grid=None, apdata=None, da
     panel_js = PANEL_JS.replace("__INFO__", json.dumps(info_dict(), ensure_ascii=False))
     tabs = [("map", "🗺️", "Aeroporti", "Airports"), ("office", "🧭", "Briefing", "Briefing"), ("info", "ℹ️", "Info", "Info")]
     on = ' class="on"'
-    SUBS = [("office", "📋", "Meteo", "Weather"), ("risk", "⚠️", "Rischio", "Risk")]
+    SUBS = [("office", "📋", "Meteo", "Weather"), ("risk", "⚠️", "Rischio", "Risk"), ("util", "🧰", "Utility", "Utility")]
     def subbar(cur):
         return '<div class="subbar">' + "".join(f'<button data-go="{k}"{on if k == cur else ""}><span class="ic">{ic}</span>{T(a, b)}</button>' for k, ic, a, b in SUBS) + '</div>'
     nav = "".join(f'<button data-t="{k}"{on if k == "map" else ""}><span class="ic">{ic}</span>{T(a, b)}</button>' for k, ic, a, b in tabs)
@@ -5496,7 +5594,7 @@ def render(points, metars, now, missing=(), sat=None, grid=None, apdata=None, da
 <title>Briefing meteo LIRU</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet"><style>{CSS}</style></head><body data-wx="{wx}">
 {GUARD_JS}{LANG_JS}
 {gate_html()}{tour_html()}
-<header class="appbar"><div class="ttl"><span class="sweep"></span><div><h1>Briefing meteo LIRU</h1><div class="mut sub">50 NM · {MODEL} · {now:%H:%M}Z · v10.61</div><div class="mut sub" id="eph-top"></div><div class="sub hnote">⚠ {T4("Solo indicativo · decide l'istruttore","Indicative only · instructor decides","Indicatif · décide l'instructeur","Indicativo · decide el instructor")}</div></div></div>
+<header class="appbar"><div class="ttl"><span class="sweep"></span><div><h1>Briefing meteo LIRU</h1><div class="mut sub">50 NM · {MODEL} · {now:%H:%M}Z · v10.62</div><div class="mut sub" id="eph-top"></div><div class="sub hnote">⚠ {T4("Solo indicativo · decide l'istruttore","Indicative only · instructor decides","Indicatif · décide l'instructeur","Indicativo · decide el instructor")}</div></div></div>
 <div class="rt">{age_js}<button id="rf" class="rf" aria-label="Aggiorna / Refresh" title="Aggiorna / Refresh">⟳</button><div class="lang"><button data-l="it">IT</button><button data-l="en">EN</button><button data-l="fr">FR</button><button data-l="es">ES</button></div></div></header>
 {banner_html(points, now)}
 <main>
@@ -5508,13 +5606,14 @@ def render(points, metars, now, missing=(), sat=None, grid=None, apdata=None, da
 <div class="mut hint">{T("Tocca un settore sulla mappa per METAR/TAF fittizi e immagine prevista.", "Tap a sector on the map for fictitious METAR/TAF and the forecast image.")}</div>{foot}</div><div class="dk-p" id="dk-ps" hidden><button type="button" class="dk-back" id="dk-back">← {T("Indietro", "Back")}</button>{cards}</div><div class="dk-p" id="dk-pt" hidden>{briefing_html()}{rwblk}{foot_s}</div></div></div></section>
 <section id="t-office" class="tab">{subbar("office")}{office}{foot_s}</section>
 <section id="t-risk" class="tab">{subbar("risk")}{risk_html()}{foot_s}</section>
+<section id="t-util" class="tab">{subbar("util")}{util_html()}{foot_s}</section>
 <section id="t-info" class="tab"><div class="card"><button type="button" id="tour-re" class="rreset">🧭 {T4("Rivedi la guida", "Replay the guide", "Revoir le guide", "Ver la guía otra vez")}</button></div>{PAL_HTML}{models_card()}{tutorial_html()}<div class="card"><h2>{T("Come leggere", "How to read")}</h2><div class="s">{legend}</div></div>
 <div class="card"><h2>{T("Stato dei dati", "Data status")}</h2><div class="s">{status}</div></div>
 <div class="card"><h2>{T("Crediti", "Credits")}</h2><div class="s">{credits}</div></div>{foot}</section>
 </main>
 <nav class="tabbar">{nav}</nav>
 <div id="sheet" class="sheet" hidden><div class="sheet-bg"></div><div class="sheet-card"><button class="sheet-x" aria-label="Chiudi / Close">✕</button><h3 id="sh-t"></h3><div id="sh-b"></div></div></div>
-{panel_js}</body></html>"""
+{panel_js}{UTIL_JS}</body></html>"""
 
 
 # ---------------------------------------------------------------- main

@@ -252,6 +252,7 @@ TR = {
 }
 
 TR.update({
+"Utility": ("Utilitaires", "Utilidades"),
 "Visibility": ("Visibilité", "Visibilidad"),
 "Daylight hours only, between sunrise and sunset at LIRU (Z). Each box is one hour: tap to open the briefing at that time.": ("Seulement les heures de jour, entre lever et coucher à LIRU (Z). Chaque case est une heure : touchez pour ouvrir le briefing à cette heure.", "Solo horas de luz, entre salida y puesta en LIRU (Z). Cada casilla es una hora: toque para abrir el briefing a esa hora."),
 "1000–2000 · high": ("1000–2000 · élevé", "1000–2000 · alto"),
