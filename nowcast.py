@@ -4836,7 +4836,7 @@ var tabs=document.querySelectorAll(".tab"),tb=document.querySelectorAll(".tabbar
 var ab=document.querySelector(".appbar");if(ab)document.documentElement.style.setProperty("--abh",ab.offsetHeight+"px");(function(){var g=document.getElementById("gate");if(!g)return;var ok=false;try{ok=sessionStorage.getItem("acc")==="1"}catch(e){}
 if(ok)return;g.classList.add("on");document.body.style.overflow="hidden";var ck=document.getElementById("gate-ck"),bt=document.getElementById("gate-ok");
 ck.onchange=function(){bt.disabled=!ck.checked};bt.onclick=function(){if(!ck.checked)return;try{sessionStorage.setItem("acc","1")}catch(e){}g.classList.remove("on");document.body.style.overflow="";if(window.__tourGo)setTimeout(window.__tourGo,250)}})();
-var BG=["office","risk","util","chart"];
+var BG=["office","risk"];
 (function(){var R=document.getElementById("tour");if(!R)return;var st=[].slice.call(document.querySelectorAll("#tour-src .tour-s")),i=0,hl=document.getElementById("tour-hl"),c=document.getElementById("tour-c"),nx=document.getElementById("tour-next");
 function pos(){var s=st[i];if(!s)return;var el=document.querySelector(s.dataset.sel);if(!el)return;var r=el.getBoundingClientRect(),vh=innerHeight,p=6;
 hl.style.left=(r.left-p)+"px";hl.style.top=(r.top-p)+"px";hl.style.width=(r.width+2*p)+"px";hl.style.height=Math.min(r.height,vh)+2*p+"px";
@@ -4900,7 +4900,7 @@ def util_html():
     """Sezione utility per istruttori: conversioni, carburante, componenti del vento."""
     return f"""<div class="card ut"><h2>🧰 {T4("Utility per istruttori", "Instructor utilities", "Utilitaires pour instructeurs", "Utilidades para instructores")}</h2>
 <div class="s">{T4("Strumenti di calcolo rapido. Valori indicativi: fanno fede il manuale di volo e i dati reali dell'aeromobile.", "Quick calculators. Indicative values: the flight manual and real aircraft data prevail.", "Calculs rapides. Valeurs indicatives : le manuel de vol et les données réelles de l'avion font foi.", "Cálculos rápidos. Valores indicativos: prevalecen el manual de vuelo y los datos reales de la aeronave.")}</div>
-<div class="ut-nav" id="ut-nav"><button type="button" data-u="cv" class="on">{T4("Conversioni", "Conversions", "Conversions", "Conversiones")}</button><button type="button" data-u="fu">{T4("Carburante", "Fuel", "Carburant", "Combustible")}</button><button type="button" data-u="wc">{T4("Vento al traverso", "Crosswind", "Vent traversier", "Viento cruzado")}</button></div>
+<div class="ut-nav" id="ut-nav"><button type="button" data-u="cv" class="on">{T4("Conversioni", "Conversions", "Conversions", "Conversiones")}</button><button type="button" data-u="fu">{T4("Carburante", "Fuel", "Carburant", "Combustible")}</button><button type="button" data-u="wc">{T4("Vento al traverso", "Crosswind", "Vent traversier", "Viento cruzado")}</button><button type="button" data-u="ch">{T4("Cartina", "Chart", "Carte", "Carta")}</button></div>
 <div class="ut-p" id="ut-cv">
 <div class="ut-cats" id="ut-cats"></div>
 <div class="ut-row"><input type="number" id="ut-v" value="1" step="any" inputmode="decimal"><select id="ut-u"></select></div>
@@ -4923,16 +4923,16 @@ def util_html():
 <label>{T4("Limite traverso (kt)", "Crosswind limit (kt)", "Limite traversier (kt)", "Límite cruzado (kt)")}<input type="number" id="wc-l" value="15" min="0" step="1" inputmode="numeric"></label></div>
 <div class="ut-res" id="wc-res"></div>
 <div class="s">{T4("Componente di prua/coda e traverso rispetto alla pista scelta e a quella opposta. Usa la direzione del vento con lo stesso riferimento (veri o magnetici) della pista.", "Head/tailwind and crosswind components for the chosen runway and its opposite. Use wind direction with the same reference (true or magnetic) as the runway.", "Composantes face/dos et traversière pour la piste choisie et son opposée. Utilisez une direction du vent de même référence que la piste.", "Componentes de frente/cola y cruzado para la pista elegida y la opuesta. Usa una dirección del viento con la misma referencia que la pista.")}</div></div>
+<div class="ut-p" id="ut-ch" hidden>{chart_html()}</div>
 </div>"""
 
 def chart_html():
     """Cartina ENR 6.3 (Roma VFR Area) per consultazione, con avviso di non aggiornamento."""
-    return f"""<div class="card"><h2>🗺️ {T4("Cartina Roma VFR Area", "Roma VFR Area chart", "Carte Roma VFR Area", "Carta Roma VFR Area")}</h2>
+    return f"""<div class="ut-lbl">{T4("Cartina Roma VFR Area", "Roma VFR Area chart", "Carte Roma VFR Area", "Carta Roma VFR Area")}</div>
 <div class="ut-ban">⚠ {T4("Cartina non aggiornata, far sempre riferimento ad AIP, ENR 6.3.", "Chart not updated, always refer to AIP, ENR 6.3.", "Carte non mise à jour, se référer toujours à l'AIP, ENR 6.3.", "Carta no actualizada, consultar siempre el AIP, ENR 6.3.")}</div>
 <div class="s">{T4("ENR 6.3-7 · AIRAC in vigore dal 26 NOV 2026 · informazioni aggiornate al 03 SEP 2026. Solo per consultazione.", "ENR 6.3-7 · AIRAC effective 26 NOV 2026 · information updated to 03 SEP 2026. For consultation only.", "ENR 6.3-7 · AIRAC en vigueur le 26 NOV 2026 · informations à jour au 03 SEP 2026. Consultation seulement.", "ENR 6.3-7 · AIRAC vigente desde el 26 NOV 2026 · información actualizada al 03 SEP 2026. Solo consulta.")}</div>
 <div class="ut-nav"><button type="button" id="ch-m">−</button><button type="button" id="ch-p">＋</button><button type="button" id="ch-f">{T4("Adatta", "Fit", "Ajuster", "Ajustar")}</button><a class="ut-lnk" href="roma_vfr_area.jpg" target="_blank" rel="noopener">{T4("Apri a schermo intero", "Open full screen", "Ouvrir en plein écran", "Abrir a pantalla completa")}</a></div>
-<div class="ch-v" id="ch-v"><img id="ch-i" alt="Roma VFR Area ENR 6.3" loading="lazy" decoding="async" src="roma_vfr_area.jpg"></div>
-</div>"""
+<div class="ch-v" id="ch-v"><img id="ch-i" alt="Roma VFR Area ENR 6.3" loading="lazy" decoding="async" src="roma_vfr_area.jpg"></div>"""
 
 CHART_JS = "<script>" + r"""(function(){var i=document.getElementById("ch-i"),v=document.getElementById("ch-v");if(!i)return;var z=100;
 function ap(){i.style.width=z+"%"}
@@ -4947,7 +4947,7 @@ en:{mn:"min",res:"Remaining",con:"Used",end:"Endurance left",endr:"Endurance wit
 fr:{mn:"min",res:"Reste",con:"Consommé",end:"Autonomie restante",endr:"Autonomie avec réserve 45 min",none:"Saisissez consommation et minutes.",head:"vent de face",tail:"vent arrière",r:"de la droite",l:"de la gauche",cross:"Traversier",gust:"Rafale",rw:"Piste",ok:"dans la limite",over:"AU-DELÀ de la limite",en:"Épuisé",inp:"Saisissez direction et vitesse du vent.",clr:"Remise à zéro"},
 es:{mn:"min",res:"Remanente",con:"Consumido",end:"Autonomía restante",endr:"Autonomía con reserva 45 min",none:"Introduce consumo y minutos.",head:"viento de frente",tail:"viento de cola",r:"por la derecha",l:"por la izquierda",cross:"Cruzado",gust:"Racha",rw:"Pista",ok:"dentro del límite",over:"POR ENCIMA del límite",en:"Agotado",inp:"Introduce dirección y velocidad del viento.",clr:"Reiniciar"}}[L]||{},
 nav=$("ut-nav");if(!nav)return;
-nav.querySelectorAll("button").forEach(function(b){b.onclick=function(){nav.querySelectorAll("button").forEach(function(x){x.classList.toggle("on",x===b)});["cv","fu","wc"].forEach(function(k){$("ut-"+k).hidden=k!==b.dataset.u})}});
+nav.querySelectorAll("button").forEach(function(b){b.onclick=function(){nav.querySelectorAll("button").forEach(function(x){x.classList.toggle("on",x===b)});["cv","fu","wc","ch"].forEach(function(k){$("ut-"+k).hidden=k!==b.dataset.u})}});
 function fmt(x){if(!isFinite(x))return"–";var a=Math.abs(x);if(a===0)return"0";if(a>=1e6||a<1e-3)return x.toExponential(3);var d=a>=1000?0:a>=100?1:a>=10?2:3;return String(+x.toFixed(d))}
 var CV=[
 {n:{it:"Velocità",en:"Speed",fr:"Vitesse",es:"Velocidad"},u:[["kt",1],["km/h",1.852],["m/s",.514444],["mph",1.150779],["ft/min",101.2686]]},
@@ -5677,9 +5677,9 @@ def render(points, metars, now, missing=(), sat=None, grid=None, apdata=None, da
     office = office.replace("@@MTAF@@", '<div class="s">' + chip_key + '</div><div class="chips2">' + ap_chips + '</div>' + stations)
     foot_s = footer_html(True)
     panel_js = PANEL_JS.replace("__INFO__", json.dumps(info_dict(), ensure_ascii=False))
-    tabs = [("map", "🗺️", "Aeroporti", "Airports"), ("office", "🧭", "Briefing", "Briefing"), ("info", "ℹ️", "Info", "Info")]
+    tabs = [("map", "🗺️", "Aeroporti", "Airports"), ("office", "🧭", "Briefing", "Briefing"), ("util", "🧰", "Utility", "Utility"), ("info", "ℹ️", "Info", "Info")]
     on = ' class="on"'
-    SUBS = [("office", "📋", "Meteo", "Weather"), ("risk", "⚠️", "Rischio", "Risk"), ("util", "🧰", "Utility", "Utility"), ("chart", "🗺️", "Cartina", "Chart")]
+    SUBS = [("office", "📋", "Meteo", "Weather"), ("risk", "⚠️", "Rischio", "Risk")]
     def subbar(cur):
         return '<div class="subbar">' + "".join(f'<button data-go="{k}"{on if k == cur else ""}><span class="ic">{ic}</span>{T(a, b)}</button>' for k, ic, a, b in SUBS) + '</div>'
     nav = "".join(f'<button data-t="{k}"{on if k == "map" else ""}><span class="ic">{ic}</span>{T(a, b)}</button>' for k, ic, a, b in tabs)
@@ -5690,7 +5690,7 @@ def render(points, metars, now, missing=(), sat=None, grid=None, apdata=None, da
 <title>Briefing meteo LIRU</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet"><style>{CSS}</style></head><body data-wx="{wx}">
 {GUARD_JS}{LANG_JS}
 {gate_html()}{tour_html()}
-<header class="appbar"><div class="ttl"><span class="sweep"></span><div><h1>Briefing meteo LIRU</h1><div class="mut sub">50 NM · {MODEL} · {now:%H:%M}Z · v10.63</div><div class="mut sub" id="eph-top"></div><div class="sub hnote">⚠ {T4("Solo indicativo · decide l'istruttore","Indicative only · instructor decides","Indicatif · décide l'instructeur","Indicativo · decide el instructor")}</div></div></div>
+<header class="appbar"><div class="ttl"><span class="sweep"></span><div><h1>Briefing meteo LIRU</h1><div class="mut sub">50 NM · {MODEL} · {now:%H:%M}Z · v10.64</div><div class="mut sub" id="eph-top"></div><div class="sub hnote">⚠ {T4("Solo indicativo · decide l'istruttore","Indicative only · instructor decides","Indicatif · décide l'instructeur","Indicativo · decide el instructor")}</div></div></div>
 <div class="rt">{age_js}<button id="rf" class="rf" aria-label="Aggiorna / Refresh" title="Aggiorna / Refresh">⟳</button><div class="lang"><button data-l="it">IT</button><button data-l="en">EN</button><button data-l="fr">FR</button><button data-l="es">ES</button></div></div></header>
 {banner_html(points, now)}
 <main>
@@ -5702,8 +5702,7 @@ def render(points, metars, now, missing=(), sat=None, grid=None, apdata=None, da
 <div class="mut hint">{T("Tocca un settore sulla mappa per METAR/TAF fittizi e immagine prevista.", "Tap a sector on the map for fictitious METAR/TAF and the forecast image.")}</div>{foot}</div><div class="dk-p" id="dk-ps" hidden><button type="button" class="dk-back" id="dk-back">← {T("Indietro", "Back")}</button>{cards}</div><div class="dk-p" id="dk-pt" hidden>{briefing_html()}{rwblk}{foot_s}</div></div></div></section>
 <section id="t-office" class="tab">{subbar("office")}{office}{foot_s}</section>
 <section id="t-risk" class="tab">{subbar("risk")}{risk_html()}{foot_s}</section>
-<section id="t-util" class="tab">{subbar("util")}{util_html()}{foot_s}</section>
-<section id="t-chart" class="tab">{subbar("chart")}{chart_html()}{foot_s}</section>
+<section id="t-util" class="tab">{util_html()}{foot_s}</section>
 <section id="t-info" class="tab"><div class="card"><button type="button" id="tour-re" class="rreset">🧭 {T4("Rivedi la guida", "Replay the guide", "Revoir le guide", "Ver la guía otra vez")}</button></div>{PAL_HTML}{models_card()}{tutorial_html()}<div class="card"><h2>{T("Come leggere", "How to read")}</h2><div class="s">{legend}</div></div>
 <div class="card"><h2>{T("Stato dei dati", "Data status")}</h2><div class="s">{status}</div></div>
 <div class="card"><h2>{T("Crediti", "Credits")}</h2><div class="s">{credits}</div></div>{foot}</section>
