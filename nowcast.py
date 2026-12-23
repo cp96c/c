@@ -1267,6 +1267,52 @@ RISK_EN = ["None", "Light", "Moderate", "Severe"]
 CARB = [("", ""), ("possibile", "possible"), ("probabile", "likely"), ("serio", "serious")]
 
 
+
+def p_fog(Tc, Td, ws, vis, hour, code=None):
+    """Probabilita' di nebbia (%) dal modello: spread T-Td, vento, visibilita', ora del giorno. Euristica indicativa."""
+    if Tc is None or Td is None:
+        return None
+    sp = Tc - Td
+    p = 0.75 if sp <= 0.5 else 0.55 if sp <= 1 else 0.35 if sp <= 1.5 else 0.2 if sp <= 2 else 0.08 if sp <= 3 else 0.02
+    if ws is not None:
+        p *= 1.2 if ws <= 3 else 1.0 if ws <= 6 else 0.6 if ws <= 10 else 0.25
+    if vis is not None:
+        if vis < 1000:
+            p = max(p, 0.9)
+        elif vis < 5000:
+            p = min(0.95, p * 1.3)
+    if hour is not None:
+        p *= 1.15 if (hour >= 20 or hour <= 8) else 0.6 if 10 <= hour <= 15 else 1.0
+    if code and any(x in code for x in ("RA", "DZ", "SH", "TS")):
+        p *= 0.6
+    return int(min(0.95, p) * 20 + 0.5) * 5
+
+
+def p_ice(Tc, Td, ws, code, flight_lvl):
+    """Probabilita' (%) di ghiaccio sul velivolo: in volo (livello 0-3 della stima in quota) oppure a terra (brina/precipitazioni che gelano)."""
+    fl = {0: 3, 1: 30, 2: 60, 3: 85}.get(flight_lvl, None)
+    g = 3
+    if Tc is not None:
+        sp = None if Td is None else Tc - Td
+        if code and any(x in code for x in ("RA", "DZ", "SN")) and Tc <= 1:
+            g = 85
+        elif Tc <= 0 and sp is not None and sp <= 2:
+            g = 80
+        elif Tc <= 0 and sp is not None and sp <= 3.5:
+            g = 50
+        elif Tc <= 3 and sp is not None and sp <= 1.5 and (ws is None or ws < 6):
+            g = 45
+        elif Tc <= 4 and sp is not None and sp <= 1:
+            g = 25
+    if fl is None:
+        return g, "ground"
+    return (fl, "flight") if fl >= g else (g, "ground")
+
+
+def p_lvl(p):
+    return None if p is None else 0 if p < 20 else 1 if p < 40 else 2 if p < 60 else 3
+
+
 def fetch_levels(points):
     """Temperatura, umidita' e vento a 925/850 hPa (~2500 e ~5000 ft) su LIRU e sui punti entro 50 NM, per ghiaccio e turbolenza."""
     r = requests.get("https://api.open-meteo.com/v1/forecast", timeout=60, params={
@@ -1445,6 +1491,16 @@ def info_dict():
                    "Estimated carburettor icing risk at LIRU, from temperature and humidity near the ground. It can form even in clear sky, at temperatures between about −5 and +25 °C with high humidity, and is more insidious at reduced power.")
                  + _scale([(G_, "NIL · assente", "NIL · none"), (Y_, "LGT · possibile", "LGT · possible"), (O_, "MOD · probabile", "MOD · likely"), (R_, "SEV · serio: nubi, nebbia o precipitazioni con 0–25 °C", "SEV · serious: cloud, fog or precipitation at 0–25 °C")])
                  + P("È una stima indicativa: applica sempre le procedure e i limiti del manuale dell'aeromobile.", "It is an indicative estimate: always apply the procedures and limits of the aircraft manual.")],
+        "icep": [T("Probabilità ghiaccio sul velivolo", "Aircraft icing probability"),
+                 P("Probabilità (%) che il velivolo si ghiacci: il valore più alto tra il ghiaccio in volo (stima da temperatura e umidità a 925/850 hPa, circa 2500 e 5000 ft) e il ghiaccio a terra (brina sulle superfici con T ≤ 3 °C e aria quasi satura, oppure precipitazione che gela).",
+                   "Probability (%) of the aircraft icing up: the higher of in-flight icing (estimated from temperature and humidity at 925/850 hPa, about 2500 and 5000 ft) and ground icing (frost on surfaces with T ≤ 3 °C and near-saturated air, or freezing precipitation).")
+                 + _scale([(G_, "< 20% · improbabile", "< 20% · unlikely"), (Y_, "20–39% · possibile", "20–39% · possible"), (O_, "40–59% · probabile", "40–59% · likely"), (R_, "≥ 60% · molto probabile", "≥ 60% · very likely")])
+                 + P("Con probabilità alta controlla e sghiaccia il velivolo prima del volo e valuta se partire. Stima indicativa del cruscotto, non ufficiale: la decisione è dell'istruttore.", "With a high probability check and de-ice the aircraft before flight and consider whether to go. Indicative dashboard estimate, unofficial: the decision rests with the instructor.")],
+        "fogp": [T("Probabilità nebbia", "Fog probability"),
+                 P("Probabilità (%) di nebbia o visibilità molto ridotta, stimata da spread tra temperatura e punto di rugiada (più è piccolo, più è probabile), vento debole, visibilità prevista dal modello e ora del giorno (più probabile di notte e all'alba, meno a metà giornata). La pioggia la riduce.",
+                   "Probability (%) of fog or very low visibility, estimated from the temperature–dew point spread (the smaller, the likelier), light wind, model visibility and time of day (likelier at night and dawn, less at midday). Rain reduces it.")
+                 + _scale([(G_, "< 20% · improbabile", "< 20% · unlikely"), (Y_, "20–39% · possibile", "20–39% · possible"), (O_, "40–59% · probabile", "40–59% · likely"), (R_, "≥ 60% · molto probabile", "≥ 60% · very likely")])
+                 + P("Stima indicativa dal modello, non un METAR: confrontala con METAR e TAF ufficiali e con ciò che vedi fuori.", "Indicative model estimate, not a METAR: compare it with official METAR and TAF and with what you see outside.")],
         "trend": [T("Tendenza nella barra del radar", "Trend in the radar bar"),
                   P("Dopo le previsioni dei prossimi 3-4 ore, la barra del tempo continua con la TENDENZA: un fotogramma ogni 3 ore, fino a +18 ore da ora. Sui settori e sui punti a 25 e 50 NM vedi il fenomeno scelto dal voto dei modelli e quanti modelli su quanti lo prevedono (es. 4/7).",
                     "After the forecast for the next 3-4 hours, the time bar continues with the TREND: one frame every 3 hours, up to +18 hours from now. On the sectors and on the 25 and 50 NM points you see the phenomenon chosen by the model vote and how many models out of how many forecast it (e.g. 4/7).")
@@ -1577,13 +1633,13 @@ def eph_card():
     """Effemeridi dell'aeroporto scelto (calcolate nel browser)."""
     tx = lambda cls, *a: f'<span class="{cls}">' + T4(*a) + "</span>"
     return ('<div class="card" id="eph"><h3>☀️ ' + T4("Effemeridi", "Ephemeris", "Éphémérides", "Efemérides") + ' · <span id="eph-ap">LIRU</span></h3>'
-            '<div id="eph-b" class="eph"></div><div class="s mut">' + T4(
-                "Calcolo astronomico per l'aeroporto scelto. Orari locali e UTC (Z). Alba e tramonto: bordo superiore del Sole. I limiti del volo VFR si verificano sulla normativa e sull'AIP.",
-                "Astronomical calculation for the chosen airport. Local and UTC (Z) times. Sunrise and sunset: upper limb of the Sun. VFR flight limits must be checked against regulations and the AIP.",
-                "Calcul astronomique pour l'aéroport choisi. Heures locales et UTC (Z). Lever et coucher : bord supérieur du Soleil. Les limites du vol VFR se vérifient dans la réglementation et l'AIP.",
-                "Cálculo astronómico para el aeropuerto elegido. Horas locales y UTC (Z). Salida y puesta: borde superior del Sol. Los límites del vuelo VFR se comprueban en la normativa y el AIP.") + '</div>'
+            '<div class="ut-ban">⚠ ' + T4("Tabella non aggiornata: far sempre riferimento ad AIP, GEN 2.7.", "Table not updated: always refer to AIP, GEN 2.7.", "Tableau non mis à jour : se référer toujours à l'AIP, GEN 2.7.", "Tabla no actualizada: consultar siempre el AIP, GEN 2.7.") + '</div><div id="eph-b" class="eph"></div><div class="s mut">' + T4(
+                "Valori dalla tabella ufficiale di LIRU (AIP GEN 2.7), interpolati tra le date; per gli altri aeroporti la tabella è corretta con la differenza di posizione. Orari locali e UTC (Z). Il crepuscolo è quello civile. I limiti del volo VFR si verificano sulla normativa e sull'AIP.",
+                "Values from the official LIRU table (AIP GEN 2.7), interpolated between dates; for other airports the table is corrected for the position difference. Local and UTC (Z) times. Twilight is civil twilight. VFR flight limits must be checked against regulations and the AIP.",
+                "Valeurs du tableau officiel de LIRU (AIP GEN 2.7), interpolées entre les dates ; pour les autres aéroports le tableau est corrigé selon la différence de position. Heures locales et UTC (Z). Le crépuscule est civil. Les limites du vol VFR se vérifient dans la réglementation et l'AIP.",
+                "Valores de la tabla oficial de LIRU (AIP GEN 2.7), interpolados entre fechas; para los demás aeropuertos la tabla se corrige con la diferencia de posición. Horas locales y UTC (Z). El crepúsculo es civil. Los límites del vuelo VFR se comprueban en la normativa y el AIP.") + '</div>'
             '<div id="eph-t" hidden>' + tx("e-r", "Alba", "Sunrise", "Lever", "Salida") + tx("e-s", "Tramonto", "Sunset", "Coucher", "Puesta") + tx("e-t", "Oggi", "Today", "Aujourd'hui", "Hoy") + tx("e-m", "Domani", "Tomorrow", "Demain", "Mañana")
-            + tx("e-n", "Dopodomani", "Day after", "Après-demain", "Pasado mañana") + '</div></div>')
+            + tx("e-c", "Crepuscolo", "Twilight", "Crépuscule", "Crepúsculo") + tx("e-n", "Dopodomani", "Day after", "Après-demain", "Pasado mañana") + '</div></div>')
 
 
 def rw_html(metar_txt, hrs, now):
@@ -3412,6 +3468,7 @@ CSS += r"""
 .gate-c .limits{margin:10px 0;padding:10px 12px;border:2px solid #c8102e;border-radius:12px;color:#8a1020;font-weight:600;font-size:13px;line-height:1.4}
 """
 CSS += r"""
+.ut-ban{margin:8px 0;padding:8px 10px;border-radius:10px;border:2px solid #c8102e;color:#8a1020;font-weight:700;font-size:12.5px;background:rgba(200,16,46,.07)}
 .ut-nav,.ut-cats,.ut-seg{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
 .ut-nav button,.ut-cats button,.ut-seg button{padding:8px 12px;border-radius:999px;border:1.5px solid #c8102e;background:transparent;color:inherit;font-weight:700;font-size:13px;cursor:pointer}
 .ut-nav button.on,.ut-cats button.on,.ut-seg button.on{background:#c8102e;color:#fff}
@@ -3424,6 +3481,10 @@ CSS += r"""
 .ut-bar{height:12px;border-radius:8px;background:rgba(128,128,128,.25);overflow:hidden;margin:10px 0}.ut-bar i{display:block;height:100%;background:#2e9e4f}.ut-bar i.c2{background:#f29a3c}.ut-bar i.c3{background:#d4001a}
 .ut-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.ut-grid label{display:flex;flex-direction:column;gap:3px;font-size:12px;font-weight:700}
 .ut-rw{margin:10px 0}.ut-rw>b{display:block;font-size:15px;margin-bottom:4px}.ut-log{margin:8px 0}
+"""
+CSS += r"""
+.ch-v{overflow:auto;max-height:calc(100dvh - 260px);border:1px solid rgba(128,128,128,.4);border-radius:10px;touch-action:pan-x pan-y pinch-zoom;-webkit-overflow-scrolling:touch;background:#fff}
+.ch-v img{display:block;max-width:none;height:auto}.ut-lnk{align-self:center;font-weight:700;font-size:13px;color:#c8102e}
 """
 MAP_HTML = """<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="anonymous">
 <div class="card mapcard">
@@ -3581,9 +3642,14 @@ var fd=function(x){return x?String(x).slice(0,16).replace("T"," ")+"Z":"?"};
 document.getElementById("nt-b").innerHTML=L_&&L_.length?L_.map(function(n){return '<details class="nt"><summary><b>'+esc(n.n)+'</b> '+esc(n.d||n.t.slice(0,80))+' <span class="s">'+fd(n.s)+" → "+(n.p?"PERM":fd(n.e))+'</span></summary><pre>'+esc(n.t)+'</pre></details>'}).join(""):'<div class="s">'+tr2("Nessun NOTAM attivo ricevuto per questo aeroporto.","No active NOTAM received for this airport.")+'</div>'}
 
 window.__apTiles=function(v,o){return apTiles(v,o)};window.__tla=function(){return TLA};
-window.__tileOutlook=function(key,tgt){var body=tgt||document.getElementById("sh-b");if(!body)return;var KS={cape:1,wind:1,gust:1,frz:1,clouds:1,ice:1,turb:1,temp:1,carb:1,code:1};if(!KS[key])return;
+function pFog(T,Td,w,vis,hr,code){if(T==null||Td==null)return null;var sp=T-Td,p=sp<=.5?.75:sp<=1?.55:sp<=1.5?.35:sp<=2?.2:sp<=3?.08:.02;if(w!=null)p*=w<=3?1.2:w<=6?1:w<=10?.6:.25;if(vis!=null){if(vis<1000)p=Math.max(p,.9);else if(vis<5000)p=Math.min(.95,p*1.3)}
+if(hr!=null)p*=(hr>=20||hr<=8)?1.15:(hr>=10&&hr<=15)?.6:1;if(code&&/RA|DZ|SH|TS/.test(code))p*=.6;return Math.floor(Math.min(.95,p)*20+.5)*5}
+function pIce(T,Td,w,code,fl){var f=[3,30,60,85][fl],g=3,sp=(T==null||Td==null)?null:T-Td;if(T!=null){if(code&&/RA|DZ|SN/.test(code)&&T<=1)g=85;else if(T<=0&&sp!=null&&sp<=2)g=80;else if(T<=0&&sp!=null&&sp<=3.5)g=50;else if(T<=3&&sp!=null&&sp<=1.5&&(w==null||w<6))g=45;else if(T<=4&&sp!=null&&sp<=1)g=25}
+return f==null?[g,"g"]:f>=g?[f,"f"]:[g,"g"]}
+function pLvl(p){return p==null?null:p<20?0:p<40?1:p<60?2:3}
+window.__tileOutlook=function(key,tgt){var body=tgt||document.getElementById("sh-b");if(!body)return;var KS={cape:1,wind:1,gust:1,frz:1,clouds:1,ice:1,turb:1,temp:1,carb:1,code:1,icep:1,fogp:1};if(!KS[key])return;
 var ap=(TLA&&TLA!=="IT"&&D.ap[TLA])?TLA:"LIRU",a=ap==="LIRU"?{lat:C[0],lon:C[1]}:D.ap[ap],box=document.createElement("div");box.className="outl";box.innerHTML='<h4>'+tr2("Prospettiva oraria · ","Hourly outlook · ")+ap+'</h4><div class="s">'+tr2("Calcolo…","Computing…")+'</div>';body.appendChild(box);
-var vr="cape,wind_speed_10m,wind_gusts_10m,temperature_2m,dew_point_2m,freezing_level_height,cloud_cover_low,cloud_cover_mid,cloud_cover_high,precipitation,showers,weather_code,temperature_925hPa,temperature_850hPa,relative_humidity_925hPa,relative_humidity_850hPa,wind_speed_925hPa,wind_speed_850hPa";
+var vr="cape,wind_speed_10m,wind_gusts_10m,temperature_2m,dew_point_2m,freezing_level_height,cloud_cover_low,cloud_cover_mid,cloud_cover_high,precipitation,showers,weather_code,visibility,temperature_925hPa,temperature_850hPa,relative_humidity_925hPa,relative_humidity_850hPa,wind_speed_925hPa,wind_speed_850hPa";
 var PT=(ap==="LIRU"&&D.bp&&D.bp.length)?D.bp:[a];
 function rq(m){return fetch("https://api.open-meteo.com/v1/forecast?latitude="+PT.map(function(p){return p.lat.toFixed(3)}).join(",")+"&longitude="+PT.map(function(p){return p.lon.toFixed(3)}).join(",")+"&hourly="+vr+"&models="+m+"&wind_speed_unit=kn&timezone=UTC&forecast_hours=14").then(function(r){if(!r.ok)throw new Error("HTTP "+r.status);return r.json()})}
 rq(D.br.best||"icon_eu").catch(function(){return rq("icon_eu")}).then(function(d){var arr=Array.isArray(d)?d:[d],h=arr[0].hourly,R=Math.round,RK=["NIL","LGT","MOD","SEV"],S=[],S2=[];
@@ -3593,7 +3659,7 @@ cl=Math.max.apply(null,ct.map(function(t){return {CB:3,TCU:2,CU:1,NS:1}[t]||0}))
 [[t9,r9],[t8,r8]].forEach(function(q){if(q[0]==null||q[1]==null)return;var l=(q[0]<=0&&q[0]>=-12&&q[1]>=85)?2:(q[0]<=2&&q[0]>=-20&&q[1]>=70)?1:0;if(q[0]<=0&&q[0]>=-12&&q[1]>=95)l=3;if(l>ice)ice=l});
 var wm=Math.max(g("wind_speed_925hPa")||0,g("wind_speed_850hPa")||0),tb=Math.max(wm>=35?3:wm>=25?2:wm>=15?1:0,gu!=null&&gu>=35?3:gu!=null&&gu>=28?2:0),rh=(T==null||Td==null)?null:100-5*Math.max(T-Td,0),cb=0;
 if(T!=null&&rh!=null&&T>=-5&&T<=28){cb=((code||rh>=95)&&T>=0&&T<=25)?3:(rh>=80&&T>=0&&T<=25)?2:rh>=60?1:0}
-var sp=(T==null||Td==null)?null:T-Td,o={cape:[R(cape),lv3(cape,300,1000,2000)],wind:[w==null?null:R(w),lv3(w,15,25,35)],gust:[gu==null?null:R(gu),lv3(gu,20,30,40)],frz:[ft,ft==null?null:ft<=3000?3:ft<=6000?2:ft<=9000?1:0],
+var sp=(T==null||Td==null)?null:T-Td,pi=pIce(T,Td,w,code,ice),pf=pFog(T,Td,w,g("visibility"),+h.time[i].slice(11,13),code),o={icep:[pi[0]+"%",pLvl(pi[0])],fogp:[pf==null?"n/d":pf+"%",pLvl(pf)],cape:[R(cape),lv3(cape,300,1000,2000)],wind:[w==null?null:R(w),lv3(w,15,25,35)],gust:[gu==null?null:R(gu),lv3(gu,20,30,40)],frz:[ft,ft==null?null:ft<=3000?3:ft<=6000?2:ft<=9000?1:0],
 clouds:[ct[0],cl],ice:[RK[ice],ice],turb:[RK[tb],tb],temp:[T==null?"n/d":R(T)+"/"+(Td==null?"n/d":R(Td)),sp==null?null:sp<=2?2:sp<=4?1:0],carb:[RK[cb],cb],code:[code||"NIL",codeLvl(code)]},x=o[key];if(ix===0)ctr=x;if(!best||(x[1]||0)>(best[1]||0))best=x});var x=best;
 S.push({t:h.time[i].slice(11,13),v:x[0],l:x[1]==null?0:x[1],n:(typeof x[0]==="number")?x[0]:null});S2.push({t:h.time[i].slice(11,13),v:ctr[0],l:ctr[1]==null?0:ctr[1]})}
 var un={cape:" J/kg",wind:" kt",gust:" kt",frz:" ft"}[key]||"",html='<h4>'+tr2("Prospettiva oraria · ","Hourly outlook · ")+ap+(PT.length>1?tr2(" (suolo) e settori fino a 50 NM, blocco 0–2000 ft (valore peggiore)"," (surface) and sectors up to 50 NM, block 0–2000 ft (worst value)"):"")+'</h4><div class="ogrid">'+S.map(function(x){return '<div class="oc c'+x.l+'"><i>'+x.t+'Z</i><b>'+(x.v==null?"n/d":x.v)+'</b></div>'}).join("")+'</div>';
@@ -3616,7 +3682,7 @@ if(v===undefined)v=TLA;TLA=v;var ap=(v&&v!=="IT"&&D.ap[v])?v:"LIRU",tsel=o?o.tse
 if(!TL0&&!o)TL0={b:box.innerHTML,h:hd.innerHTML,s:st.innerHTML,m:ms?ms.innerHTML:""};var my=o?++TLVO:++TLV,chk=function(){return my===(o?TLVO:TLV)};if(!o){var os=document.getElementById("of-tt");if(os&&os.value)setTimeout(function(){apTiles(v,{tsel:os.value})},50)}
 if(ap==="LIRU"&&!tsel){box.innerHTML=TL0.b;hd.innerHTML=TL0.h;st.innerHTML=TL0.s;if(ms)ms.innerHTML=TL0.m;return}
 var a=ap==="LIRU"?{lat:C[0],lon:C[1]}:D.ap[ap],v=ap;hd.textContent=ap+(tsel?" · "+tsel.slice(11,16)+"Z":"");st.textContent=tr2("Calcolo dei riquadri…","Computing tiles…");if(ms)ms.innerHTML="";
-var vr="cape,wind_speed_10m,wind_gusts_10m,temperature_2m,dew_point_2m,freezing_level_height,cloud_cover_low,cloud_cover_mid,cloud_cover_high,precipitation,showers,weather_code,temperature_925hPa,temperature_850hPa,relative_humidity_925hPa,relative_humidity_850hPa,wind_speed_925hPa,wind_speed_850hPa",mod=D.br.best||"icon_eu";
+var vr="cape,wind_speed_10m,wind_gusts_10m,temperature_2m,dew_point_2m,freezing_level_height,cloud_cover_low,cloud_cover_mid,cloud_cover_high,precipitation,showers,weather_code,visibility,temperature_925hPa,temperature_850hPa,relative_humidity_925hPa,relative_humidity_850hPa,wind_speed_925hPa,wind_speed_850hPa",mod=D.br.best||"icon_eu";
 function rq(m){return fetch("https://api.open-meteo.com/v1/forecast?latitude="+a.lat+"&longitude="+a.lon+"&hourly="+vr+"&models="+m+"&wind_speed_unit=kn&timezone=UTC&forecast_hours=14").then(function(r){if(!r.ok)throw new Error("HTTP "+r.status);return r.json()})}
 rq(mod).catch(function(){return rq("icon_eu")}).then(function(d){if(!chk())return;var h=d.hourly,ix=tsel?h.time.indexOf(tsel):0;if(ix<0)throw new Error(tr2("ora non disponibile","time not available"));var g=function(n){return h[n]?h[n][ix]:null},R=Math.round,
 cape=g("cape")||0,w=g("wind_speed_10m"),gu=g("wind_gusts_10m"),T=g("temperature_2m"),Td=g("dew_point_2m"),fz=g("freezing_level_height"),ft=fz==null?null:R(fz*3.281/100)*100,
@@ -3630,7 +3696,8 @@ var sp=(T==null||Td==null)?null:T-Td,spl=sp==null?null:sp<=2?2:sp<=4?1:0,RK=["NI
 box.innerHTML=tileH(tr2("Fenomeno","Phenomenon"),code||"NIL","",codeLvl(code),"🌧️",code?tr2("previsto","forecast"):tr2("nessun fenomeno previsto","no phenomenon forecast"),"code")+tileH("CAPE",R(cape),"J/kg",lv3(cape,300,1000,2000),"⚡","","cape")+tileH(tr2("Vento","Wind"),w==null?"n/d":R(w),"kt",lv3(w,15,25,35),"💨","","wind")+tileH(tr2("Raffiche","Gusts"),gu==null?"n/d":R(gu),"kt",lv3(gu,20,30,40),"🌬️","","gust")
 +tileH(tr2("Zero termico","Freezing level"),ft==null?"n/d":ft,"ft",ft==null?null:ft<=3000?3:ft<=6000?2:ft<=9000?1:0,"❄️","","frz")+tileH(tr2("Nubi (stima)","Clouds (est.)"),ct.join(" · "),"",cl,"☁️",tr2("bassa ","low ")+R(m.lo)+"% · "+tr2("media ","mid ")+R(m.mi)+"% · "+tr2("alta ","high ")+R(m.hi)+"%","clouds")
 +tileH(tr2("Ghiaccio (stima)","Icing (est.)"),RK[ice],"",ice,"🧊",est,"ice")+tileH(tr2("Turbolenza (stima)","Turbulence (est.)"),RK[tb],"",tb,"🌀",est,"turb")
-+tileH("Temp / Dew point",(T==null?"n/d":R(T))+"° / "+(Td==null?"n/d":R(Td))+"°","",spl,"🌡️",sp==null?"":tr2("spread ","spread ")+R(sp)+"°","temp")+tileH(tr2("Ghiaccio carburatore","Carb ice"),RK[cb],"",cb,"⚙️",est,"carb");
++tileH("Temp / Dew point",(T==null?"n/d":R(T))+"° / "+(Td==null?"n/d":R(Td))+"°","",spl,"🌡️",sp==null?"":tr2("spread ","spread ")+R(sp)+"°","temp")+tileH(tr2("Ghiaccio carburatore","Carb ice"),RK[cb],"",cb,"⚙️",est,"carb")
++(function(){var hr=+h.time[ix].slice(11,13),pf=pFog(T,Td,w,g("visibility"),hr,code),pi=pIce(T,Td,w,code,ice);return tileH(tr2("Prob. ghiaccio velivolo","Aircraft icing prob."),pi[0]+"%","",pLvl(pi[0]),"🧊",pi[1]==="f"?tr2("in volo (quota, 0–5000 ft)","in flight (aloft, 0–5000 ft)"):tr2("a terra: brina o precipitazioni che gelano","on ground: frost or freezing precipitation"),"icep")+tileH(tr2("Prob. nebbia","Fog prob."),pf==null?"n/d":pf+"%","",pLvl(pf),"🌫️",sp==null?"":tr2("spread ","spread ")+R(sp)+"° · "+tr2("vento ","wind ")+(w==null?"n/d":R(w))+" kt","fogp")})();
 var CALC=tr2("Calcolato dal modello "+esc(mod)+(tsel?" per le "+tsel.slice(11,16)+"Z":" (adesso)")+". Ghiaccio, turbolenza e carburatore sono stime semplificate.","Computed from model "+esc(mod)+(tsel?" for "+tsel.slice(11,16)+"Z":" (now)")+". Icing, turbulence and carb ice are simplified estimates."),ph=code||tr2("nessun fenomeno","no phenomenon"),rg=function(c){return c>=500?tr2("convettivo (instabilità di massa d'aria)","convective (air-mass instability)"):c>=200?tr2("convezione debole (CAPE massimo "+R(c)+" J/kg): fenomeni isolati non esclusi, contano anche vento e forzanti dinamiche","weak convection (maximum CAPE "+R(c)+" J/kg): isolated phenomena not excluded, wind and dynamic forcing also matter"):tr2("poco convettivo: contano soprattutto vento e forzanti dinamiche (fronti, rilievi)","weakly convective: wind and dynamic forcing (fronts, terrain) matter most")};
 st.innerHTML=ph+" · "+tr2("Regime: ","Regime: ")+rg(cape)+"<br>"+CALC;
 if(ap==="LIRU"&&tsel&&D.bp&&D.bp.length){fetch("https://api.open-meteo.com/v1/forecast?latitude="+D.bp.map(function(p){return p.lat.toFixed(3)}).join(",")+"&longitude="+D.bp.map(function(p){return p.lon.toFixed(3)}).join(",")+"&hourly=cape&models="+mod+"&wind_speed_unit=kn&timezone=UTC&forecast_hours=14").then(function(r){if(!r.ok)throw new Error("HTTP "+r.status);return r.json()}).then(function(dd){if(!chk())return;var arr=Array.isArray(dd)?dd:[dd],bi=-1,bc=-1,mc=cape;arr.forEach(function(x,k){var c=x.hourly&&x.hourly.cape?x.hourly.cape[x.hourly.time.indexOf(tsel)]:null;if(c!=null&&D.bp[k].s){if(c>mc)mc=c;if(c>bc){bc=c;bi=k}}});
@@ -3683,6 +3750,7 @@ add(g==null?0:kind==="tg"?(g>=35?3:g>=25?2:g>=18?1:0):(g>=40?3:g>=30?2:g>=22?1:0
 add(w==null?0:kind==="tg"?(w>=22?2:w>=15?1:0):(w>=28?2:w>=20?1:0),"Vento medio "+Math.round(w||0)+" kt","Mean wind "+Math.round(w||0)+" kt");
 add(kind==="tg"?(cape>=1500?2:cape>=800?1:0):(cape>=2000?3:cape>=1000?2:cape>=500?1:0),"CAPE "+Math.round(cape)+" J/kg","CAPE "+Math.round(cape)+" J/kg");
 add(code?codeLvl(code):0,"Fenomeno previsto: "+code,"Forecast phenomenon: "+code);
+var HT=kind==="tg"?33:38;if(m.temp!=null&&m.temp>HT)add(2,"Caldo: T "+Math.round(m.temp)+" °C (oltre "+HT+" °C): prestazioni ridotte, quota densità alta, idratazione","Heat: T "+Math.round(m.temp)+" °C (above "+HT+" °C): reduced performance, high density altitude, hydration");
 if(m.spot)add(m.spot,"Rovesci nei dintorni: possibile spot breve su LIRU","Showers nearby: possible brief spot over LIRU");
 if((m.lo||0)>=50&&m.base!=null){var mn=kind==="tg"?1200:kind==="cons"?2000:3000;add(kind==="tg"?(m.base<800?3:m.base<1200?2:0):(m.base<1000?3:m.base<mn?2:m.base<mn+1000?1:0),"Base nubi bassa stimata ~"+Math.round(m.base)+" ft","Estimated low cloud base ~"+Math.round(m.base)+" ft")}
 if(kind==="tg"){var f=tgf(m);add(f.vis,"Visibilità "+(f.vk==null?"n/d":f.vk.toFixed(1))+" km","Visibility "+(f.vk==null?"n/d":f.vk.toFixed(1))+" km");
@@ -3698,7 +3766,7 @@ rain=m.code?m.code+" · "+(m.precip!=null?m.precip.toFixed(1):"?")+" mm/h"+(m.ag
 var ws=r.why.slice(0,3).map(function(x){return tr2(x[1],x[2])}).join(" · ");
 return '<div class="brhead"><b>'+title+'</b><span class="pill2 c'+(o.cls!=null?o.cls:(r.lvl==null?"n":r.lvl))+'">'+(o.pill||(tr2("Rischio: ","Risk: ")+lw(r.lvl)))+'</span></div>'
 +bline("CAPE",Math.round(m.cape||0)+" J/kg",lv3(m.cape||0,300,1000,2000))+bline(tr2("Vento","Wind"),Math.round(m.wind||0)+" kt",lv3(m.wind||0,15,25,35))
-+bline(tr2("Raffiche","Gusts"),Math.round(m.gust||0)+" kt",lv3(m.gust||0,20,30,40))+bline(tr2("Temp.","Temp."),m.temp==null?"n/d":Math.round(m.temp)+" °C",null)
++bline(tr2("Raffiche","Gusts"),Math.round(m.gust||0)+" kt",lv3(m.gust||0,20,30,40))+bline(tr2("Temp.","Temp."),m.temp==null?"n/d":Math.round(m.temp)+" °C",(m.temp!=null&&m.temp>(kind==="tg"?33:38))?2:null)
 +bline(tr2("Nubi","Clouds"),ct.join(" · ")+" ("+tr2("bassa ","low ")+f(m.lo)+" · "+tr2("media ","mid ")+f(m.mi)+" · "+tr2("alta ","high ")+f(m.hi)+")",ct.indexOf("CB")>=0?3:ct.indexOf("TCU")>=0?2:0)
 +bline(tr2("Pioggia","Rain"),rain,m.code?codeLvl(m.code):0)+(kind==="tg"?tgRows(m):"")+(ws&&!o.nowhy?'<div class="why">'+tr2("Fattori principali: ","Main factors: ")+ws+'</div>':'')+(r.lvl===0&&!o.nowhy?'<div class="s">'+tr2("Tutti i parametri sono nei limiti (verde): niente da segnalare.","All parameters within limits (green): nothing to report.")+'</div>':'')}
 var BRN={tg:"Touch and go training",cons:"Consolidation training",nav:"Navigation training"};
@@ -3805,7 +3873,10 @@ var pl=tr2("Alle "+hh+": ","At "+hh+": ")+lw(r0.lvl);
 return briefBlock("tg",m0||sd.area,"Touch and go training",{cls:r0.lvl==null?"n":r0.lvl,pill:pl})+'<div class="s">'+tr2("Valori e badge si riferiscono all'ora scelta. Nelle 3 ore successive il rischio massimo è: ","Values and badge refer to the chosen hour. In the following 3 hours the maximum risk is: ")+lw(rw.lvl)+".</div>"+(spotAt(sd.key)?'<div class="s"><b>'+tr2("Spot di pioggia: ","Rain spot: ")+'</b>'+esc(tr2(spotAt(sd.key).it,spotAt(sd.key).en))+'</div>':"")}
 function slotNote(){return TSEL?'<div class="s">'+tr2("Orario scelto: ","Chosen time: ")+'<b>'+TSEL.slice(11,16)+'Z</b>'+tr2(" (previsione per le 3 ore successive).",
 " (forecast for the following 3 hours).")+'</div>':'<div class="s">'+tr2("Orario: prossime 3 ore.","Time: next 3 hours.")+'</div>'}
-function sunT(y,m,d,la,lo){var lat=la==null?41.9515:la,lon=lo==null?12.4986:lo,r=Math.PI/180,z=-.833,n=Math.round(Date.UTC(y,m,d,12)/864e5+2440587.5-2451545+.0008),Js=n-lon/360,M=(357.5291+.98560028*Js)%360,
+var ET=[[1,367,399,946,978],[5,367,399,950,982],[9,366,398,954,986],[13,365,397,958,990],[17,364,395,963,994],[21,361,392,968,999],[25,358,389,973,1004],[29,355,386,978,1009],[33,352,382,984,1014],[37,347,377,989,1019],[41,342,372,994,1024],[45,337,367,999,1029],[49,332,361,1005,1034],[53,326,355,1010,1039],[57,320,349,1015,1044],[61,314,342,1020,1048],[65,308,336,1024,1052],[69,301,329,1029,1057],[73,294,322,1034,1062],[77,287,315,1039,1067],[81,280,308,1043,1071],[85,273,301,1048,1076],[89,266,294,1052,1080],[93,259,287,1057,1085],[97,253,281,1062,1090],[101,246,274,1066,1094],[105,239,267,1071,1099],[109,232,261,1075,1104],[113,226,255,1080,1109],[117,220,249,1084,1113],[121,212,243,1089,1120],[125,207,238,1093,1124],[129,202,233,1098,1129],[133,198,229,1102,1133],[137,193,225,1106,1138],[141,189,221,1110,1142],[145,186,218,1114,1146],[149,183,215,1117,1149],[153,179,213,1121,1155],[157,178,212,1123,1157],[161,177,211,1126,1160],[165,176,210,1128,1162],[169,176,211,1129,1164],[173,176,211,1130,1165],[177,178,213,1130,1165],[181,179,214,1130,1165],[185,182,217,1129,1164],[189,184,219,1128,1163],[193,187,222,1126,1161],[197,191,225,1124,1158],[201,195,229,1121,1155],[205,199,233,1117,1151],[209,203,237,1113,1147],[213,209,241,1109,1141],[217,213,245,1104,1136],[221,217,249,1099,1131],[225,221,253,1093,1125],[229,228,258,1087,1117],[233,232,262,1081,1111],[237,236,266,1074,1104],[241,240,270,1068,1098],[245,246,275,1061,1090],[249,250,279,1054,1083],[253,254,283,1047,1076],[257,258,287,1040,1069],[261,264,292,1033,1061],[265,268,296,1026,1054],[269,272,300,1019,1047],[273,277,305,1012,1040],[277,281,309,1005,1033],[281,286,314,998,1026],[285,290,318,991,1019],[289,295,323,985,1013],[293,300,328,978,1006],[297,305,333,972,1000],[301,310,338,967,995],[305,314,343,961,990],[309,319,348,956,985],[313,324,353,952,981],[317,329,358,948,977],[321,333,363,944,974],[325,337,367,941,971],[329,342,372,939,969],[333,347,377,937,967],[337,350,381,936,967],[341,354,385,935,966],[345,358,389,935,966],[349,361,392,936,967],[353,362,394,937,969],[357,364,396,939,971],[361,366,398,942,974],[365,367,399,945,977]];
+function sunTab(y,m,d){var doy=Math.round((Date.UTC(2001,m,d)-Date.UTC(2001,0,1))/864e5)+1,i=0;while(i<ET.length-2&&ET[i+1][0]<=doy)i++;var a=ET[i],b=ET[i+1],f=Math.max(0,Math.min(1,(doy-a[0])/(b[0]-a[0]))),o=[];for(var k=1;k<5;k++)o.push(a[k]+(b[k]-a[k])*f);return o}
+function sunT(y,m,d,la,lo){var t=sunTab(y,m,d),base=Date.UTC(y,m,d),a=sunA(y,m,d,la,lo),a0=(la==null)?a:sunA(y,m,d);if(!a||!a0)return a;var dr=a[0]-a0[0],ds=a[1]-a0[1];return [base+t[1]*6e4+dr,base+t[2]*6e4+ds,base+t[0]*6e4+dr,base+t[3]*6e4+ds]}
+function sunA(y,m,d,la,lo){var lat=la==null?41.9519:la,lon=lo==null?12.5008:lo,r=Math.PI/180,z=-.833,n=Math.round(Date.UTC(y,m,d,12)/864e5+2440587.5-2451545+.0008),Js=n-lon/360,M=(357.5291+.98560028*Js)%360,
 C=1.9148*Math.sin(M*r)+.02*Math.sin(2*M*r)+.0003*Math.sin(3*M*r),lm=(M+C+180+102.9372)%360,Jt=2451545+Js+.0053*Math.sin(M*r)-.0069*Math.sin(2*lm*r),
 sd=Math.sin(lm*r)*Math.sin(23.4397*r),cd=Math.cos(Math.asin(sd)),c=(Math.sin(z*r)-Math.sin(lat*r)*sd)/(Math.cos(lat*r)*cd);if(c<-1||c>1)return null;var w=Math.acos(c)/r;
 return [(Jt-w/360-2440587.5)*864e5,(Jt+w/360-2440587.5)*864e5]}
@@ -3817,7 +3888,7 @@ el.textContent=nm+" · 🌅 "+f(s[0],"UTC")+"Z ("+f(s[0],"Europe/Rome")+") · �
 function ephUpd(ap){var a=ap||window.__ephAp||"LIRU";window.__ephAp=a;var el=document.getElementById("eph-b");try{ephTop(a)}catch(e){}if(!el)return;var q=(a==="LIRU"||a==="IT"||!D.ap[a])?{lat:C[0],lon:C[1]}:D.ap[a],nm=(a==="IT"||!D.ap[a])?"LIRU":a;var an=document.getElementById("eph-ap");if(an)an.textContent=nm;
 var E=function(c){var e=document.querySelector("#eph-t .e-"+c),z=e&&(e.querySelector("span."+(window.LANG||"it"))||e);return z?z.textContent:""},f=function(ms,tz){return new Intl.DateTimeFormat("it-IT",{hour:"2-digit",minute:"2-digit",timeZone:tz,hour12:false}).format(new Date(ms))},now=new Date(),h='<div class="eph-g">';
 [["t",0],["m",1],["n",2]].forEach(function(w){var d=new Date(Date.UTC(now.getUTCFullYear(),now.getUTCMonth(),now.getUTCDate()+w[1])),s=sunT(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate(),q.lat,q.lon);if(!s)return;
-if(w[1]===0)h+='<div class="eph-big"><div class="eph-t1"><span class="eph-i">🌅</span><small>'+E("r")+'</small><big>'+f(s[0],"Europe/Rome")+'</big><em>'+f(s[0],"UTC")+'Z</em></div><div class="eph-t1"><span class="eph-i">🌇</span><small>'+E("s")+'</small><big>'+f(s[1],"Europe/Rome")+'</big><em>'+f(s[1],"UTC")+'Z</em></div></div>';
+if(w[1]===0)h+='<div class="eph-big"><div class="eph-t1"><span class="eph-i">🌅</span><small>'+E("r")+'</small><big>'+f(s[0],"Europe/Rome")+'</big><em>'+f(s[0],"UTC")+'Z</em></div><div class="eph-t1"><span class="eph-i">🌇</span><small>'+E("s")+'</small><big>'+f(s[1],"Europe/Rome")+'</big><em>'+f(s[1],"UTC")+'Z</em></div></div><div class="eph-l"><b>'+E("c")+'</b><span>'+f(s[2],"UTC")+'Z → '+f(s[3],"UTC")+'Z</span></div>';
 else h+='<div class="eph-l"><b>'+E(w[0]==="m"?"m":"n")+'</b><span>🌅 '+f(s[0],"Europe/Rome")+' <em>('+f(s[0],"UTC")+'Z)</em></span><span>🌇 '+f(s[1],"Europe/Rome")+' <em>('+f(s[1],"UTC")+'Z)</em></span></div>'});
 el.innerHTML=h+"</div>"}
 window.__ephUpd=function(){ephUpd()};setTimeout(function(){ephUpd("LIRU")},300);
@@ -4765,7 +4836,7 @@ var tabs=document.querySelectorAll(".tab"),tb=document.querySelectorAll(".tabbar
 var ab=document.querySelector(".appbar");if(ab)document.documentElement.style.setProperty("--abh",ab.offsetHeight+"px");(function(){var g=document.getElementById("gate");if(!g)return;var ok=false;try{ok=sessionStorage.getItem("acc")==="1"}catch(e){}
 if(ok)return;g.classList.add("on");document.body.style.overflow="hidden";var ck=document.getElementById("gate-ck"),bt=document.getElementById("gate-ok");
 ck.onchange=function(){bt.disabled=!ck.checked};bt.onclick=function(){if(!ck.checked)return;try{sessionStorage.setItem("acc","1")}catch(e){}g.classList.remove("on");document.body.style.overflow="";if(window.__tourGo)setTimeout(window.__tourGo,250)}})();
-var BG=["office","risk","util"];
+var BG=["office","risk","util","chart"];
 (function(){var R=document.getElementById("tour");if(!R)return;var st=[].slice.call(document.querySelectorAll("#tour-src .tour-s")),i=0,hl=document.getElementById("tour-hl"),c=document.getElementById("tour-c"),nx=document.getElementById("tour-next");
 function pos(){var s=st[i];if(!s)return;var el=document.querySelector(s.dataset.sel);if(!el)return;var r=el.getBoundingClientRect(),vh=innerHeight,p=6;
 hl.style.left=(r.left-p)+"px";hl.style.top=(r.top-p)+"px";hl.style.width=(r.width+2*p)+"px";hl.style.height=Math.min(r.height,vh)+2*p+"px";
@@ -4843,7 +4914,7 @@ def util_html():
 <div class="ut-row"><input type="number" id="fu-m" value="" min="0" step="1" inputmode="numeric" placeholder="min"><button type="button" id="fu-add" class="ut-btn">➕ {T4("Aggiungi", "Add", "Ajouter", "Añadir")}</button></div>
 <div class="ut-log" id="fu-log"></div>
 <div class="ut-res" id="fu-res"></div>
-<div class="s">{T4("Carburante convertito con AVGAS 0,72 kg/L (1 lt = 1,587 lb). Il residuo parte dal pieno e sottrae consumo × minuti totali. L'autonomia con riserva sottrae 30 min.", "Fuel converted with AVGAS 0.72 kg/L (1 L = 1.587 lb). Remaining starts from full and subtracts fuel flow × total minutes. Endurance with reserve subtracts 30 min.", "Carburant converti avec AVGAS 0,72 kg/L (1 L = 1,587 lb). Le reste part du plein et soustrait consommation × minutes totales. L'autonomie avec réserve retire 30 min.", "Combustible convertido con AVGAS 0,72 kg/L (1 L = 1,587 lb). El remanente parte del lleno y resta consumo × minutos totales. La autonomía con reserva resta 30 min.")}</div></div>
+<div class="s">{T4("Carburante convertito con AVGAS 0,72 kg/L (1 lt = 1,587 lb). Il residuo parte dal pieno e sottrae consumo × minuti totali. L'autonomia con riserva sottrae 45 min.", "Fuel converted with AVGAS 0.72 kg/L (1 L = 1.587 lb). Remaining starts from full and subtracts fuel flow × total minutes. Endurance with reserve subtracts 45 min.", "Carburant converti avec AVGAS 0,72 kg/L (1 L = 1,587 lb). Le reste part du plein et soustrait consommation × minutes totales. L'autonomie avec réserve retire 45 min.", "Combustible convertido con AVGAS 0,72 kg/L (1 L = 1,587 lb). El remanente parte del lleno y resta consumo × minutos totales. La autonomía con reserva resta 45 min.")}</div></div>
 <div class="ut-p" id="ut-wc" hidden>
 <div class="ut-grid"><label>{T4("Pista (numero)", "Runway (number)", "Piste (numéro)", "Pista (número)")}<input type="number" id="wc-r" value="16" min="1" max="36" step="1" inputmode="numeric"></label>
 <label>{T4("Vento da (°)", "Wind from (°)", "Vent de (°)", "Viento de (°)")}<input type="number" id="wc-d" value="" min="0" max="360" step="1" inputmode="numeric" placeholder="°"></label>
@@ -4854,12 +4925,27 @@ def util_html():
 <div class="s">{T4("Componente di prua/coda e traverso rispetto alla pista scelta e a quella opposta. Usa la direzione del vento con lo stesso riferimento (veri o magnetici) della pista.", "Head/tailwind and crosswind components for the chosen runway and its opposite. Use wind direction with the same reference (true or magnetic) as the runway.", "Composantes face/dos et traversière pour la piste choisie et son opposée. Utilisez une direction du vent de même référence que la piste.", "Componentes de frente/cola y cruzado para la pista elegida y la opuesta. Usa una dirección del viento con la misma referencia que la pista.")}</div></div>
 </div>"""
 
+def chart_html():
+    """Cartina ENR 6.3 (Roma VFR Area) per consultazione, con avviso di non aggiornamento."""
+    return f"""<div class="card"><h2>🗺️ {T4("Cartina Roma VFR Area", "Roma VFR Area chart", "Carte Roma VFR Area", "Carta Roma VFR Area")}</h2>
+<div class="ut-ban">⚠ {T4("Cartina non aggiornata, far sempre riferimento ad AIP, ENR 6.3.", "Chart not updated, always refer to AIP, ENR 6.3.", "Carte non mise à jour, se référer toujours à l'AIP, ENR 6.3.", "Carta no actualizada, consultar siempre el AIP, ENR 6.3.")}</div>
+<div class="s">{T4("ENR 6.3-7 · AIRAC in vigore dal 26 NOV 2026 · informazioni aggiornate al 03 SEP 2026. Solo per consultazione.", "ENR 6.3-7 · AIRAC effective 26 NOV 2026 · information updated to 03 SEP 2026. For consultation only.", "ENR 6.3-7 · AIRAC en vigueur le 26 NOV 2026 · informations à jour au 03 SEP 2026. Consultation seulement.", "ENR 6.3-7 · AIRAC vigente desde el 26 NOV 2026 · información actualizada al 03 SEP 2026. Solo consulta.")}</div>
+<div class="ut-nav"><button type="button" id="ch-m">−</button><button type="button" id="ch-p">＋</button><button type="button" id="ch-f">{T4("Adatta", "Fit", "Ajuster", "Ajustar")}</button><a class="ut-lnk" href="roma_vfr_area.jpg" target="_blank" rel="noopener">{T4("Apri a schermo intero", "Open full screen", "Ouvrir en plein écran", "Abrir a pantalla completa")}</a></div>
+<div class="ch-v" id="ch-v"><img id="ch-i" alt="Roma VFR Area ENR 6.3" loading="lazy" decoding="async" src="roma_vfr_area.jpg"></div>
+</div>"""
+
+CHART_JS = "<script>" + r"""(function(){var i=document.getElementById("ch-i"),v=document.getElementById("ch-v");if(!i)return;var z=100;
+function ap(){i.style.width=z+"%"}
+document.getElementById("ch-p").onclick=function(){z=Math.min(800,Math.round(z*1.5));ap()};document.getElementById("ch-m").onclick=function(){z=Math.max(100,Math.round(z/1.5));ap()};document.getElementById("ch-f").onclick=function(){z=100;ap();v.scrollTo(0,0)};ap();
+})();""" + "</script>"
+
+
 UTIL_JS = "<script>"+r"""(function(){
 var $=function(i){return document.getElementById(i)},L=window.LANG||"it",
-I={it:{mn:"min",res:"Residuo",con:"Consumato",end:"Autonomia residua",endr:"Autonomia con riserva 30 min",none:"Inserisci consumo e minuti.",head:"vento in prua",tail:"vento in coda",r:"da destra",l:"da sinistra",cross:"Traverso",gust:"Raffica",rw:"Pista",ok:"entro il limite",over:"OLTRE il limite",en:"Esaurito",inp:"Inserisci direzione e velocità del vento.",clr:"Azzera"},
-en:{mn:"min",res:"Remaining",con:"Used",end:"Endurance left",endr:"Endurance with 30 min reserve",none:"Enter fuel flow and minutes.",head:"headwind",tail:"tailwind",r:"from the right",l:"from the left",cross:"Crosswind",gust:"Gust",rw:"Runway",ok:"within limit",over:"OVER the limit",en:"Empty",inp:"Enter wind direction and speed.",clr:"Reset"},
-fr:{mn:"min",res:"Reste",con:"Consommé",end:"Autonomie restante",endr:"Autonomie avec réserve 30 min",none:"Saisissez consommation et minutes.",head:"vent de face",tail:"vent arrière",r:"de la droite",l:"de la gauche",cross:"Traversier",gust:"Rafale",rw:"Piste",ok:"dans la limite",over:"AU-DELÀ de la limite",en:"Épuisé",inp:"Saisissez direction et vitesse du vent.",clr:"Remise à zéro"},
-es:{mn:"min",res:"Remanente",con:"Consumido",end:"Autonomía restante",endr:"Autonomía con reserva 30 min",none:"Introduce consumo y minutos.",head:"viento de frente",tail:"viento de cola",r:"por la derecha",l:"por la izquierda",cross:"Cruzado",gust:"Racha",rw:"Pista",ok:"dentro del límite",over:"POR ENCIMA del límite",en:"Agotado",inp:"Introduce dirección y velocidad del viento.",clr:"Reiniciar"}}[L]||{},
+I={it:{mn:"min",res:"Residuo",con:"Consumato",end:"Autonomia residua",endr:"Autonomia con riserva 45 min",none:"Inserisci consumo e minuti.",head:"vento in prua",tail:"vento in coda",r:"da destra",l:"da sinistra",cross:"Traverso",gust:"Raffica",rw:"Pista",ok:"entro il limite",over:"OLTRE il limite",en:"Esaurito",inp:"Inserisci direzione e velocità del vento.",clr:"Azzera"},
+en:{mn:"min",res:"Remaining",con:"Used",end:"Endurance left",endr:"Endurance with 45 min reserve",none:"Enter fuel flow and minutes.",head:"headwind",tail:"tailwind",r:"from the right",l:"from the left",cross:"Crosswind",gust:"Gust",rw:"Runway",ok:"within limit",over:"OVER the limit",en:"Empty",inp:"Enter wind direction and speed.",clr:"Reset"},
+fr:{mn:"min",res:"Reste",con:"Consommé",end:"Autonomie restante",endr:"Autonomie avec réserve 45 min",none:"Saisissez consommation et minutes.",head:"vent de face",tail:"vent arrière",r:"de la droite",l:"de la gauche",cross:"Traversier",gust:"Rafale",rw:"Piste",ok:"dans la limite",over:"AU-DELÀ de la limite",en:"Épuisé",inp:"Saisissez direction et vitesse du vent.",clr:"Remise à zéro"},
+es:{mn:"min",res:"Remanente",con:"Consumido",end:"Autonomía restante",endr:"Autonomía con reserva 45 min",none:"Introduce consumo y minutos.",head:"viento de frente",tail:"viento de cola",r:"por la derecha",l:"por la izquierda",cross:"Cruzado",gust:"Racha",rw:"Pista",ok:"dentro del límite",over:"POR ENCIMA del límite",en:"Agotado",inp:"Introduce dirección y velocidad del viento.",clr:"Reiniciar"}}[L]||{},
 nav=$("ut-nav");if(!nav)return;
 nav.querySelectorAll("button").forEach(function(b){b.onclick=function(){nav.querySelectorAll("button").forEach(function(x){x.classList.toggle("on",x===b)});["cv","fu","wc"].forEach(function(k){$("ut-"+k).hidden=k!==b.dataset.u})}});
 function fmt(x){if(!isFinite(x))return"–";var a=Math.abs(x);if(a===0)return"0";if(a>=1e6||a<1e-3)return x.toExponential(3);var d=a>=1000?0:a>=100?1:a>=10?2:3;return String(+x.toFixed(d))}
@@ -4886,7 +4972,7 @@ var FS={tank:142,c:30,u:"lt",log:[]};try{var q=JSON.parse(localStorage.getItem("
 function fsave(){try{localStorage.setItem("fuel",JSON.stringify(FS))}catch(e){}}
 function perH(){var c=parseFloat($("fu-c").value);if(!(c>0))return 0;return FS.u==="lt"?c:FS.u==="gal"?c*3.78541:c/1.587329}
 function hm(h){if(!(h>0))return"0:00";var m=Math.round(h*60);return Math.floor(m/60)+":"+("0"+(m%60)).slice(-2)}
-function fuDraw(){var r=perH(),tot=FS.log.reduce(function(a,b){return a+b},0),used=r*tot/60,res=Math.max(0,FS.tank-used),h=r>0?res/r:0,hr=Math.max(0,h-.5);
+function fuDraw(){var r=perH(),tot=FS.log.reduce(function(a,b){return a+b},0),used=r*tot/60,res=Math.max(0,FS.tank-used),h=r>0?res/r:0,hr=Math.max(0,h-.75);
 document.querySelectorAll("#fu-tank button").forEach(function(b){b.classList.toggle("on",+b.dataset.v===FS.tank)});
 $("fu-log").innerHTML=FS.log.map(function(m,i){return'<span class="nwc" data-i="'+i+'">'+m+" "+I.mn+' ✕</span>'}).join("")+(FS.log.length?'<span class="nwc c" data-i="c">'+I.clr+" ("+tot+" "+I.mn+")</span>":"");
 $("fu-log").querySelectorAll(".nwc").forEach(function(c){c.onclick=function(){var i=c.dataset.i;if(i==="c")FS.log=[];else FS.log.splice(+i,1);fsave();fuDraw()}});
@@ -5489,6 +5575,14 @@ def render(points, metars, now, missing=(), sat=None, grid=None, apdata=None, da
         else T("Condizioni non favorevoli alla formazione", "Conditions not favourable to formation")) + "</span>"
     ph_lvl = pheno_cls(center["ph"]) if center["ph"] else 0
     ph_sub = (T(f'entro le {center["ph_time"]}', f'by {center["ph_time"]}') if center["ph"] else T("nessun fenomeno previsto", "no phenomenon forecast"))
+    _hh = (lambda h: int(h["t"][11:13]) if h and h.get("t") else None)
+    pfg_ = p_fog(t0, td0, h0["ws"] if h0 else None, h0.get("vi") if h0 else None, _hh(h0), center["ph"]) if h0 else None
+    _pf = [(p_fog(h["T"], h["Td"], h["ws"], h.get("vi"), _hh(h), h["ph"]), h["t"][11:13]) for h in center["hrs"][:HORIZON_H] if h["T"] is not None and h["Td"] is not None]
+    _pfm = max(_pf, key=lambda x: x[0]) if _pf else None
+    pfg_sub = (T(f"Spread {spread:.0f}° · vento {fmt(h0['ws'])} kt", f"Spread {spread:.0f}° · wind {fmt(h0['ws'])} kt") if (spread is not None and h0) else T("n/d", "n/a")) + (
+        f"<br><span class='rs'>{T('massimo', 'maximum')} {_pfm[0]}% {T('alle', 'at')} {_pfm[1]}Z</span>" if _pfm and _pfm[0] != pfg_ else "")
+    pic_ = p_ice(t0, td0, h0["ws"] if h0 else None, center["ph"], il)
+    pic_sub = (T("in volo (quota, 0–5000 ft)", "in flight (aloft, 0–5000 ft)") if pic_[1] == "flight" else T("a terra: brina o precipitazioni che gelano", "on ground: frost or freezing precipitation")) + "<br><span class='rs'>" + T("Stima indicativa dal modello", "Indicative model estimate") + "</span>"
     tiles = "".join([
         tile(T("Fenomeno", "Phenomenon"), center["ph"] or "NIL", "", ph_lvl, "🌧️", ph_sub, "code"),
         tile(T("CAPE", "CAPE"), fmt(center["cape"]), "J/kg", lvl3(center["cape"], 300, 1000, 2000), "⚡", "", "cape"),
@@ -5499,7 +5593,9 @@ def render(points, metars, now, missing=(), sat=None, grid=None, apdata=None, da
         tile(T("Ghiaccio (stima)", "Icing (est.)"), RISK[il] if il is not None else "n/d", "", il, "🧊", risk_sub(il, ir_), "ice"),
         tile(T("Turbolenza (stima)", "Turbulence (est.)"), RISK[tl_], "", tl_, "🌀", risk_sub(tl_, tr_), "turb"),
         tile(T("Temp / Dew point", "Temp / Dew point"), f"{fmt(t0)}° / {fmt(td0)}°", "", sp_lvl, "🌡️", temp_sub, "temp"),
-        tile(T("Ghiaccio carburatore", "Carb ice"), RISK[cb_lv], "", cb_lv, "⚙️", carb_sub, "carb")])
+        tile(T("Ghiaccio carburatore", "Carb ice"), RISK[cb_lv], "", cb_lv, "⚙️", carb_sub, "carb"),
+        tile(T("Prob. ghiaccio velivolo", "Aircraft icing prob."), "n/d" if pic_[0] is None else f"{pic_[0]}%", "", p_lvl(pic_[0]), "🧊", pic_sub, "icep"),
+        tile(T("Prob. nebbia", "Fog prob."), "n/d" if pfg_ is None else f"{pfg_}%", "", p_lvl(pfg_), "🌫️", pfg_sub, "fogp")])
     order = sorted(SECTORS, key=lambda sc: (-max(RANK.get(_worst(by[(sc, 25)], by[(sc, 50)], i), 0) for i in range(len(by[(sc, 25)]["hrs"]))), list(SECTORS).index(sc)))
     cards = "".join(sector_card(sc, by, now) for sc in order)
     age_js = ('<div id="age" class="mut"></div><script>(function(){var t=EPOCH*1000;function u(){'
@@ -5583,7 +5679,7 @@ def render(points, metars, now, missing=(), sat=None, grid=None, apdata=None, da
     panel_js = PANEL_JS.replace("__INFO__", json.dumps(info_dict(), ensure_ascii=False))
     tabs = [("map", "🗺️", "Aeroporti", "Airports"), ("office", "🧭", "Briefing", "Briefing"), ("info", "ℹ️", "Info", "Info")]
     on = ' class="on"'
-    SUBS = [("office", "📋", "Meteo", "Weather"), ("risk", "⚠️", "Rischio", "Risk"), ("util", "🧰", "Utility", "Utility")]
+    SUBS = [("office", "📋", "Meteo", "Weather"), ("risk", "⚠️", "Rischio", "Risk"), ("util", "🧰", "Utility", "Utility"), ("chart", "🗺️", "Cartina", "Chart")]
     def subbar(cur):
         return '<div class="subbar">' + "".join(f'<button data-go="{k}"{on if k == cur else ""}><span class="ic">{ic}</span>{T(a, b)}</button>' for k, ic, a, b in SUBS) + '</div>'
     nav = "".join(f'<button data-t="{k}"{on if k == "map" else ""}><span class="ic">{ic}</span>{T(a, b)}</button>' for k, ic, a, b in tabs)
@@ -5594,7 +5690,7 @@ def render(points, metars, now, missing=(), sat=None, grid=None, apdata=None, da
 <title>Briefing meteo LIRU</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet"><style>{CSS}</style></head><body data-wx="{wx}">
 {GUARD_JS}{LANG_JS}
 {gate_html()}{tour_html()}
-<header class="appbar"><div class="ttl"><span class="sweep"></span><div><h1>Briefing meteo LIRU</h1><div class="mut sub">50 NM · {MODEL} · {now:%H:%M}Z · v10.62</div><div class="mut sub" id="eph-top"></div><div class="sub hnote">⚠ {T4("Solo indicativo · decide l'istruttore","Indicative only · instructor decides","Indicatif · décide l'instructeur","Indicativo · decide el instructor")}</div></div></div>
+<header class="appbar"><div class="ttl"><span class="sweep"></span><div><h1>Briefing meteo LIRU</h1><div class="mut sub">50 NM · {MODEL} · {now:%H:%M}Z · v10.63</div><div class="mut sub" id="eph-top"></div><div class="sub hnote">⚠ {T4("Solo indicativo · decide l'istruttore","Indicative only · instructor decides","Indicatif · décide l'instructeur","Indicativo · decide el instructor")}</div></div></div>
 <div class="rt">{age_js}<button id="rf" class="rf" aria-label="Aggiorna / Refresh" title="Aggiorna / Refresh">⟳</button><div class="lang"><button data-l="it">IT</button><button data-l="en">EN</button><button data-l="fr">FR</button><button data-l="es">ES</button></div></div></header>
 {banner_html(points, now)}
 <main>
@@ -5607,13 +5703,14 @@ def render(points, metars, now, missing=(), sat=None, grid=None, apdata=None, da
 <section id="t-office" class="tab">{subbar("office")}{office}{foot_s}</section>
 <section id="t-risk" class="tab">{subbar("risk")}{risk_html()}{foot_s}</section>
 <section id="t-util" class="tab">{subbar("util")}{util_html()}{foot_s}</section>
+<section id="t-chart" class="tab">{subbar("chart")}{chart_html()}{foot_s}</section>
 <section id="t-info" class="tab"><div class="card"><button type="button" id="tour-re" class="rreset">🧭 {T4("Rivedi la guida", "Replay the guide", "Revoir le guide", "Ver la guía otra vez")}</button></div>{PAL_HTML}{models_card()}{tutorial_html()}<div class="card"><h2>{T("Come leggere", "How to read")}</h2><div class="s">{legend}</div></div>
 <div class="card"><h2>{T("Stato dei dati", "Data status")}</h2><div class="s">{status}</div></div>
 <div class="card"><h2>{T("Crediti", "Credits")}</h2><div class="s">{credits}</div></div>{foot}</section>
 </main>
 <nav class="tabbar">{nav}</nav>
 <div id="sheet" class="sheet" hidden><div class="sheet-bg"></div><div class="sheet-card"><button class="sheet-x" aria-label="Chiudi / Close">✕</button><h3 id="sh-t"></h3><div id="sh-b"></div></div></div>
-{panel_js}{UTIL_JS}</body></html>"""
+{panel_js}{UTIL_JS}{CHART_JS}</body></html>"""
 
 
 # ---------------------------------------------------------------- main
