@@ -2,7 +2,7 @@ name: aggiorna-cruscotto
 
 on:
   schedule:
-    - cron: "*/5 * * * *"
+    - cron: "7,17,27,37,47,57 * * * *"
   workflow_dispatch:
 
 # La pagina viene pubblicata direttamente da questo workflow
