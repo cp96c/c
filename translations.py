@@ -476,6 +476,32 @@ TR.update({
 'Briefing meteo LIRU gathers radar, clouds, model forecasts and METAR/TAF for the 50 NM area around LIRU on one page, to help you judge how the weather evolves before and during the flight (on the ground or at low level, with your phone). It is not a navigation tool.': ("Briefing meteo LIRU réunit sur une seule page le radar, les nuages, les prévisions des modèles et les METAR/TAF de la zone de 50 NM autour de LIRU, pour aider à juger l'évolution du temps avant et pendant le vol (au sol ou à basse altitude, avec le téléphone). Ce n'est pas un outil de navigation.", 'Briefing meteo LIRU reúne en una sola página el radar, las nubes, las previsiones de los modelos y los METAR/TAF del área de 50 NM alrededor de LIRU, para ayudar a juzgar cómo evoluciona el tiempo antes y durante el vuelo (en tierra o a baja cota, con el teléfono). No es una herramienta de navegación.'),
 "They are in the Briefing tab, Weather office, METAR / TAF section. OFFICIAL ones come from aviationweather.gov. If the LIRU METAR is missing, or for today's and tomorrow's TAF, the system generates a FICTITIOUS one from the model: it shows the trend and is not valid for navigation. In TAFs, BECMG means a gradual change and TEMPO a temporary variation.": ("Ils se trouvent dans l'onglet Briefing, Bureau météo, section METAR / TAF. Les OFFICIELS proviennent d'aviationweather.gov. Si le METAR de LIRU manque, ou pour le TAF d'aujourd'hui et de demain, le système en génère un FICTIF à partir du modèle : il montre la tendance et n'est pas valable pour la navigation. Dans les TAF, BECMG signifie un changement progressif et TEMPO une variation temporaire.", 'Se encuentran en la pestaña Briefing, Oficina meteorológica, sección METAR / TAF. Los OFICIALES proceden de aviationweather.gov. Si falta el METAR de LIRU, o para el TAF de hoy y de mañana, el sistema genera uno FICTICIO a partir del modelo: muestra la tendencia y no es válido para la navegación. En los TAF, BECMG significa un cambio gradual y TEMPO una variación temporal.'),
 })
+TR.update({
+" initiation zone(s)": (" zone(s) d'initiation", " zona(s) de iniciación"),
+" recent births": (" naissances récentes", " nacimientos recientes"),
+" · highest at ": (" · maximum à ", " · máximo a "),
+"Genesis": ("Genèse", "Génesis"),
+"Genesis (storm initiation)": ("Genèse (initiation des orages)", "Génesis (inicio de tormentas)"),
+"Model ": ("Modèle ", "Modelo "),
+"Model not available: ": ("Modèle non disponible : ", "Modelo no disponible: "),
+"Model: loading…": ("Modèle : chargement…", "Modelo: cargando…"),
+"Radar not available": ("Radar non disponible", "Radar no disponible"),
+"Radar: ": ("Radar : ", "Radar: "),
+"Radar: analysing…": ("Radar : analyse en cours…", "Radar: analizando…"),
+"Radar: current time only": ("Radar : heure actuelle uniquement", "Radar: solo hora actual"),
+"Unofficial estimate": ("Estimation non officielle", "Estimación no oficial"),
+"age ": ("âge ", "edad "),
+"high": ("élevée", "alta"),
+"in ~30 min": ("dans ~30 min", "en ~30 min"),
+"initiation likelihood low": ("probabilité d'initiation faible", "probabilidad de inicio baja"),
+"likelihood ": ("probabilité ", "probabilidad "),
+"low": ("faible", "baja"),
+"moderate": ("modérée", "moderada"),
+"no recurrent zone": ("aucune zone récurrente", "ninguna zona recurrente"),
+"recurrent initiation zone · ": ("zone d'initiation récurrente · ", "zona de iniciación recurrente · "),
+"very high": ("très élevée", "muy alta"),
+"Initiation ×": ("Initiation ×", "Iniciación ×"),
+})
 FR = {k: v[0] for k, v in TR.items() if v[0]}
 ES = {k: v[1] for k, v in TR.items() if v[1]}
 
