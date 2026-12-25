@@ -3686,11 +3686,13 @@ function tlApInit(){var a=document.getElementById("tl-ap");if(!a||a.dataset.i)re
 function tlInit(){tlApInit();var s=document.getElementById("tl-t");if(!s||s.dataset.i)return;s.dataset.i=1;var d=new Date();d.setUTCMinutes(0,0,0);var o='<option value="">'+tr2("Adesso","Now")+'</option>';
 for(var i=1;i<=12;i++){var t=new Date(d.getTime()+i*3600000).toISOString().slice(0,13)+":00";o+='<option value="'+t+'">'+t.slice(11,16)+"Z</option>"}s.innerHTML=o;s.onchange=function(){apTiles(TLA)}}
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",tlInit);else tlInit();
+var TLOC=null;
+window.__tilesFor=function(loc,t){TLOC=loc;var os=document.getElementById("of-tt");if(os){if(!Array.prototype.some.call(os.options,function(op){return op.value===t})){var op=document.createElement("option");op.value=t;op.textContent=t.slice(11,16)+"Z";os.appendChild(op)}os.value=t}apTiles(TLA,{tsel:t})};
 function apTiles(v,o){if(!o)try{ephUpd((v&&v!=="IT"&&D.ap[v])?v:"LIRU")}catch(e){}var box=document.getElementById(o?"of-tiles":"aptiles-b"),hd=document.getElementById(o?"of-tl-h":"aptl"),st=document.getElementById(o?"of-ts":"aptiles-s"),ms=o?null:document.getElementById("aptiles-m");if(!box)return;tlInit();
 if(v===undefined)v=TLA;TLA=v;var ap=(v&&v!=="IT"&&D.ap[v])?v:"LIRU",tsel=o?o.tsel:"";if(!o)ntShow(ap);
 if(!TL0&&!o)TL0={b:box.innerHTML,h:hd.innerHTML,s:st.innerHTML,m:ms?ms.innerHTML:""};var my=o?++TLVO:++TLV,chk=function(){return my===(o?TLVO:TLV)};if(!o){var os=document.getElementById("of-tt");if(os&&os.value)setTimeout(function(){apTiles(v,{tsel:os.value})},50)}
 if(ap==="LIRU"&&!tsel){box.innerHTML=TL0.b;hd.innerHTML=TL0.h;st.innerHTML=TL0.s;if(ms)ms.innerHTML=TL0.m;return}
-var a=ap==="LIRU"?{lat:C[0],lon:C[1]}:D.ap[ap],v=ap;hd.textContent=ap+(tsel?" · "+tsel.slice(11,16)+"Z":"");st.textContent=tr2("Calcolo dei riquadri…","Computing tiles…");if(ms)ms.innerHTML="";
+var a=(o&&TLOC)?TLOC:(ap==="LIRU"?{lat:C[0],lon:C[1]}:D.ap[ap]),v=ap;hd.textContent=((o&&TLOC)?TLOC.n:ap)+(tsel?" · "+tsel.slice(11,16)+"Z":"");st.textContent=tr2("Calcolo dei riquadri…","Computing tiles…");if(ms)ms.innerHTML="";
 var vr="cape,wind_speed_10m,wind_gusts_10m,temperature_2m,dew_point_2m,freezing_level_height,cloud_cover_low,cloud_cover_mid,cloud_cover_high,precipitation,showers,weather_code,visibility,temperature_925hPa,temperature_850hPa,relative_humidity_925hPa,relative_humidity_850hPa,wind_speed_925hPa,wind_speed_850hPa",mod=D.br.best||"icon_eu";
 function rq(m){return fetch("https://api.open-meteo.com/v1/forecast?latitude="+a.lat+"&longitude="+a.lon+"&hourly="+vr+"&models="+m+"&wind_speed_unit=kn&timezone=UTC&forecast_hours=14").then(function(r){if(!r.ok)throw new Error("HTTP "+r.status);return r.json()})}
 rq(mod).catch(function(){return rq("icon_eu")}).then(function(d){if(!chk())return;var h=d.hourly,ix=tsel?h.time.indexOf(tsel):0;if(ix<0)throw new Error(tr2("ora non disponibile","time not available"));var g=function(n){return h[n]?h[n][ix]:null},R=Math.round,
@@ -3782,7 +3784,7 @@ return '<div class="brhead"><b>'+title+'</b><span class="pill2 c'+(o.cls!=null?o
 +bline(tr2("Pioggia","Rain"),rain,m.code?codeLvl(m.code):0)+(kind==="tg"?tgRows(m):"")+(ws&&!o.nowhy?'<div class="why">'+tr2("Fattori principali: ","Main factors: ")+ws+'</div>':'')+(r.lvl===0&&!o.nowhy?'<div class="s">'+tr2("Tutti i parametri sono nei limiti (verde): niente da segnalare.","All parameters within limits (green): nothing to report.")+'</div>':'')}
 var BRN={tg:"Touch and go training",cons:"Consolidation training",nav:"Navigation training"};
 function setBtn(k,lvl,txt){var b=document.querySelector('.tr[data-k="'+k+'"]');if(!b)return;b.className="tr c"+(lvl==null?"n":lvl)+(BRK===k?" sel":"");b.querySelector(".rk").textContent=txt}
-function brBtns(){var ow=document.getElementById("of-wrap"),og=document.getElementById("of-gate");if(ow)ow.hidden=!BRK;if(og)og.hidden=!!BRK;var bt2=document.getElementById("br-tg");if(bt2){bt2.hidden=!BRK;if(BRK){var cl=bt2.parentNode.classList.contains("brcol");bt2.textContent=(cl?"▸ ":"▾ ")+(cl?tr2("Mostra il briefing","Show the briefing"):tr2("Nascondi il briefing","Hide the briefing"))}}var rww=document.getElementById("rw-wrap");if(rww)rww.hidden=BRK!=="tg";["tg","cons","nav"].forEach(function(k){var b=document.querySelector('.tr[data-k="'+k+'"]');if(!b)return;var m=k==="tg"?D.br.liru:k==="cons"?(D.br.cbest||D.br.area):D.br.all,r=vfrRisk(k,m);
+function brBtns(){var tsw=document.getElementById("trn-sw");if(tsw)tsw.hidden=!BRK;var ow=document.getElementById("of-wrap"),og=document.getElementById("of-gate");if(ow)ow.hidden=!BRK;if(og)og.hidden=!!BRK;var bt2=document.getElementById("br-tg");if(bt2){bt2.hidden=!BRK;if(BRK){var cl=bt2.parentNode.classList.contains("brcol");bt2.textContent=(cl?"▸ ":"▾ ")+(cl?tr2("Mostra il briefing","Show the briefing"):tr2("Nascondi il briefing","Hide the briefing"))}}var rww=document.getElementById("rw-wrap");if(rww)rww.hidden=BRK!=="tg";["tg","cons","nav"].forEach(function(k){var b=document.querySelector('.tr[data-k="'+k+'"]');if(!b)return;var m=k==="tg"?D.br.liru:k==="cons"?(D.br.cbest||D.br.area):D.br.all,r=vfrRisk(k,m);
 if(TSEL){b.className="tr cn"+(BRK===k?" sel":"");b.querySelector(".rk").textContent=BRK===k?tr2("Calcolo…","Computing…"):tr2("Orario scelto: tocca per calcolare","Chosen time: tap to compute");return}
 b.className="tr c"+(r.lvl==null?"n":r.lvl)+(BRK===k?" sel":"");b.querySelector(".rk").textContent=tr2("Rischio stimato: ","Estimated risk: ")+lw(r.lvl)+(r.lvl>0&&r.why[0]?" · "+tr2(r.why[0][1],r.why[0][2]):"")})}
 function zones(){var out=[];AIRD.forEach(function(a){var near=false;a.r.forEach(function(r){r.forEach(function(q){var dy=(q[1]-C[0])*60,dx=(q[0]-C[1])*60*Math.cos(C[0]*Math.PI/180);if(Math.hypot(dx,dy)<=25)near=true})});if(near)out.push(a.n)});
@@ -3852,7 +3854,7 @@ route=worstOf(ms.slice(1,NP-1)),rs=[vfrRisk("nav",ms[0]),vfrRisk("nav",route),vf
 ms.forEach(function(m,i){var r=vfrRisk("nav",m),isEnd=(i===0||i===NP-1||pts[i].k==="wp");L.circleMarker([pts[i].lat,pts[i].lon],{radius:isEnd?8:5,color:"#000",weight:1.5,fillColor:SC[r.lvl],fillOpacity:1,interactive:false}).addTo(NAV)
 .bindTooltip(pts[i].n||"",{permanent:isEnd&&!!pts[i].n,direction:"top"})});
 var nb=document.querySelector('.tr[data-k="nav"]');nb.className="tr c"+lvl+" sel";nb.querySelector(".rk").textContent=tr2("Rischio stimato: ","Estimated risk: ")+lw(lvl);
-BRR=function(){var u=D.models_name||used;brFill(slotNote()+'<div class="brhead"><b>'+R0.v.map(function(q){return q.n}).join(" → ")+'</b><span class="pill2 c'+lvl+'">'+tr2("Rischio: ","Risk: ")+lw(lvl)+'</span></div><div class="s">'+tr2("Modello prevalente: ","Prevailing model: ")+esc(D.br.bestName||used)
+window.__navMs=ms;BRR=function(){var u=D.models_name||used;brFill(slotNote()+'<div class="brhead"><b>'+R0.v.map(function(q){return q.n}).join(" → ")+'</b><span class="pill2 c'+lvl+'">'+tr2("Rischio: ","Risk: ")+lw(lvl)+'</span></div><div class="s">'+tr2("Modello prevalente: ","Prevailing model: ")+esc(D.br.bestName||used)
 +tr2(" · dati delle prossime 3 ore sui punti della rotta.", " · data for the next 3 hours at points along the route.")+'</div>'+vfrBox("nav",[["DEP",a,[0]],["ENR",tr2("Rotta","Route"),pts.map(function(q,i){return i}).slice(1,NP-1)],["ARR",b,[NP-1]]],hl,TSEL||new Date().toISOString().slice(0,13)+":00",tr2("Navigation – rischi e briefing","Navigation – risks and briefing"))+(D.aps[a]?stHtml(a):"")+(B?stHtml(b):"")+navWindBlock(hl,R0,NP)+rdrBlock(pts.map(function(q,i){return {n:i===0?tr2("Partenza ","Departure ")+a:i===NP-1?tr2("Destinazione ","Destination ")+b:q.n||tr2("Rotta ","Route ")+i,lat:q.lat,lon:q.lon}}),"nav"))};BRR()})
 .catch(function(e){BRR=function(){brFill('<div class="s">'+tr2("Dati non disponibili per la rotta: ","Data not available for the route: ")+esc(e&&e.message||e)+'</div>')};BRR()})}
 function consBlock(c0,keys,o){o=o||{};var DC=c0||D.cons,KS=keys||CONSK;if(!DC||!DC.t||!DC.t.length)return "";var T0=DC.t,N=Math.min(6,T0.length),hz=function(i){return T0[i].slice(11,16)+"Z"},
@@ -3862,8 +3864,8 @@ at=function(k,i){return (DC.s[k]||[])[i]||{l:0,s:["OK","OK"],w:["",""],th:[]}};
 var h='<div class="cons-box"><div class="cb-h"><b>'+(o.title||tr2("Consolidation – minacce e briefing","Consolidation – threats and briefing"))+'</b><span class="s">'+(o.sub||tr2("blocco 2000–4000 ft · ","block 2000–4000 ft · ")+(keys?pname(keys[0]):"N, NE, E"))+tr2(" · prossime "," · next ")+N+" h</span></div>";
 /* griglia ore x settori */
 h+='<div class="cb-grid"><span></span>';for(var i=0;i<N;i++)h+='<span class="cb-t">'+hz(i)+'</span>';h+='</div>';
-KS.forEach(function(k){h+='<div class="cb-grid"><span class="cb-k">'+k+'</span>';for(var i=0;i<N;i++){var x=at(k,i);h+='<span class="cb-c c'+CL[x.l]+'" title="'+esc(tr2(x.w[0],x.w[1]))+'">'+(x.l?esc(tr2(x.s[0],x.s[1])):"OK")+'</span>'}h+='</div>'});
-h+='<div class="cb-leg">'+tr2("Colore = rischio dell'ora: verde nessun problema (OK), giallo moderato, arancio alto, rosso molto alto. Nel riquadro c'è il fattore peggiore (es. TSRA = temporale, Nubi 1500 = base nubi stimata in ft, Raff. 30 = raffiche in kt). Tocca un riquadro per il dettaglio.","Colour = hourly risk: green no issue (OK), yellow moderate, orange high, red very high. The box shows the worst factor (e.g. TSRA = thunderstorm, Cloud 1500 = estimated cloud base in ft, Gust 30 = gusts in kt). Tap a box for details.")+'</div>';
+KS.forEach(function(k){h+='<div class="cb-grid"><span class="cb-k">'+k+'</span>';for(var i=0;i<N;i++){var x=at(k,i);h+='<span class="cb-c c'+CL[x.l]+'" data-k="'+esc(k)+'" data-t="'+T0[i]+'" title="'+esc(tr2(x.w[0],x.w[1]))+'">'+(x.l?esc(tr2(x.s[0],x.s[1])):"OK")+'</span>'}h+='</div>'});
+h+='<div class="cb-leg">'+tr2("Colore = rischio dell'ora: verde nessun problema (OK), giallo moderato, arancio alto, rosso molto alto. Nel riquadro c'è il fattore peggiore (es. TSRA = temporale, Nubi 1500 = base nubi stimata in ft, Raff. 30 = raffiche in kt). Tocca un riquadro per vedere le tessere meteo di quel punto e di quell'ora.","Colour = hourly risk: green no issue (OK), yellow moderate, orange high, red very high. The box shows the worst factor (e.g. TSRA = thunderstorm, Cloud 1500 = estimated cloud base in ft, Gust 30 = gusts in kt). Tap a box to see the weather tiles for that point and hour.")+'</div>';
 /* elenco minacce per settore */
 var any=false,th='<div class="cb-th"><b>'+tr2("Minacce","Threats")+'</b>';
 KS.forEach(function(k){var seen={},rows="";for(var i=0;i<N;i++){(at(k,i).th||[]).forEach(function(t){var key=t[1][1].replace(/[\\d.]+/g,"");if(!seen[key]){seen[key]={l:t[0],f:i,e:i,w:t[2],s:t[1]}}else{if(t[0]>seen[key].l){seen[key].l=t[0];seen[key].w=t[2];seen[key].s=t[1]}seen[key].e=i}})}
@@ -4062,7 +4064,7 @@ ord.forEach(function(r,n){var id=r.p.id,open=CSEL===id;h+='<details class="ptd c
 function gotoSlot(){if(!TSEL||!fr.length||typeof FT==="undefined")return;var j=FT.indexOf(TSEL);if(j>=0&&nr+j<fr.length)ix=nr+j}
 function closeBr(){BRK=null;BRR=null;CONS=false;TG=false;TGD=null;TWD={};CONSD=null;CWD={};CSEL=null;try{CT.hidden=true}catch(e){}MC.classList.remove("big");var ns=document.getElementById("nav-sel");if(ns)ns.hidden=true;NAV.clearLayers();var bt=document.getElementById("brief-txt");if(bt){bt.innerHTML="";bt.hidden=true}var bsx=document.getElementById("bh-sel");if(bsx)bsx.innerHTML="";brBtns();var dk=document.getElementById("dock");if(dk)dk.classList.remove("open");fitTo(L.latLng(C).toBounds(190000));if(fr.length)show(ix)}
 function openBr(k){openBr0(k);gotoSlot();if(fr.length)show(ix)}
-function openBr0(k){var cc=document.getElementById("br-tg");if(cc)cc.parentNode.classList.remove("brcol");if(k!=="nav"&&APM){$("ap").value="";$("ap").onchange()}BRK=k;CONS=(k==="cons");TG=(k==="tg");TGD=null;TWD={};CONSD=null;CWD={};CSEL=null;CT.hidden=true;MC.classList.toggle("big",k==="tg");fillTimes();document.getElementById("nav-sel").hidden=k!=="nav";if(window.__openTab&&!window.__stay&&!document.getElementById("t-office").classList.contains("on"))window.__openTab("office");NAV.clearLayers();brBtns();
+function openBr0(k){TLOC=null;var cc=document.getElementById("br-tg");if(cc)cc.parentNode.classList.remove("brcol");if(k!=="nav"&&APM){$("ap").value="";$("ap").onchange()}BRK=k;CONS=(k==="cons");TG=(k==="tg");TGD=null;TWD={};CONSD=null;CWD={};CSEL=null;CT.hidden=true;MC.classList.toggle("big",k==="tg");fillTimes();document.getElementById("nav-sel").hidden=k!=="nav";if(window.__openTab&&!window.__stay&&!document.getElementById("t-office").classList.contains("on"))window.__openTab("office");NAV.clearLayers();brBtns();
 if(k==="tg"){var R5=5;L.circle(C,{radius:R5*1852,color:"#4da3ff",weight:2,dashArray:"6 4",fill:false,interactive:false}).addTo(NAV);var cpT=[{lat:C[0],lon:C[1],s:null,r:0}];
 Object.keys(D.sb).forEach(function(kk){var bb=D.sb[kk],poly=[C];for(var q=0;q<11;q++)poly.push(destp(C[0],C[1],bb-22.5+4.5*q,R5));
 TWD[kk]={w:L.polygon(poly,{color:"#888",weight:1,fillOpacity:.06,interactive:false}).addTo(NAV),l:L.marker(destp(C[0],C[1],bb,4.1),{interactive:false,icon:pillIcon(kk,null,"")}).addTo(NAV)};
@@ -4075,7 +4077,12 @@ slotData(function(sd){BRR=function(){brFill(slotNote()+rdrBlock((D.cpt||[]).map(
 {pts:cp,rings:[99],area:function(){return true},tag:"c99",keys:(D.cpt||[]).map(function(q){return q.id})})}
 else{var nb=document.getElementById("nv-b");if(nb.selectedIndex===0&&!NWP.length&&!NDEST)nb.selectedIndex=1;navWUpd();navGo()}}
 document.addEventListener("click",function(e){var c=e.target.closest&&e.target.closest(".bhc");if(!c)return;TSEL=c.dataset.t;fillTimes();openBr(c.dataset.k);var f=document.getElementById("brief-txt");if(f&&f.scrollIntoView)setTimeout(function(){f.scrollIntoView({behavior:"smooth",block:"start"})},300)});
-function initBr(){var tg0=document.getElementById("br-tg");if(tg0)tg0.onclick=function(){tg0.parentNode.classList.toggle("brcol");brBtns()};document.querySelectorAll(".tr").forEach(function(b){b.onclick=function(){if(BRK===b.dataset.k)closeBr();else openBr(b.dataset.k)}});fillTimes();var bt=document.getElementById("br-t");if(bt)bt.onchange=function(){TSEL=this.value;if(BRK)openBr(BRK)};
+document.addEventListener("click",function(e){var c=e.target.closest&&e.target.closest(".cb-c[data-t]");if(!c||!BRK)return;e.stopPropagation();var k=c.getAttribute("data-k"),t=c.getAttribute("data-t"),loc=null,nm=k;
+if(BRK==="nav"){var R=navRoute();if(!R)return;if(k==="DEP"){loc={lat:R.v[0].ll[0],lon:R.v[0].ll[1],n:R.v[0].n}}else if(k==="ARR"){var q=R.v[R.v.length-1];loc={lat:q.ll[0],lon:q.ll[1],n:q.n}}else{var pp=R.pts.filter(function(p){return p.k!=="dep"&&p.k!=="arr"}),bi=null,bl=-1;(window.__navMs||[]).forEach(function(m,i){var p=R.pts[i];if(!p||p.k==="dep"||p.k==="arr"||!m)return;var l=vfrRisk("nav",m).lvl||0;if(l>bl){bl=l;bi=p}});var q2=bi||pp[Math.floor(pp.length/2)];if(!q2)return;loc={lat:q2.lat,lon:q2.lon,n:"ENR "+(q2.n||q2.name||q2.id||(q2.lat.toFixed(1)+"N "+q2.lon.toFixed(1)+"E"))}}}
+else if(BRK==="cons"){var cq=(D.cpt||[]).filter(function(x){return x.id===k})[0];if(!cq)return;loc={lat:cq.lat,lon:cq.lon,n:cq.n}}
+else{loc={lat:C[0],lon:C[1],n:"LIRU"}}
+document.querySelectorAll(".cb-c.pk").forEach(function(x){x.classList.remove("pk")});c.classList.add("pk");window.__tilesFor(loc,t);var sw=document.getElementById("trn-cols");if(sw)sw.setAttribute("data-v","r");var sb=document.getElementById("trn-sw");if(sb)sb.querySelectorAll("button").forEach(function(b){b.classList.toggle("on",b.dataset.v==="r")});var z=document.getElementById("of-tl");if(z&&z.scrollIntoView)setTimeout(function(){z.scrollIntoView({behavior:"smooth",block:"nearest"})},80)},true);
+function initBr(){var tsw2=document.getElementById("trn-sw");if(tsw2)tsw2.querySelectorAll("button").forEach(function(b){b.onclick=function(){document.getElementById("trn-cols").setAttribute("data-v",b.dataset.v);tsw2.querySelectorAll("button").forEach(function(x){x.classList.toggle("on",x===b)})}});var tg0=document.getElementById("br-tg");if(tg0)tg0.onclick=function(){tg0.parentNode.classList.toggle("brcol");brBtns()};document.querySelectorAll(".tr").forEach(function(b){b.onclick=function(){if(BRK===b.dataset.k)closeBr();else openBr(b.dataset.k)}});fillTimes();var bt=document.getElementById("br-t");if(bt)bt.onchange=function(){TSEL=this.value;if(BRK)openBr(BRK)};
 var na=document.getElementById("nv-a"),nb2=document.getElementById("nv-b");if(na&&nb2)na.onchange=nb2.onchange=function(){if(BRK==="nav")navGo()};brBtns()}
 
 var RAK="tg";
@@ -4683,7 +4690,7 @@ def briefing_html(extra="", right=""):
             f'<div id="nav-sel" class="navsel" hidden><div class="stp" style="width:100%;margin:6px 0 0"><i>2</i>{T("Scegli la rotta", "Choose the route")}</div><label>{T("Partenza", "Departure")}<select id="nv-a">{opts}</select></label>'
             f'<label>{T("Destinazione", "Destination")}<select id="nv-b">{opts}</select></label><div id="nv-w" class="nvw"></div></div>'
             + extra +
-            '<div class="trn-cols"><div class="trn-r">' + right + '</div><div class="trn-l"><button type="button" id="br-tg" class="brtg" hidden></button><div id="brief-txt" class="brx" hidden></div></div></div></div><div id="brief-host"></div>')
+            '<div class="trnsw" id="trn-sw" hidden><button type="button" data-v="l" class="on">📋 ' + T4("Rischi e briefing", "Risks and briefing", "Risques et briefing", "Riesgos y briefing") + '</button><button type="button" data-v="r">🌦️ ' + T4("Tessere meteo", "Weather tiles", "Tuiles météo", "Teselas meteo") + '</button></div><div class="trn-cols" id="trn-cols" data-v="l"><div class="trn-r">' + right + '</div><div class="trn-l"><button type="button" id="br-tg" class="brtg" hidden></button><div id="brief-txt" class="brx" hidden></div></div></div></div><div id="brief-host"></div>')
 
 
 CONS_SECTORS = ["N", "NE", "E"]
@@ -4985,14 +4992,14 @@ def util_html():
     """Sezione utility per istruttori: conversioni, carburante, componenti del vento."""
     return f"""<div class="card ut"><h2>🧰 {T4("Utility per istruttori", "Instructor utilities", "Utilitaires pour instructeurs", "Utilidades para instructores")}</h2>
 <div class="s">{T4("Strumenti di calcolo rapido. Valori indicativi: fanno fede il manuale di volo e i dati reali dell'aeromobile.", "Quick calculators. Indicative values: the flight manual and real aircraft data prevail.", "Calculs rapides. Valeurs indicatives : le manuel de vol et les données réelles de l'avion font foi.", "Cálculos rápidos. Valores indicativos: prevalecen el manual de vuelo y los datos reales de la aeronave.")}</div>
-<div class="ut-nav" id="ut-nav"><button type="button" data-u="cv" class="on"><i>⇄</i>{T4("Conversioni", "Conversions", "Conversions", "Conversiones")}</button><button type="button" data-u="fu"><i>⛽</i>{T4("Carburante", "Fuel", "Carburant", "Combustible")}</button><button type="button" data-u="wc"><i>🧭</i>{T4("Vento al traverso", "Crosswind", "Vent traversier", "Viento cruzado")}</button><button type="button" data-u="ch"><i>🗺️</i>{T4("Cartina", "Chart", "Carte", "Carta")}</button></div>
+<div class="ut-nav" id="ut-nav"><button type="button" data-u="cv" class="on"><i>⇄</i>{T4("Conversioni", "Conversions", "Conversions", "Conversiones")}</button><button type="button" data-u="fu"><i>⛽</i>{T4("Carburante", "Fuel", "Carburant", "Combustible")}</button><button type="button" data-u="wc"><i>🧭</i>{T4("Vento al traverso", "Crosswind", "Vent traversier", "Viento cruzado")}</button><button type="button" data-u="da"><i>🌡️</i>{T4("Quota densità", "Density altitude", "Altitude densité", "Altitud densidad")}</button><button type="button" data-u="e6"><i>🧮</i>{T4("Navigazione", "Navigation", "Navigation", "Navegación")}</button><button type="button" data-u="ch"><i>🗺️</i>{T4("Cartina", "Chart", "Carte", "Carta")}</button></div>
 <div class="ut-p" id="ut-cv">
 <div class="ut-cats" id="ut-cats"></div>
 <div class="ut-row"><input type="number" id="ut-v" value="1" step="any" inputmode="decimal"><select id="ut-u"></select></div>
 <div class="ut-out" id="ut-o"></div><div class="s" id="ut-note"></div></div>
 <div class="ut-p" id="ut-fu" hidden>
-<div class="ut-lbl">{T4("Serbatoio pieno", "Full tank", "Plein complet", "Tanque lleno")}</div>
-<div class="ut-seg" id="fu-tank"><button type="button" data-v="142" class="on">142 lt</button><button type="button" data-v="92">92 lt</button></div>
+<div class="ut-lbl">{T4("Velivolo · carburante totale", "Aircraft · total fuel", "Avion · carburant total", "Aeronave · combustible total")}</div>
+<div class="ut-seg" id="fu-tank"><button type="button" data-v="92">C152 · 92 lt</button><button type="button" data-v="142" class="on">C152LR · 142 lt</button><button type="button" data-v="152">C172N · 152 lt</button><button type="button" data-v="189">C172N LR · 189 lt</button><button type="button" data-v="200">C172SP · 200 lt</button><button type="button" data-v="235">C172RG · 235 lt</button><button type="button" data-v="289">DA42 · 289 lt</button></div>
 <div class="ut-lbl">{T4("Consumo", "Fuel flow", "Consommation", "Consumo")}</div>
 <div class="ut-row"><input type="number" id="fu-c" value="30" step="any" inputmode="decimal"><select id="fu-u"><option value="lt">lt/h</option><option value="gal">USgal/h</option><option value="lb">lb/h</option></select></div>
 <div class="ut-lbl">{T4("Minuti di volo", "Flight minutes", "Minutes de vol", "Minutos de vuelo")}</div>
@@ -5008,6 +5015,23 @@ def util_html():
 <label>{T4("Limite traverso (kt)", "Crosswind limit (kt)", "Limite traversier (kt)", "Límite cruzado (kt)")}<input type="number" id="wc-l" value="15" min="0" step="1" inputmode="numeric"></label></div>
 <div class="ut-res" id="wc-res"></div>
 <div class="s">{T4("Componente di prua/coda e traverso rispetto alla pista scelta e a quella opposta. Usa la direzione del vento con lo stesso riferimento (veri o magnetici) della pista.", "Head/tailwind and crosswind components for the chosen runway and its opposite. Use wind direction with the same reference (true or magnetic) as the runway.", "Composantes face/dos et traversière pour la piste choisie et son opposée. Utilisez une direction du vent de même référence que la piste.", "Componentes de frente/cola y cruzado para la pista elegida y la opuesta. Usa una dirección del viento con la misma referencia que la pista.")}</div></div>
+<div class="ut-p" id="ut-da" hidden>
+<div class="ut-grid"><label>{T4("Quota aeroporto (ft)", "Field elevation (ft)", "Altitude aérodrome (ft)", "Elevación (ft)")}<input type="number" id="da-e" value="62" step="any" inputmode="decimal"></label>
+<label>QNH (hPa)<input type="number" id="da-q" value="1013" step="any" inputmode="decimal"></label>
+<label>{T4("Temperatura (°C)", "Temperature (°C)", "Température (°C)", "Temperatura (°C)")}<input type="number" id="da-t" value="15" step="any" inputmode="decimal"></label>
+<label>{T4("Punto di rugiada (°C, facoltativo)", "Dew point (°C, optional)", "Point de rosée (°C, facultatif)", "Punto de rocío (°C, opcional)")}<input type="number" id="da-d" value="" step="any" inputmode="decimal"></label></div>
+<div class="ut-out" id="da-o"></div>
+<div class="s">{T4("Quota pressione = quota + (1013,25 − QNH) × 27 ft/hPa. Quota densità = quota pressione + 120 ft × (T − ISA). Base nubi stimata = (T − Td) × 400 ft sul suolo. Valori indicativi: usare i dati del manuale di volo.", "Pressure altitude = elevation + (1013.25 − QNH) × 27 ft/hPa. Density altitude = pressure altitude + 120 ft × (T − ISA). Estimated cloud base = (T − Td) × 400 ft AGL. Indicative values: use the flight manual data.", "Altitude pression = altitude + (1013,25 − QNH) × 27 ft/hPa. Altitude densité = altitude pression + 120 ft × (T − ISA). Base des nuages estimée = (T − Td) × 400 ft sol. Valeurs indicatives : utiliser les données du manuel de vol.", "Altitud presión = elevación + (1013,25 − QNH) × 27 ft/hPa. Altitud densidad = altitud presión + 120 ft × (T − ISA). Base de nubes estimada = (T − Td) × 400 ft sobre el suelo. Valores indicativos: use los datos del manual de vuelo.")}</div></div>
+<div class="ut-p" id="ut-e6" hidden>
+<div class="ut-grid"><label>{T4("Rotta vera TC (°)", "True course TC (°)", "Route vraie TC (°)", "Rumbo verdadero TC (°)")}<input type="number" id="e6-c" value="" min="0" max="360" step="1" inputmode="numeric" placeholder="°"></label>
+<label>TAS (kt)<input type="number" id="e6-a" value="100" min="1" step="1" inputmode="numeric"></label>
+<label>{T4("Vento da (°)", "Wind from (°)", "Vent de (°)", "Viento de (°)")}<input type="number" id="e6-d" value="" min="0" max="360" step="1" inputmode="numeric" placeholder="°"></label>
+<label>{T4("Vento (kt)", "Wind (kt)", "Vent (kt)", "Viento (kt)")}<input type="number" id="e6-w" value="" min="0" step="1" inputmode="numeric" placeholder="kt"></label>
+<label>{T4("Distanza (NM)", "Distance (NM)", "Distance (NM)", "Distancia (NM)")}<input type="number" id="e6-n" value="" min="0" step="any" inputmode="decimal" placeholder="NM"></label>
+<label>{T4("Variazione magn. (° E+, W−)", "Magnetic variation (° E+, W−)", "Variation magn. (° E+, W−)", "Variación magn. (° E+, W−)")}<input type="number" id="e6-v" value="" step="any" inputmode="decimal" placeholder="°"></label>
+<label>{T4("Quota da perdere (ft)", "Altitude to lose (ft)", "Altitude à perdre (ft)", "Altitud a perder (ft)")}<input type="number" id="e6-h" value="" min="0" step="100" inputmode="numeric" placeholder="ft"></label></div>
+<div class="ut-out" id="e6-o"></div>
+<div class="s">{T4("Triangolo del vento: correzione di deriva, prua, velocità al suolo e tempo. Top of descent con la regola 3:1 (3 NM ogni 1000 ft). Indicativo: verifica sempre con i dati di volo.", "Wind triangle: wind correction angle, heading, ground speed and time. Top of descent by the 3:1 rule (3 NM per 1000 ft). Indicative: always cross-check with flight data.", "Triangle des vents : correction de dérive, cap, vitesse sol et temps. Début de descente par la règle 3:1 (3 NM par 1000 ft). Indicatif : toujours recouper avec les données de vol.", "Triángulo de vientos: corrección de deriva, rumbo, velocidad sobre el suelo y tiempo. Inicio del descenso con la regla 3:1 (3 NM por 1000 ft). Indicativo: contraste siempre con los datos de vuelo.")}</div></div>
 <div class="ut-p" id="ut-ch" hidden>{chart_html()}</div>
 </div>"""
 
@@ -5032,7 +5056,7 @@ en:{mn:"min",res:"Remaining",con:"Used",end:"Endurance left",endr:"Endurance wit
 fr:{mn:"min",res:"Reste",con:"Consommé",end:"Autonomie restante",endr:"Autonomie avec réserve 45 min",none:"Saisissez consommation et minutes.",head:"vent de face",tail:"vent arrière",r:"de la droite",l:"de la gauche",cross:"Traversier",gust:"Rafale",rw:"Piste",ok:"dans la limite",over:"AU-DELÀ de la limite",en:"Épuisé",inp:"Saisissez direction et vitesse du vent.",clr:"Remise à zéro"},
 es:{mn:"min",res:"Remanente",con:"Consumido",end:"Autonomía restante",endr:"Autonomía con reserva 45 min",none:"Introduce consumo y minutos.",head:"viento de frente",tail:"viento de cola",r:"por la derecha",l:"por la izquierda",cross:"Cruzado",gust:"Racha",rw:"Pista",ok:"dentro del límite",over:"POR ENCIMA del límite",en:"Agotado",inp:"Introduce dirección y velocidad del viento.",clr:"Reiniciar"}}[L]||{},
 nav=$("ut-nav");if(!nav)return;
-nav.querySelectorAll("button").forEach(function(b){b.onclick=function(){nav.querySelectorAll("button").forEach(function(x){x.classList.toggle("on",x===b)});["cv","fu","wc","ch"].forEach(function(k){$("ut-"+k).hidden=k!==b.dataset.u})}});
+nav.querySelectorAll("button").forEach(function(b){b.onclick=function(){nav.querySelectorAll("button").forEach(function(x){x.classList.toggle("on",x===b)});["cv","fu","wc","da","e6","ch"].forEach(function(k){$("ut-"+k).hidden=k!==b.dataset.u})}});
 function fmt(x){if(!isFinite(x))return"–";var a=Math.abs(x);if(a===0)return"0";if(a>=1e6||a<1e-3)return x.toExponential(3);var d=a>=1000?0:a>=100?1:a>=10?2:3;return String(+x.toFixed(d))}
 var CV=[
 {n:{it:"Velocità",en:"Speed",fr:"Vitesse",es:"Velocidad"},u:[["kt",1],["km/h",1.852],["m/s",.514444],["mph",1.150779],["ft/min",101.2686]]},
@@ -5053,7 +5077,7 @@ function cvCat(i){ci=i;var c=CV[i];$("ut-u").innerHTML=c.u.map(function(x,k){ret
 $("ut-cats").innerHTML=CV.map(function(c){return'<button type="button">'+(c.n[L]||c.n.it)+'</button>'}).join("");
 $("ut-cats").querySelectorAll("button").forEach(function(b,i){b.onclick=function(){cvCat(i)}});
 $("ut-v").oninput=cvDraw;$("ut-u").onchange=cvDraw;cvCat(0);
-var FS={tank:142,c:30,u:"lt",log:[]};try{var q=JSON.parse(localStorage.getItem("fuel")||"{}");if(q.tank===92||q.tank===142)FS.tank=q.tank;if(q.c>0)FS.c=q.c;if(q.u==="lt"||q.u==="gal"||q.u==="lb")FS.u=q.u;if(q.log&&q.log.length)FS.log=q.log.filter(function(x){return x>0&&x<1500})}catch(e){}
+var FS={tank:142,c:30,u:"lt",log:[]};try{var q=JSON.parse(localStorage.getItem("fuel")||"{}");if([92,142,152,189,200,235,289].indexOf(q.tank)>=0)FS.tank=q.tank;if(q.c>0)FS.c=q.c;if(q.u==="lt"||q.u==="gal"||q.u==="lb")FS.u=q.u;if(q.log&&q.log.length)FS.log=q.log.filter(function(x){return x>0&&x<1500})}catch(e){}
 function fsave(){try{localStorage.setItem("fuel",JSON.stringify(FS))}catch(e){}}
 function perH(){var c=parseFloat($("fu-c").value);if(!(c>0))return 0;return FS.u==="lt"?c:FS.u==="gal"?c*3.78541:c/1.587329}
 function hm(h){if(!(h>0))return"0:00";var m=Math.round(h*60);return Math.floor(m/60)+":"+("0"+(m%60)).slice(-2)}
@@ -5076,6 +5100,22 @@ function one(lbl,c){var hd=Math.round(c.hd),cx=Math.round(Math.abs(c.cx)),side=c
 function rowFor(num,h){var c1=comp(h,s),c2=(isFinite(g)&&g>s)?comp(h,g):null;return'<div class="ut-rw"><b>'+I.rw+" "+("0"+num).slice(-2)+"</b>"+one(I.gust&&c2?"":"",c1)+(c2?one(I.gust+" "+g+" kt",c2):"")+"</div>"}
 var rec=((rw+17)%36)+1;$("wc-res").innerHTML=rowFor(rw,rw*10)+rowFor(rec,rec*10)}
 ["wc-r","wc-d","wc-s","wc-g","wc-l"].forEach(function(i){$(i).oninput=wcDraw});wcDraw();
+var LB={it:{pa:"Quota pressione",isa:"Dev. ISA",da:"Quota densità",cb:"Base nubi (stima)",ft:"ft",wca:"Correzione deriva",th:"Prua vera",mh:"Prua magnetica",gs:"Vel. suolo",ete:"Tempo (ETE)",tod:"Top of descent",nm:"NM prima",inp:"Inserisci i dati.",nowind:"Nessuna rotta valida",ngs:"Vento troppo forte per la rotta"},en:{pa:"Pressure altitude",isa:"ISA dev.",da:"Density altitude",cb:"Cloud base (est.)",ft:"ft",wca:"Wind correction",th:"True heading",mh:"Magnetic heading",gs:"Ground speed",ete:"Time (ETE)",tod:"Top of descent",nm:"NM before",inp:"Enter the data.",nowind:"No valid course",ngs:"Wind too strong for the course"},fr:{pa:"Altitude pression",isa:"Écart ISA",da:"Altitude densité",cb:"Base nuages (est.)",ft:"ft",wca:"Correction de dérive",th:"Cap vrai",mh:"Cap magnétique",gs:"Vitesse sol",ete:"Temps (ETE)",tod:"Début de descente",nm:"NM avant",inp:"Saisissez les données.",nowind:"Route non valide",ngs:"Vent trop fort pour la route"},es:{pa:"Altitud presión",isa:"Desv. ISA",da:"Altitud densidad",cb:"Base nubes (est.)",ft:"ft",wca:"Corrección de deriva",th:"Rumbo verdadero",mh:"Rumbo magnético",gs:"Vel. suelo",ete:"Tiempo (ETE)",tod:"Inicio del descenso",nm:"NM antes",inp:"Introduce los datos.",nowind:"Rumbo no válido",ngs:"Viento demasiado fuerte"}}[L]||{};
+function daDraw(){var e=parseFloat($("da-e").value),q=parseFloat($("da-q").value),t=parseFloat($("da-t").value),d=parseFloat($("da-d").value);
+if(!isFinite(e)||!(q>800&&q<1100)||!isFinite(t)){$("da-o").innerHTML='<div class="s">'+LB.inp+"</div>";return}
+var pa=e+(1013.25-q)*27,isa=15-1.98*pa/1000,dv=t-isa,da=pa+120*dv,cls=da-e>3000?"c3":da-e>1500?"c2":"c0",o='<div class="ut-c"><small>'+LB.pa+'</small><b>'+Math.round(pa)+" ft</b></div><div class=\"ut-c\"><small>"+LB.isa+'</small><b>'+(dv>=0?"+":"")+dv.toFixed(1)+" °C</b></div><div class=\"ut-c "+cls+'"><small>'+LB.da+'</small><b>'+Math.round(da)+" ft</b></div>";
+if(isFinite(d)&&t>=d)o+='<div class="ut-c"><small>'+LB.cb+'</small><b>'+Math.round((t-d)*400/100)*100+" ft AGL</b></div>";$("da-o").innerHTML=o}
+["da-e","da-q","da-t","da-d"].forEach(function(i){$(i).oninput=daDraw});daDraw();
+function e6Draw(){var tc=parseFloat($("e6-c").value),a=parseFloat($("e6-a").value),wd=parseFloat($("e6-d").value),ws=parseFloat($("e6-w").value),nm=parseFloat($("e6-n").value),v=parseFloat($("e6-v").value),hh=parseFloat($("e6-h").value),r=Math.PI/180,o="";
+if(!isFinite(tc)||!(a>0)){$("e6-o").innerHTML='<div class="s">'+LB.inp+"</div>";return}
+if(!isFinite(wd)||!isFinite(ws))ws=0,wd=0;var x=ws*Math.sin((wd-tc)*r)/a;if(Math.abs(x)>=1){$("e6-o").innerHTML='<div class="s">'+LB.ngs+"</div>";return}
+var wca=Math.asin(x)/r,th=(tc+wca+360)%360,gs=a*Math.cos(wca*r)-ws*Math.cos((wd-tc)*r);if(!(gs>0)){$("e6-o").innerHTML='<div class="s">'+LB.ngs+"</div>";return}
+o+='<div class="ut-c"><small>'+LB.wca+'</small><b>'+(wca>=0?"+":"")+wca.toFixed(0)+"°</b></div><div class=\"ut-c\"><small>"+LB.th+'</small><b>'+("00"+Math.round(th)%360).slice(-3)+"°</b></div>";
+if(isFinite(v))o+='<div class="ut-c"><small>'+LB.mh+'</small><b>'+("00"+Math.round((th-v+360)%360)%360).slice(-3)+"°</b></div>";
+o+='<div class="ut-c"><small>'+LB.gs+'</small><b>'+Math.round(gs)+" kt</b></div>";
+if(nm>0){var m=nm/gs*60;o+='<div class="ut-c"><small>'+LB.ete+'</small><b>'+Math.floor(m/60)+":"+("0"+Math.round(m%60)).slice(-2)+" h</b></div>"}
+if(hh>0)o+='<div class="ut-c"><small>'+LB.tod+'</small><b>'+(hh/1000*3).toFixed(1)+" "+LB.nm+"</b></div>";$("e6-o").innerHTML=o}
+["e6-c","e6-a","e6-d","e6-w","e6-n","e6-v","e6-h"].forEach(function(i){$(i).oninput=e6Draw});e6Draw();
 })();
 """+"</script>"
 
@@ -5604,6 +5644,21 @@ def office_html(points, center, h_all, td, now, risks, frz_ft, charts=None, swl_
 
 
 CSS += r"""
+.trnsw{display:flex;gap:8px;margin:10px 0}.trnsw[hidden]{display:none}.trnsw button{flex:1;padding:12px 6px;border-radius:14px;border:1.5px solid #c8102e;background:transparent;color:inherit;font-weight:700;font-size:14px;cursor:pointer}.trnsw button.on{background:#c8102e;color:#fff}
+.cb-c[data-t]{cursor:pointer}.cb-c.pk{outline:3px solid #1a0507;outline-offset:-2px}
+@media(max-width:999px){#trn-cols[data-v="l"] .trn-r{display:none}#trn-cols[data-v="r"] .trn-l{display:none}}
+@media(min-width:1000px){.trnsw{display:none!important}}
+"""
+CSS += r"""
+.card.ut{max-width:1100px!important;padding:20px}.card.ut h2{font-size:15px}
+#ut-nav{grid-template-columns:repeat(6,1fr)!important;gap:10px}#ut-nav button{padding:14px 6px!important;font-size:14px!important}#ut-nav button i{font-size:26px!important}
+.ut-cats button{font-size:14px!important;padding:8px 14px!important}.ut-lbl{font-size:13px}
+.ut-row input,.ut-row select,.ut-grid input{font-size:20px!important;padding:12px!important}.ut-grid label{font-size:13px}.ut-grid{grid-template-columns:repeat(auto-fit,minmax(200px,1fr))!important;gap:12px!important}
+.ut-seg button{font-size:14px!important;padding:10px 14px!important}.ut-btn{font-size:16px!important;padding:12px 18px!important}
+.ut-out,.ut-cs{grid-template-columns:repeat(auto-fit,minmax(180px,1fr))!important;gap:12px!important}.ut-c{padding:12px 14px!important}.ut-c b{font-size:24px!important}.ut-c small{font-size:12px!important}
+@media(max-width:700px){#ut-nav{grid-template-columns:repeat(3,1fr)!important}#ut-nav button{font-size:11.5px!important}#ut-nav button i{font-size:22px!important}.card.ut{padding:14px}.ut-grid{grid-template-columns:1fr 1fr!important}.ut-c b{font-size:20px!important}}
+"""
+CSS += r"""
 .spb{margin:0 0 10px}.spb .s{font-size:12.5px}
 #of-wrap #office{box-shadow:none;padding:0;margin:10px 0 0;background:none;border:0}#of-wrap{margin-top:6px}.ofg{margin:8px 0;text-align:center;opacity:.8}.ofg[hidden]{display:none}
 #of-tl .tsel{display:none}
@@ -5821,7 +5876,7 @@ def render(points, metars, now, missing=(), sat=None, grid=None, apdata=None, da
 <title>Briefing meteo LIRU</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet"><style>{CSS}</style></head><body data-wx="{wx}">
 {GUARD_JS}{LANG_JS}
 {gate_html()}{tour_html()}
-<header class="appbar"><div class="ttl"><span class="sweep"></span><div><h1>Briefing meteo LIRU</h1><div class="mut sub">50 NM · {MODEL} · {now:%H:%M}Z · v10.79</div><div class="mut sub" id="eph-top"></div><div class="sub hnote">⚠ {T4("Solo indicativo · decide l'istruttore","Indicative only · instructor decides","Indicatif · décide l'instructeur","Indicativo · decide el instructor")}</div></div></div>
+<header class="appbar"><div class="ttl"><span class="sweep"></span><div><h1>Briefing meteo LIRU</h1><div class="mut sub">50 NM · {MODEL} · {now:%H:%M}Z · v10.80</div><div class="mut sub" id="eph-top"></div><div class="sub hnote">⚠ {T4("Solo indicativo · decide l'istruttore","Indicative only · instructor decides","Indicatif · décide l'instructeur","Indicativo · decide el instructor")}</div></div></div>
 <div class="rt">{age_js}<button id="rf" class="rf" aria-label="Aggiorna / Refresh" title="Aggiorna / Refresh">⟳</button><div class="lang"><button data-l="it">IT</button><button data-l="en">EN</button><button data-l="fr">FR</button><button data-l="es">ES</button></div></div></header>
 {banner_html(points, now)}
 <main>
