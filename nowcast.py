@@ -4992,6 +4992,61 @@ def missing_note(missing):
 
 
 
+RES = [
+    ("🛰️", "Meteo", "Weather", [
+        ("Satellite (MeteoAM)", "https://www.meteoam.it/it/meteosat"),
+        ("Osservazioni al suolo (MeteoAM)", "https://www.meteoam.it/it/suolo"),
+        ("Surface pressure charts (Met Office)", "https://weather.metoffice.gov.uk/maps-and-charts/surface-pressure"),
+        ("SIGMET e AIRMET (Desk Aeronautico)", "https://www.deskaeronautico.it/sigmet-e-airmet/"),
+        ("Carte meteo (Desk Aeronautico)", "https://www.deskaeronautico.it/carte-meteo/"),
+        ("Airport easy briefing: METAR e TAF (Desk Aeronautico)", "https://www.deskaeronautico.it/airport-easy-briefing/"),
+        ("GAFOR (MeteoAM)", "https://www.meteoam.it/it/gafor"),
+        ("EUMETSAT Product Viewer", "https://view.eumetsat.int/productviewer?v=default"),
+    ]),
+    ("📘", "Guide e approfondimenti", "Guides and insights", [
+        ("Come leggere un METAR", "https://www.deskaeronautico.it/leggere-metar/"),
+        ("Come leggere un TAF", "https://www.deskaeronautico.it/leggere-taf/"),
+        ("Come leggere un NOTAM", "https://www.deskaeronautico.it/leggere-notam/"),
+        ("Come consultare l'AIP", "https://www.deskaeronautico.it/come-consultare-aip/"),
+        ("Atlante delle nubi (MeteoAM)", "https://www.meteoam.it/it/atlante-delle-nubi"),
+        ("Come nascono i temporali estivi (MeteoAM)", "https://www.meteoam.it/it/in-primo-piano/tra-gli-effetti-del-caldo--come-nascono-i-temporali-estivi"),
+        ("Temporali autorigeneranti (MeteoAM)", "https://www.meteoam.it/it/temporali-autorigeneranti"),
+    ]),
+    ("📍", "NOTAM ed effemeridi", "NOTAM and ephemeris", [
+        ("Mappa NOTAM in tempo reale (Desk Aeronautico)", "https://www.deskaeronautico.it/mappa/"),
+        ("Calcolo effemeridi (Desk Aeronautico)", "https://www.deskaeronautico.it/calcolo-effemeridi/#effemeridi"),
+    ]),
+    ("🛫", "Flight training", "Flight training", [
+        ("GeoFS, simulatore gratuito", "https://www.geo-fs.com/"),
+        ("FAA Airplane Flying Handbook", "https://www.faa.gov/regulations_policies/handbooks_manuals/aviation/airplane_handbook"),
+        ("AOPA: decollo e salita", "https://www.aopa.org/news-and-media/all-news/2020/may/flight-training-magazine/technique-takeoff-and-climb"),
+        ("Boldmethod: tempismo della richiamata", "https://www.boldmethod.com/learn-to-fly/maneuvers/time-your-flare-touchdown/"),
+        ("AOPA: concludere forte l'atterraggio", "https://www.aopa.org/news-and-media/all-news/2020/october/pilot/finish-strong"),
+        ("Boldmethod: atterraggio senza flap", "https://www.boldmethod.com/blog/learn-to-fly/manuevers/how-to-fly-a-no-flap-landing/"),
+        ("Boldmethod: rimbalzo in richiamata", "https://www.boldmethod.com/learn-to-fly/maneuvers/how-to-recover-from-balloon-during-your-landing-flare/"),
+        ("Boldmethod: atterraggio su campo morbido", "https://www.boldmethod.com/learn-to-fly/maneuvers/fly-a-perfect-soft-field-landing/"),
+        ("Boldmethod: atterraggio con vento al traverso", "https://www.boldmethod.com/learn-to-fly/maneuvers/how-to-make-perfect-crosswind-landing-every-time-touchdown-on-centerline-thru-rollout/"),
+        ("Boldmethod: avaria motore dopo il decollo", "https://www.boldmethod.com/learn-to-fly/maneuvers/turn-back-to-the-runway-or-land-straight-ahead-decision/"),
+        ("Boldmethod: decollo interrotto", "https://www.boldmethod.com/learn-to-fly/maneuvers/rejected-takeoff/"),
+    ]),
+]
+
+
+def res_html():
+    """Scheda Risorse: collegamenti a fonti esterne, che si aprono in una nuova scheda."""
+    out = '<div class="card"><h2>📚 ' + T4("Risorse", "Resources", "Ressources", "Recursos") + '</h2><div class="s">' + T4(
+        "Collegamenti a fonti esterne, utili per il briefing e la didattica. Si aprono in una nuova scheda. Non sono fonti ufficiali del cruscotto: fa fede sempre il briefing ufficiale.",
+        "Links to external sources, useful for briefing and teaching. They open in a new tab. They are not official sources of this dashboard: the official briefing always prevails.",
+        "Liens vers des sources externes, utiles pour le briefing et l'enseignement. Ils s'ouvrent dans un nouvel onglet. Le briefing officiel fait toujours foi.",
+        "Enlaces a fuentes externas, útiles para el briefing y la enseñanza. Se abren en una pestaña nueva. Prevalece siempre el briefing oficial.") + '</div></div>'
+    for ic, a, b, items in RES:
+        out += '<div class="card res"><h3>' + ic + ' ' + T(a, b) + '</h3>' + "".join(
+            f'<a class="res-a" href="{html.escape(u)}" target="_blank" rel="noopener noreferrer"><span>{html.escape(t)}</span><i>↗</i></a>' for t, u in items) + '</div>'
+    out += '<div class="s mut" style="margin:8px 4px">' + T4("Fonti: MeteoAM, Desk Aeronautico, Met Office, EUMETSAT, FAA, AOPA, Boldmethod, GeoFS.", "Sources: MeteoAM, Desk Aeronautico, Met Office, EUMETSAT, FAA, AOPA, Boldmethod, GeoFS.", "Sources : MeteoAM, Desk Aeronautico, Met Office, EUMETSAT, FAA, AOPA, Boldmethod, GeoFS.", "Fuentes: MeteoAM, Desk Aeronautico, Met Office, EUMETSAT, FAA, AOPA, Boldmethod, GeoFS.") + '</div>'
+    return out
+
+
+
 def util_html():
     """Sezione utility per istruttori: conversioni, carburante, componenti del vento."""
     return f"""<div class="card ut"><h2>🧰 {T4("Utility per istruttori", "Instructor utilities", "Utilitaires pour instructeurs", "Utilidades para instructores")}</h2>
@@ -5710,6 +5765,10 @@ CSS += r"""
 }
 """
 CSS += r"""
+.res h3{margin:0 0 6px;font-size:15px}.res-a{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:11px 6px;border-bottom:1px solid color-mix(in srgb,currentColor 14%,transparent);color:inherit;text-decoration:none;font-size:14px}.res-a:last-child{border-bottom:0}.res-a i{font-style:normal;opacity:.55;flex:none}.res-a:hover span{text-decoration:underline}
+@media (min-width:1000px){#t-res{display:none}#t-res.on{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 16px;align-items:start}#t-res>.card:first-child,#t-res>.foot,#t-res>.s{grid-column:1/-1}}
+"""
+CSS += r"""
 .trnsw{display:flex;gap:8px;margin:10px 0}.trnsw[hidden]{display:none}.trnsw button{flex:1;padding:12px 6px;border-radius:14px;border:1.5px solid #c8102e;background:transparent;color:inherit;font-weight:700;font-size:14px;cursor:pointer}.trnsw button.on{background:#c8102e;color:#fff}
 .cb-c[data-t]{cursor:pointer}.cb-c.pk{outline:3px solid #1a0507;outline-offset:-2px}
 @media(max-width:999px){#trn-cols[data-v="l"] .trn-r{display:none}#trn-cols[data-v="r"] .trn-l{display:none}}
@@ -5928,7 +5987,7 @@ def render(points, metars, now, missing=(), sat=None, grid=None, apdata=None, da
                 + '</div></div>')
     of_right = '<div id="of-wrap" hidden><div id="of-spot"></div>' + office + '</div>'
     panel_js = PANEL_JS.replace("__INFO__", json.dumps(info_dict(), ensure_ascii=False))
-    tabs = [("map", "🗺️", "Radar", "Radar"), ("office", "🧭", "Briefing", "Briefing"), ("util", "🧰", "Utility", "Utility"), ("info", "ℹ️", "Info", "Info")]
+    tabs = [("map", "🗺️", "Radar", "Radar"), ("office", "🧭", "Briefing", "Briefing"), ("util", "🧰", "Utility", "Utility"), ("res", "📚", "Risorse", "Resources"), ("info", "ℹ️", "Info", "Info")]
     on = ' class="on"'
     SUBS = [("office", "📋", "Meteo", "Weather"), ("risk", "⚠️", "Rischio", "Risk"), ("radar", "📡", "Radar", "Radar")]
     def subbar(cur):
@@ -5941,7 +6000,7 @@ def render(points, metars, now, missing=(), sat=None, grid=None, apdata=None, da
 <title>Briefing meteo LIRU</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet"><style>{CSS}</style></head><body data-wx="{wx}">
 {GUARD_JS}{LANG_JS}
 {gate_html()}{tour_html()}
-<header class="appbar"><div class="ttl"><span class="sweep"></span><div><h1>Briefing meteo LIRU</h1><div class="mut sub">50 NM · {MODEL} · {now:%H:%M}Z · v10.84</div><div class="mut sub" id="eph-top"></div><div class="sub hnote">⚠ {T4("Solo indicativo · decide l'istruttore","Indicative only · instructor decides","Indicatif · décide l'instructeur","Indicativo · decide el instructor")}</div></div></div>
+<header class="appbar"><div class="ttl"><span class="sweep"></span><div><h1>Briefing meteo LIRU</h1><div class="mut sub">50 NM · {MODEL} · {now:%H:%M}Z · v10.85</div><div class="mut sub" id="eph-top"></div><div class="sub hnote">⚠ {T4("Solo indicativo · decide l'istruttore","Indicative only · instructor decides","Indicatif · décide l'instructeur","Indicativo · decide el instructor")}</div></div></div>
 <div class="rt">{age_js}<button id="rf" class="rf" aria-label="Aggiorna / Refresh" title="Aggiorna / Refresh">⟳</button><div class="lang"><button data-l="it">IT</button><button data-l="en">EN</button><button data-l="fr">FR</button><button data-l="es">ES</button></div></div></header>
 {banner_html(points, now)}
 <main>
@@ -5954,6 +6013,7 @@ def render(points, metars, now, missing=(), sat=None, grid=None, apdata=None, da
 <section id="t-office" class="tab">{subbar("office")}{briefing_html(of_extra, of_right)}<div id="rw-wrap" hidden>{rwblk}</div>{foot_s}</section>
 <section id="t-risk" class="tab">{subbar("risk")}{risk_html()}{foot_s}</section>
 <section id="t-util" class="tab">{util_html()}{foot_s}</section>
+<section id="t-res" class="tab">{res_html()}{foot_s}</section>
 <section id="t-info" class="tab"><div class="card"><button type="button" id="tour-re" class="rreset">🧭 {T4("Rivedi la guida", "Replay the guide", "Revoir le guide", "Ver la guía otra vez")}</button></div>{PAL_HTML}{models_card()}{tutorial_html()}<div class="card"><h2>{T4("Come si leggono i valori", "How values are shown", "Comment lire les valeurs", "Cómo se leen los valores")}</h2><div class="s">
 <p>{T4("<b>Colori:</b> verde = rischio basso, giallo = moderato, arancio = alto, rosso = molto alto. Sono stime automatiche del modello: la decisione finale resta dell'istruttore.", "<b>Colours:</b> green = low risk, yellow = moderate, orange = high, red = very high. They are automatic model estimates: the final decision rests with the instructor.", "<b>Couleurs :</b> vert = risque faible, jaune = modéré, orange = élevé, rouge = très élevé. Ce sont des estimations automatiques du modèle : la décision finale revient à l'instructeur.", "<b>Colores:</b> verde = riesgo bajo, amarillo = moderado, naranja = alto, rojo = muy alto. Son estimaciones automáticas del modelo: la decisión final corresponde al instructor.")}</p>
 <p>{T4("<b>Orario e ore migliori:</b> sono considerate solo le ore di luce, tra alba e tramonto di LIRU (orari Z). Ogni casella è un'ora: toccala per aprire il briefing a quell'orario.", "<b>Time and best hours:</b> only daylight hours between sunrise and sunset at LIRU (Z) are considered. Each box is one hour: tap it to open the briefing at that time.", "<b>Heure et meilleures heures :</b> seules les heures de jour, entre lever et coucher du soleil à LIRU (Z), sont prises en compte. Chaque case est une heure : touchez-la pour ouvrir le briefing à cette heure.", "<b>Hora y mejores horas:</b> solo se consideran las horas de luz, entre amanecer y atardecer en LIRU (Z). Cada casilla es una hora: tóquela para abrir el briefing a esa hora.")}</p>
