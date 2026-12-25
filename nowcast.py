@@ -3488,7 +3488,7 @@ CSS += r"""
 .ut-btn{padding:10px 14px;border-radius:10px;border:0;background:#c8102e;color:#fff;font-weight:700;font-size:14px;cursor:pointer}
 .ut-out,.ut-cs{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px;margin:10px 0}
 .ut-c{border-radius:12px;padding:8px 10px;background:rgba(128,128,128,.14);border-left:5px solid #2e9e4f}.ut-c small{display:block;font-size:11px;opacity:.75;text-transform:uppercase;letter-spacing:.3px}.ut-c b{display:block;font-size:17px}
-.ut-c.c2{border-color:#f29a3c;background:rgba(242,154,60,.18)}.ut-c.c3{border-color:#d4001a;background:rgba(212,0,26,.18)}
+.ut-c.c1{border-color:#e6c200;background:rgba(230,194,0,.22)}.ut-bar i.c1{background:#e6c200}.ut-c.c2{border-color:#f29a3c;background:rgba(242,154,60,.18)}.ut-c.c3{border-color:#d4001a;background:rgba(212,0,26,.18)}
 .ut-bar{height:12px;border-radius:8px;background:rgba(128,128,128,.25);overflow:hidden;margin:10px 0}.ut-bar i{display:block;height:100%;background:#2e9e4f}.ut-bar i.c2{background:#f29a3c}.ut-bar i.c3{background:#d4001a}
 .ut-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.ut-grid label{display:flex;flex-direction:column;gap:3px;font-size:12px;font-weight:700}
 .ut-rw{margin:10px 0}.ut-rw>b{display:block;font-size:15px;margin-bottom:4px}.ut-log{margin:8px 0}
@@ -5166,7 +5166,7 @@ document.querySelectorAll("#fu-tank button").forEach(function(b){b.classList.tog
 $("fu-log").innerHTML=FS.log.map(function(m,i){return'<span class="nwc" data-i="'+i+'">'+m+" "+I.mn+' ✕</span>'}).join("")+(FS.log.length?'<span class="nwc c" data-i="c">'+I.clr+" ("+tot+" "+I.mn+")</span>":"");
 $("fu-log").querySelectorAll(".nwc").forEach(function(c){c.onclick=function(){var i=c.dataset.i;if(i==="c")FS.log=[];else FS.log.splice(+i,1);fsave();fuDraw()}});
 if(!(r>0)){$("fu-res").innerHTML='<div class="s">'+I.none+"</div>";return}
-var pc=Math.max(0,Math.min(100,res/FS.tank*100)),cl=h<.5?"c3":h<1?"c2":"c0";
+var pc=Math.max(0,Math.min(100,res/FS.tank*100)),cl=h<2?"c3":h<3?"c1":"c0";
 $("fu-res").innerHTML='<div class="ut-bar"><i class="'+cl+'" style="width:'+pc.toFixed(0)+'%"></i></div><div class="ut-cs"><div class="ut-c"><small>'+I.res+' (L)</small><b>'+fmt(res)+'</b></div><div class="ut-c"><small>'+I.res+' (USgal)</small><b>'+fmt(res*.264172)+'</b></div><div class="ut-c"><small>'+I.res+' (lb)</small><b>'+fmt(res*1.587329)+'</b></div><div class="ut-c '+cl+'"><small>'+I.end+'</small><b>'+(res<=0?I.en:hm(h)+" h")+'</b></div><div class="ut-c"><small>'+I.endr+'</small><b>'+hm(hr)+' h</b></div><div class="ut-c"><small>'+I.con+' (L)</small><b>'+fmt(used)+'</b></div></div>'}
 document.querySelectorAll("#fu-tank button").forEach(function(b){b.onclick=function(){FS.tank=+b.dataset.v;fsave();fuDraw()}});
 $("fu-c").value=FS.c;$("fu-u").value=FS.u;
@@ -6019,7 +6019,7 @@ def render(points, metars, now, missing=(), sat=None, grid=None, apdata=None, da
 <title>Briefing meteo LIRU</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet"><style>{CSS}</style></head><body data-wx="{wx}">
 {GUARD_JS}{OMC_JS}{LANG_JS}
 {gate_html()}{tour_html()}
-<header class="appbar"><div class="ttl"><span class="sweep"></span><div><h1>Briefing meteo LIRU</h1><div class="mut sub">50 NM · {MODEL} · {now:%H:%M}Z · v10.89</div><div class="mut sub" id="eph-top"></div><div class="sub hnote">⚠ {T4("Solo indicativo · decide l'istruttore","Indicative only · instructor decides","Indicatif · décide l'instructeur","Indicativo · decide el instructor")}</div></div></div>
+<header class="appbar"><div class="ttl"><span class="sweep"></span><div><h1>Briefing meteo LIRU</h1><div class="mut sub">50 NM · {MODEL} · {now:%H:%M}Z · v10.90</div><div class="mut sub" id="eph-top"></div><div class="sub hnote">⚠ {T4("Solo indicativo · decide l'istruttore","Indicative only · instructor decides","Indicatif · décide l'instructeur","Indicativo · decide el instructor")}</div></div></div>
 <div class="rt">{age_js}<button id="rf" class="rf" aria-label="Aggiorna / Refresh" title="Aggiorna / Refresh">⟳</button><div class="lang"><button data-l="it">IT</button><button data-l="en">EN</button><button data-l="fr">FR</button><button data-l="es">ES</button></div></div></header>
 {banner_html(points, now)}
 <main>
