@@ -3930,7 +3930,7 @@ window.__ephUpd=function(){ephUpd()};setTimeout(function(){ephUpd("LIRU")},300);
 function sunTxt(){var h=dayHours(1),n=h.length?new Date(h[0]+":00Z"):new Date(),s=sunT(n.getUTCFullYear(),n.getUTCMonth(),n.getUTCDate()),f=function(ms){return new Date(ms).toISOString().slice(11,16)+"Z"};return s?f(s[0])+"–"+f(s[1]):""}
 function fillTimes(){var sel=document.getElementById("br-t");if(!sel)return;var cur=TSEL,d=new Date();d.setUTCMinutes(0,0,0);var dayNow=isDay(d.getTime()),o=dayNow?'<option value="">'+tr2("Adesso (prossime 3 ore)","Now (next 3 hours)")+'</option>':'';
 dayHours(14).forEach(function(iso){var t=new Date(iso+":00Z"),lt=("0"+t.getHours()).slice(-2)+":00";o+='<option value="'+iso+'">'+iso.slice(8,10)+"/"+iso.slice(5,7)+" "+iso.slice(11,16)+"Z ("+lt+tr2(" locale"," local")+")</option>"});
-sel.innerHTML=o;if(!dayNow&&!cur&&sel.options.length){cur=sel.options[0].value;TSEL=cur}sel.value=cur;var nn=document.getElementById("br-night");if(nn)nn.innerHTML=dayNow?"":tr2("Ora è notte a LIRU: sono mostrati solo gli orari di luce (alba–tramonto "+sunTxt()+").","It is night at LIRU: only daylight hours are shown (sunrise–sunset "+sunTxt()+").")}
+sel.innerHTML=o;if(!dayNow&&!cur&&sel.options.length){cur=sel.options[0].value;TSEL=cur}sel.value=cur;var nn=document.getElementById("br-night");if(nn)nn.innerHTML=dayNow?"":tr2("Ora è notte a LIRU: sono mostrati solo gli orari di luce (alba–tramonto "+sunTxt()+").","It is night at LIRU: only daylight hours are shown (sunrise–sunset "+sunTxt()+").");try{if(window.__ofTime)window.__ofTime(TSEL)}catch(e){}}
 function blockTh(T,Td,lo,wg,code,frz,cape){var c=[],r=Math.round,base=(T==null||Td==null)?null:Math.max(0,(T-Td)*400);lo=lo||0;
 if(code){var hv=code.indexOf("TS")>=0||code.charAt(0)==="+";c.push([hv?2:1,[code,code],[code+" previsto nel settore",code+" forecast in the sector"]])}
 if(lo>=50&&base!=null){if(TG&&base>=1200){}else if(base<(TG?1200:2000))c.push([2,["base "+r(base)+" ft","base "+r(base)+" ft"],["nubi basse ("+r(lo)+"%) con base stimata ~"+r(base)+" ft, sotto i "+(TG?1200:2000)+" ft","low cloud ("+r(lo)+"%) with estimated base ~"+r(base)+" ft, below "+(TG?1200:2000)+" ft"]]);
@@ -4671,7 +4671,7 @@ def risk_html():
                                         "Herramienta de apoyo al instructor: presenta elementos útiles para su valoración, no instrucciones operativas. Toda decisión corresponde al instructor y a los procedimientos de la escuela.") + '</div></div>')
 
 
-def briefing_html():
+def briefing_html(extra=""):
     opts = "".join(f'<option value="{k}">{k}</option>' for k in ["LIRU"] + sorted(AIRPORT_MENU))
     names = [("tg", "Touch and go training"), ("cons", "Consolidation training"), ("nav", "Navigation training")]
     btns = "".join(f'<button class="tr cn" data-k="{k}" data-ic="{ic}"><b>{n}</b><span class="rk">…</span></button>' for (k, n), ic in zip(names, ("🛫", "🎯", "🧭")))
@@ -4680,6 +4680,7 @@ def briefing_html():
             '<div id="bh-b" hidden></div>'
             f'<div id="nav-sel" class="navsel" hidden><div class="stp" style="width:100%;margin:6px 0 0"><i>2</i>{T("Scegli la rotta", "Choose the route")}</div><label>{T("Partenza", "Departure")}<select id="nv-a">{opts}</select></label>'
             f'<label>{T("Destinazione", "Destination")}<select id="nv-b">{opts}</select></label><div id="nv-w" class="nvw"></div></div>'
+            + extra +
             '<button type="button" id="br-tg" class="brtg" hidden></button><div id="brief-txt" class="brx" hidden></div></div><div id="brief-host"></div>')
 
 
@@ -4952,6 +4953,7 @@ window.__showTile=function(k,go){var d=INFO[k],det=document.getElementById("of-t
 det.innerHTML="<h4>"+d[0]+"</h4><div>"+d[1]+"</div>";if(window.__tileOutlook)window.__tileOutlook(k,det);
 if(go){try{sessionStorage.setItem("sub","office")}catch(x){}openTab("office");var c=document.querySelector('#office .och[data-s="b"]');if(c)c.click()}
 setTimeout(function(){var z=document.getElementById("of-tl");if(z&&z.scrollIntoView)z.scrollIntoView({behavior:"smooth",block:"start"})},go?120:0);return true};
+window.__ofTime=function(t){var os=document.getElementById("of-tt");if(!os)return;if(t&&!Array.prototype.some.call(os.options,function(o){return o.value===t})){var op=document.createElement("option");op.value=t;op.textContent=t.slice(11,16)+"Z";os.appendChild(op)}if(os.value===(t||""))return;os.value=t||"";if(os.onchange)os.onchange.call(os)};
 function ofTtInit(){var os=document.getElementById("of-tt");if(os){var d=new Date();d.setUTCMinutes(0,0,0);var o='<option value="">'+({en:"Now",fr:"Maintenant",es:"Ahora"}[window.LANG]||"Adesso")+'</option>';for(var i=1;i<=12;i++){var t=new Date(d.getTime()+i*3600000).toISOString().slice(0,13)+":00";o+='<option value="'+t+'">'+t.slice(11,16)+"Z</option>"}os.innerHTML=o;
 os.onchange=function(){var z=document.getElementById("of-ts");if(!this.value){if(z)z.textContent="";syncTiles();var h=document.getElementById("of-tl-h"),l=document.getElementById("aptl");if(h&&l)h.textContent=l.textContent}else window.__apTiles(window.__tla(),{tsel:this.value})}}}
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",ofTtInit);else ofTtInit();
@@ -5604,6 +5606,13 @@ def office_html(points, center, h_all, td, now, risks, frz_ft, charts=None, swl_
 
 
 CSS += r"""
+#of-wrap #office{box-shadow:none;padding:0;margin:10px 0 0;background:none;border:0}#of-wrap{margin-top:6px}.ofg{margin:8px 0;text-align:center;opacity:.8}.ofg[hidden]{display:none}
+#of-tl .tsel{display:none}
+#of-tiles.tiles{display:grid!important;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:5px!important}
+#of-tiles .tile{padding:5px 6px!important;border-radius:8px!important;text-align:center;box-shadow:inset 0 0 0 1px rgba(0,0,0,.5)!important;grid-column:auto!important}
+#of-tiles .tile .tt{display:block!important;font-size:9px!important;margin:0 0 1px}#of-tiles .tile .tl{width:auto!important;display:block!important;flex:none!important}
+#of-tiles .tile .ti,#of-tiles .tile .lvl,#of-tiles .tile .tc,#of-tiles .tile::after,#of-tiles .tile[data-info]:after{display:none!important}
+#of-tiles .tile .tv b{font-size:15px!important}#of-tiles .tile .tv .tu{font-size:10px!important}
 .navsel[hidden]{display:none!important}
 .of-g1{font-size:34px;text-align:center;letter-spacing:8px}#of-gate{text-align:center}#of-gate[hidden],#of-wrap[hidden]{display:none}
 .brx{margin:12px 0 0;padding:12px 0 0;border-top:1px solid rgba(128,128,128,.35)}.brx[hidden]{display:none}.brcol .brx{display:none}
@@ -5796,6 +5805,8 @@ def render(points, metars, now, missing=(), sat=None, grid=None, apdata=None, da
     foot = footer_html()
     office = office.replace("@@MTAF@@", '<div class="s">' + chip_key + '</div><div class="chips2">' + ap_chips + '</div>' + stations)
     foot_s = footer_html(True)
+    of_extra = ('<div id="of-gate" class="ofg"><div class="s">' + T4("Scegli il tipo di training per vedere l'Ufficio meteo.", "Choose the training type to see the Weather office.", "Choisissez le type d'entraînement pour voir le Bureau météo.", "Elija el tipo de entrenamiento para ver la Oficina meteorológica.")
+                + '</div></div><div id="of-wrap" hidden>' + office + '</div>')
     panel_js = PANEL_JS.replace("__INFO__", json.dumps(info_dict(), ensure_ascii=False))
     tabs = [("map", "🗺️", "Aeroporti", "Airports"), ("office", "🧭", "Briefing", "Briefing"), ("util", "🧰", "Utility", "Utility"), ("info", "ℹ️", "Info", "Info")]
     on = ' class="on"'
@@ -5810,7 +5821,7 @@ def render(points, metars, now, missing=(), sat=None, grid=None, apdata=None, da
 <title>Briefing meteo LIRU</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet"><style>{CSS}</style></head><body data-wx="{wx}">
 {GUARD_JS}{LANG_JS}
 {gate_html()}{tour_html()}
-<header class="appbar"><div class="ttl"><span class="sweep"></span><div><h1>Briefing meteo LIRU</h1><div class="mut sub">50 NM · {MODEL} · {now:%H:%M}Z · v10.73</div><div class="mut sub" id="eph-top"></div><div class="sub hnote">⚠ {T4("Solo indicativo · decide l'istruttore","Indicative only · instructor decides","Indicatif · décide l'instructeur","Indicativo · decide el instructor")}</div></div></div>
+<header class="appbar"><div class="ttl"><span class="sweep"></span><div><h1>Briefing meteo LIRU</h1><div class="mut sub">50 NM · {MODEL} · {now:%H:%M}Z · v10.74</div><div class="mut sub" id="eph-top"></div><div class="sub hnote">⚠ {T4("Solo indicativo · decide l'istruttore","Indicative only · instructor decides","Indicatif · décide l'instructeur","Indicativo · decide el instructor")}</div></div></div>
 <div class="rt">{age_js}<button id="rf" class="rf" aria-label="Aggiorna / Refresh" title="Aggiorna / Refresh">⟳</button><div class="lang"><button data-l="it">IT</button><button data-l="en">EN</button><button data-l="fr">FR</button><button data-l="es">ES</button></div></div></header>
 {banner_html(points, now)}
 <main>
@@ -5820,7 +5831,7 @@ def render(points, metars, now, missing=(), sat=None, grid=None, apdata=None, da
 
 <div class="card" id="notam-card" hidden><h2>NOTAM · <span id="nt-ap">LIRU</span></h2><div id="nt-b"></div><div class="s">{T("Indicativi, da servizio esterno: fa fede solo il NOTAM ufficiale.", "Indicative, from an external service: only the official NOTAM is authoritative.")}</div></div>
 <div class="mut hint">{T("Tocca un settore sulla mappa per METAR/TAF fittizi e immagine prevista.", "Tap a sector on the map for fictitious METAR/TAF and the forecast image.")}</div>{foot}</div><div class="dk-p" id="dk-ps" hidden><button type="button" class="dk-back" id="dk-back">← {T("Indietro", "Back")}</button>{cards}</div></div></div></section>
-<section id="t-office" class="tab">{subbar("office")}{briefing_html()}<div id="rw-wrap" hidden>{rwblk}</div><div class="card" id="of-gate"><div class="of-g1">🛫 🎯 🧭</div><div class="s">{T4("Scegli il tipo di training per vedere l'Ufficio meteo.", "Choose the training type to see the Weather office.", "Choisissez le type d'entraînement pour voir le Bureau météo.", "Elija el tipo de entrenamiento para ver la Oficina meteorológica.")}</div></div><div id="of-wrap" hidden>{office}</div>{foot_s}</section>
+<section id="t-office" class="tab">{subbar("office")}{briefing_html(of_extra)}<div id="rw-wrap" hidden>{rwblk}</div>{foot_s}</section>
 <section id="t-risk" class="tab">{subbar("risk")}{risk_html()}{foot_s}</section>
 <section id="t-util" class="tab">{util_html()}{foot_s}</section>
 <section id="t-info" class="tab"><div class="card"><button type="button" id="tour-re" class="rreset">🧭 {T4("Rivedi la guida", "Replay the guide", "Revoir le guide", "Ver la guía otra vez")}</button></div>{PAL_HTML}{models_card()}{tutorial_html()}<div class="card"><h2>{T4("Come si leggono i valori", "How values are shown", "Comment lire les valeurs", "Cómo se leen los valores")}</h2><div class="s">
