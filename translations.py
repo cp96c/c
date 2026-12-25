@@ -522,6 +522,25 @@ TR.update({
 "tail": ("arrière", "cola"),
 "tailwind": ("vent arrière", "viento de cola"),
 })
+TR.update({
+"Ground frost": ("Givre au sol", "Escarcha en tierra"),
+"Runway condition (est.)": ("État de la piste (estim.)", "Estado de la pista (est.)"),
+"dry": ("sèche", "seca"),
+"damp": ("humide", "húmeda"),
+"wet": ("mouillée", "mojada"),
+"damp/wet": ("humide/mouillée", "húmeda/mojada"),
+"contaminated": ("contaminée", "contaminada"),
+"none": ("aucun", "ninguna"),
+"possible": ("possible", "posible"),
+"likely": ("probable", "probable"),
+"In the following 3 hours the maximum risk is: ": ("Dans les 3 heures suivantes le risque maximal est : ", "En las 3 horas siguientes el riesgo máximo es: "),
+"Main factors: ": ("Facteurs principaux : ", "Factores principales: "),
+"Model forecast visibility at LIRU, in km. Risk rises below 5 km: yellow below 5 km, orange below 3 km, red below 1.5 km.": ("Visibilité prévue par le modèle à LIRU, en km. Le risque augmente sous 5 km : jaune sous 5 km, orange sous 3 km, rouge sous 1,5 km.", "Visibilidad prevista por el modelo en LIRU, en km. El riesgo sube por debajo de 5 km: amarillo bajo 5 km, naranja bajo 3 km, rojo bajo 1,5 km."),
+"Indicative estimate, not a METAR: compare it with official METAR and TAF.": ("Estimation indicative, pas un METAR : comparez avec les METAR et TAF officiels.", "Estimación indicativa, no un METAR: compárela con los METAR y TAF oficiales."),
+"Risk of frost or ice on the parked aircraft: possible with temperature below 3 °C, likely at 0 °C or below with high humidity or precipitation.": ("Risque de givre ou de glace sur l'avion stationné : possible sous 3 °C, probable à 0 °C ou moins avec humidité élevée ou précipitation.", "Riesgo de escarcha o hielo en la aeronave estacionada: posible bajo 3 °C, probable a 0 °C o menos con humedad alta o precipitación."),
+"Check and de-ice the aircraft before flight. Indicative dashboard estimate.": ("Contrôlez et dégivrez l'avion avant le vol. Estimation indicative du tableau de bord.", "Compruebe y deshiele la aeronave antes del vuelo. Estimación indicativa del panel."),
+"Estimate from recent precipitation and temperature: dry, damp, wet or contaminated (snow/ice). It does not replace the NOTAM or direct observation.": ("Estimation à partir des précipitations récentes et de la température : sèche, humide, mouillée ou contaminée (neige/glace). Ne remplace ni le NOTAM ni l'observation directe.", "Estimación a partir de precipitaciones recientes y temperatura: seca, húmeda, mojada o contaminada (nieve/hielo). No sustituye al NOTAM ni a la observación directa."),
+})
 FR = {k: v[0] for k, v in TR.items() if v[0]}
 ES = {k: v[1] for k, v in TR.items() if v[1]}
 

@@ -1501,6 +1501,14 @@ def info_dict():
                    "Probability (%) of fog or very low visibility, estimated from the temperature–dew point spread (the smaller, the likelier), light wind, model visibility and time of day (likelier at night and dawn, less at midday). Rain reduces it.")
                  + _scale([(G_, "< 20% · improbabile", "< 20% · unlikely"), (Y_, "20–39% · possibile", "20–39% · possible"), (O_, "40–59% · probabile", "40–59% · likely"), (R_, "≥ 60% · molto probabile", "≥ 60% · very likely")])
                  + P("Stima indicativa dal modello, non un METAR: confrontala con METAR e TAF ufficiali e con ciò che vedi fuori.", "Indicative model estimate, not a METAR: compare it with official METAR and TAF and with what you see outside.")],
+        "vis": [T("Visibilità", "Visibility"),
+                P("Visibilità prevista dal modello a LIRU, in km. Sotto 5 km il rischio sale: giallo sotto 5 km, arancio sotto 3 km, rosso sotto 1,5 km.", "Model forecast visibility at LIRU, in km. Risk rises below 5 km: yellow below 5 km, orange below 3 km, red below 1.5 km.")
+                + P("Stima indicativa, non un METAR: confrontala con METAR e TAF ufficiali.", "Indicative estimate, not a METAR: compare it with official METAR and TAF.")],
+        "grd": [T("Brina a terra", "Ground frost"),
+                P("Rischio di brina o ghiaccio sul velivolo parcheggiato: possibile con temperatura sotto 3 °C, probabile con 0 °C o meno e umidità alta o precipitazione.", "Risk of frost or ice on the parked aircraft: possible with temperature below 3 °C, likely at 0 °C or below with high humidity or precipitation.")
+                + P("Controlla e sghiaccia il velivolo prima del volo. Stima indicativa del cruscotto.", "Check and de-ice the aircraft before flight. Indicative dashboard estimate.")],
+        "rwy": [T("Condizioni pista (stima)", "Runway condition (est.)"),
+                P("Stima dalle precipitazioni recenti e dalla temperatura: asciutta, umida, bagnata o contaminata (neve/ghiaccio). Non sostituisce il NOTAM né l'osservazione diretta.", "Estimate from recent precipitation and temperature: dry, damp, wet or contaminated (snow/ice). It does not replace the NOTAM or direct observation.")],
         "trend": [T("Tendenza nella barra del radar", "Trend in the radar bar"),
                   P("Dopo le previsioni dei prossimi 3-4 ore, la barra del tempo continua con la TENDENZA: un fotogramma ogni 3 ore, fino a +18 ore da ora. Sui settori e sui punti a 25 e 50 NM vedi il fenomeno scelto dal voto dei modelli e quanti modelli su quanti lo prevedono (es. 4/7).",
                     "After the forecast for the next 3-4 hours, the time bar continues with the TREND: one frame every 3 hours, up to +18 hours from now. On the sectors and on the 25 and 50 NM points you see the phenomenon chosen by the model vote and how many models out of how many forecast it (e.g. 4/7).")
@@ -3697,7 +3705,9 @@ box.innerHTML=tileH(tr2("Fenomeno","Phenomenon"),code||"NIL","",codeLvl(code),"�
 +tileH(tr2("Zero termico","Freezing level"),ft==null?"n/d":ft,"ft",ft==null?null:ft<=3000?3:ft<=6000?2:ft<=9000?1:0,"❄️","","frz")+tileH(tr2("Nubi (stima)","Clouds (est.)"),ct.join(" · "),"",cl,"☁️",tr2("bassa ","low ")+R(m.lo)+"% · "+tr2("media ","mid ")+R(m.mi)+"% · "+tr2("alta ","high ")+R(m.hi)+"%","clouds")
 +tileH(tr2("Ghiaccio (stima)","Icing (est.)"),RK[ice],"",ice,"🧊",est,"ice")+tileH(tr2("Turbolenza (stima)","Turbulence (est.)"),RK[tb],"",tb,"🌀",est,"turb")
 +tileH("Temp / Dew point",(T==null?"n/d":R(T))+"° / "+(Td==null?"n/d":R(Td))+"°","",spl,"🌡️",sp==null?"":tr2("spread ","spread ")+R(sp)+"°","temp")+tileH(tr2("Ghiaccio carburatore","Carb ice"),RK[cb],"",cb,"⚙️",est,"carb")
-+(function(){var hr=+h.time[ix].slice(11,13),pf=pFog(T,Td,w,g("visibility"),hr,code),pi=pIce(T,Td,w,code,ice);return tileH(tr2("Prob. ghiaccio velivolo","Aircraft icing prob."),pi[0]+"%","",pLvl(pi[0]),"🧊",pi[1]==="f"?tr2("in volo (quota, 0–5000 ft)","in flight (aloft, 0–5000 ft)"):tr2("a terra: brina o precipitazioni che gelano","on ground: frost or freezing precipitation"),"icep")+tileH(tr2("Prob. nebbia","Fog prob."),pf==null?"n/d":pf+"%","",pLvl(pf),"🌫️",sp==null?"":tr2("spread ","spread ")+R(sp)+"° · "+tr2("vento ","wind ")+(w==null?"n/d":R(w))+" kt","fogp")})();
++(function(){var hr=+h.time[ix].slice(11,13),pf=pFog(T,Td,w,g("visibility"),hr,code),pi=pIce(T,Td,w,code,ice);return tileH(tr2("Prob. ghiaccio velivolo","Aircraft icing prob."),pi[0]+"%","",pLvl(pi[0]),"🧊",pi[1]==="f"?tr2("in volo (quota, 0–5000 ft)","in flight (aloft, 0–5000 ft)"):tr2("a terra: brina o precipitazioni che gelano","on ground: frost or freezing precipitation"),"icep")+tileH(tr2("Prob. nebbia","Fog prob."),pf==null?"n/d":pf+"%","",pLvl(pf),"🌫️",sp==null?"":tr2("spread ","spread ")+R(sp)+"° · "+tr2("vento ","wind ")+(w==null?"n/d":R(w))+" kt","fogp")})()
++(function(){var mm=hourM(h,ix),f=tgf(mm),RW=[tr2("asciutta","dry"),tr2("umida/bagnata","damp/wet"),"",tr2("contaminata","contaminated")];
+return tileH(tr2("Visibilità","Visibility"),f.vk==null?"n/d":(f.vk>=10?">10":f.vk.toFixed(1)),"km",f.vis,"👁️","","vis")+tileH(tr2("Brina a terra","Ground frost"),[tr2("nessuna","none"),tr2("possibile","possible"),tr2("probabile","likely")][f.ice],"",f.ice,"🧊",f.T==null?"":Math.round(f.T)+" °C","grd")+tileH(tr2("Condizioni pista (stima)","Runway condition (est.)"),f.rw===3?tr2("contaminata","contaminated"):f.rw===1?tr2("bagnata","wet"):f.rt.indexOf("damp")>=0||f.rt.indexOf("umida")>=0?tr2("umida","damp"):tr2("asciutta","dry"),"",f.rw,"🛬","","rwy")})();
 var CALC=tr2("Calcolato dal modello "+esc(mod)+(tsel?" per le "+tsel.slice(11,16)+"Z":" (adesso)")+". Ghiaccio, turbolenza e carburatore sono stime semplificate.","Computed from model "+esc(mod)+(tsel?" for "+tsel.slice(11,16)+"Z":" (now)")+". Icing, turbulence and carb ice are simplified estimates."),ph=code||tr2("nessun fenomeno","no phenomenon"),rg=function(c){return c>=500?tr2("convettivo (instabilità di massa d'aria)","convective (air-mass instability)"):c>=200?tr2("convezione debole (CAPE massimo "+R(c)+" J/kg): fenomeni isolati non esclusi, contano anche vento e forzanti dinamiche","weak convection (maximum CAPE "+R(c)+" J/kg): isolated phenomena not excluded, wind and dynamic forcing also matter"):tr2("poco convettivo: contano soprattutto vento e forzanti dinamiche (fronti, rilievi)","weakly convective: wind and dynamic forcing (fronts, terrain) matter most")};
 st.innerHTML=ph+" · "+tr2("Regime: ","Regime: ")+rg(cape)+"<br>"+CALC;
 if(ap==="LIRU"&&tsel&&D.bp&&D.bp.length){fetch("https://api.open-meteo.com/v1/forecast?latitude="+D.bp.map(function(p){return p.lat.toFixed(3)}).join(",")+"&longitude="+D.bp.map(function(p){return p.lon.toFixed(3)}).join(",")+"&hourly=cape&models="+mod+"&wind_speed_unit=kn&timezone=UTC&forecast_hours=14").then(function(r){if(!r.ok)throw new Error("HTTP "+r.status);return r.json()}).then(function(dd){if(!chk())return;var arr=Array.isArray(dd)?dd:[dd],bi=-1,bc=-1,mc=cape;arr.forEach(function(x,k){var c=x.hourly&&x.hourly.cape?x.hourly.cape[x.hourly.time.indexOf(tsel)]:null;if(c!=null&&D.bp[k].s){if(c>mc)mc=c;if(c>bc){bc=c;bi=k}}});
@@ -3893,9 +3903,9 @@ var NVARS="wind_direction_10m,precipitation,weather_code,cape,temperature_2m,dew
 function tgHour(sd){var st=sd.hs[0].time.indexOf(sd.key),m0=tgM0(sd);return {r:vfrRisk("tg",m0||sd.area),hh:st>=0?sd.key.slice(11,16)+"Z":""}}
 function spotAt(t){var r=(D.spot||[]).filter(function(x){return x.t===t})[0];return r&&r.l?r:null}
 function tgM0(sd){var st=sd.hs[0].time.indexOf(sd.key),m=st>=0?worstOf(sd.hs.map(function(h){return hourM(h,st)})):null,sp=spotAt(sd.key);if(m&&sp)m.spot=sp.l;return m}
-function tgHead(sd){var th=tgHour(sd),m0=tgM0(sd),r0=th.r,rw=vfrRisk("tg",sd.area),hh=th.hh;
-var pl=tr2("Alle "+hh+": ","At "+hh+": ")+lw(r0.lvl);
-return briefBlock("tg",m0||sd.area,"Touch and go training",{cls:r0.lvl==null?"n":r0.lvl,pill:pl})+'<div class="s">'+tr2("Valori e badge si riferiscono all'ora scelta. Nelle 3 ore successive il rischio massimo è: ","Values and badge refer to the chosen hour. In the following 3 hours the maximum risk is: ")+lw(rw.lvl)+".</div>"+(spotAt(sd.key)?'<div class="s"><b>'+tr2("Spot di pioggia: ","Rain spot: ")+'</b>'+esc(tr2(spotAt(sd.key).it,spotAt(sd.key).en))+'</div>':"")}
+function tgHead(sd){var th=tgHour(sd),m0=tgM0(sd),r0=th.r,rw=vfrRisk("tg",sd.area),hh=th.hh,r1=vfrRisk("tg",m0||sd.area);
+var pl=tr2("Alle "+hh+": ","At "+hh+": ")+lw(r0.lvl),ws=r1.why.slice(0,3).map(function(x){return tr2(x[1],x[2])}).join(" · ");
+return '<div class="brhead"><b>Touch and go training</b><span class="pill2 c'+(r0.lvl==null?"n":r0.lvl)+'">'+pl+'</span></div>'+(ws?'<div class="why">'+tr2("Fattori principali: ","Main factors: ")+ws+'</div>':'')+'<div class="s">'+tr2("Nelle 3 ore successive il rischio massimo è: ","In the following 3 hours the maximum risk is: ")+lw(rw.lvl)+".</div>"+(spotAt(sd.key)?'<div class="s"><b>'+tr2("Spot di pioggia: ","Rain spot: ")+'</b>'+esc(tr2(spotAt(sd.key).it,spotAt(sd.key).en))+'</div>':"")}
 function slotNote(){return TSEL?'<div class="s">'+tr2("Orario scelto: ","Chosen time: ")+'<b>'+TSEL.slice(11,16)+'Z</b>'+tr2(" (previsione per le 3 ore successive).",
 " (forecast for the following 3 hours).")+'</div>':'<div class="s">'+tr2("Orario: prossime 3 ore.","Time: next 3 hours.")+'</div>'}
 var ET=[[1,367,399,946,978],[5,367,399,950,982],[9,366,398,954,986],[13,365,397,958,990],[17,364,395,963,994],[21,361,392,968,999],[25,358,389,973,1004],[29,355,386,978,1009],[33,352,382,984,1014],[37,347,377,989,1019],[41,342,372,994,1024],[45,337,367,999,1029],[49,332,361,1005,1034],[53,326,355,1010,1039],[57,320,349,1015,1044],[61,314,342,1020,1048],[65,308,336,1024,1052],[69,301,329,1029,1057],[73,294,322,1034,1062],[77,287,315,1039,1067],[81,280,308,1043,1071],[85,273,301,1048,1076],[89,266,294,1052,1080],[93,259,287,1057,1085],[97,253,281,1062,1090],[101,246,274,1066,1094],[105,239,267,1071,1099],[109,232,261,1075,1104],[113,226,255,1080,1109],[117,220,249,1084,1113],[121,212,243,1089,1120],[125,207,238,1093,1124],[129,202,233,1098,1129],[133,198,229,1102,1133],[137,193,225,1106,1138],[141,189,221,1110,1142],[145,186,218,1114,1146],[149,183,215,1117,1149],[153,179,213,1121,1155],[157,178,212,1123,1157],[161,177,211,1126,1160],[165,176,210,1128,1162],[169,176,211,1129,1164],[173,176,211,1130,1165],[177,178,213,1130,1165],[181,179,214,1130,1165],[185,182,217,1129,1164],[189,184,219,1128,1163],[193,187,222,1126,1161],[197,191,225,1124,1158],[201,195,229,1121,1155],[205,199,233,1117,1151],[209,203,237,1113,1147],[213,209,241,1109,1141],[217,213,245,1104,1136],[221,217,249,1099,1131],[225,221,253,1093,1125],[229,228,258,1087,1117],[233,232,262,1081,1111],[237,236,266,1074,1104],[241,240,270,1068,1098],[245,246,275,1061,1090],[249,250,279,1054,1083],[253,254,283,1047,1076],[257,258,287,1040,1069],[261,264,292,1033,1061],[265,268,296,1026,1054],[269,272,300,1019,1047],[273,277,305,1012,1040],[277,281,309,1005,1033],[281,286,314,998,1026],[285,290,318,991,1019],[289,295,323,985,1013],[293,300,328,978,1006],[297,305,333,972,1000],[301,310,338,967,995],[305,314,343,961,990],[309,319,348,956,985],[313,324,353,952,981],[317,329,358,948,977],[321,333,363,944,974],[325,337,367,941,971],[329,342,372,939,969],[333,347,377,937,967],[337,350,381,936,967],[341,354,385,935,966],[345,358,389,935,966],[349,361,392,936,967],[353,362,394,937,969],[357,364,396,939,971],[361,366,398,942,974],[365,367,399,945,977]];
@@ -5618,6 +5628,26 @@ CSS += r"""
 .gn-chip .gn-s{display:block;opacity:.7;font-size:10.5px}.gn-star{color:#fff;font-size:20px;text-shadow:0 0 3px #000,0 0 6px #e5202e;transform:translate(-9px,-12px)}
 """
 
+def _tg_tiles(h0, spread):
+    """Tessere Visibilità, Brina a terra e Condizioni pista (stessa logica di tgf() nel browser)."""
+    if not h0:
+        return []
+    vi = h0.get("vi")
+    vk = None if vi is None else vi / 1000.0
+    vl = 0 if vk is None else 3 if vk < 1.5 else 2 if vk < 3 else 1 if vk < 5 else 0
+    T_ = h0.get("T")
+    code = h0.get("ph") or ""
+    ice = 0 if (T_ is None or T_ >= 3) else (2 if (T_ <= 0 and (code or (spread is not None and spread <= 2))) else 1)
+    sn = any(x in code for x in ("SN", "GR", "FZ"))
+    wet = bool(code) and not sn and code not in ("SKC",) and code[:2] in ("RA", "TS", "SH", "DZ", "-R", "+R", "-T", "+T", "-S", "+S") or code.startswith(("-RA", "RA", "+RA", "TSRA", "-TSRA", "SHRA", "-SHRA", "+SHRA"))
+    rl = 3 if (sn or (T_ is not None and T_ <= 0 and bool(code))) else 1 if wet else 0
+    rtxt = T("contaminata", "contaminated") if rl == 3 else T("bagnata", "wet") if rl == 1 else T("umida", "damp") if (spread is not None and spread <= 1.5) else T("asciutta", "dry")
+    vtxt = "n/d" if vk is None else (">10" if vk >= 10 else f"{vk:.1f}")
+    return [tile(T("Visibilità", "Visibility"), vtxt, "km", vl, "👁️", "", "vis"),
+            tile(T("Brina a terra", "Ground frost"), [T("nessuna", "none"), T("possibile", "possible"), T("probabile", "likely")][ice], "", ice, "🧊", "" if T_ is None else f"{T_:.0f} °C", "grd"),
+            tile(T("Condizioni pista (stima)", "Runway condition (est.)"), rtxt, "", rl, "🛬", "", "rwy")]
+
+
 def render(points, metars, now, missing=(), sat=None, grid=None, apdata=None, dayh=None, lev=None, adays=None, charts=None):
     center = points[0]
     by = {(p["sector"], p["ring"]): p for p in points[1:]}
@@ -5684,7 +5714,8 @@ def render(points, metars, now, missing=(), sat=None, grid=None, apdata=None, da
         tile(T("Temp / Dew point", "Temp / Dew point"), f"{fmt(t0)}° / {fmt(td0)}°", "", sp_lvl, "🌡️", temp_sub, "temp"),
         tile(T("Ghiaccio carburatore", "Carb ice"), RISK[cb_lv], "", cb_lv, "⚙️", carb_sub, "carb"),
         tile(T("Prob. ghiaccio velivolo", "Aircraft icing prob."), "n/d" if pic_[0] is None else f"{pic_[0]}%", "", p_lvl(pic_[0]), "🧊", pic_sub, "icep"),
-        tile(T("Prob. nebbia", "Fog prob."), "n/d" if pfg_ is None else f"{pfg_}%", "", p_lvl(pfg_), "🌫️", pfg_sub, "fogp")])
+        tile(T("Prob. nebbia", "Fog prob."), "n/d" if pfg_ is None else f"{pfg_}%", "", p_lvl(pfg_), "🌫️", pfg_sub, "fogp"),
+        *_tg_tiles(h0, spread)])
     order = sorted(SECTORS, key=lambda sc: (-max(RANK.get(_worst(by[(sc, 25)], by[(sc, 50)], i), 0) for i in range(len(by[(sc, 25)]["hrs"]))), list(SECTORS).index(sc)))
     cards = "".join(sector_card(sc, by, now) for sc in order)
     age_js = ('<div id="age" class="mut"></div><script>(function(){var t=EPOCH*1000;function u(){'
@@ -5779,7 +5810,7 @@ def render(points, metars, now, missing=(), sat=None, grid=None, apdata=None, da
 <title>Briefing meteo LIRU</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet"><style>{CSS}</style></head><body data-wx="{wx}">
 {GUARD_JS}{LANG_JS}
 {gate_html()}{tour_html()}
-<header class="appbar"><div class="ttl"><span class="sweep"></span><div><h1>Briefing meteo LIRU</h1><div class="mut sub">50 NM · {MODEL} · {now:%H:%M}Z · v10.72</div><div class="mut sub" id="eph-top"></div><div class="sub hnote">⚠ {T4("Solo indicativo · decide l'istruttore","Indicative only · instructor decides","Indicatif · décide l'instructeur","Indicativo · decide el instructor")}</div></div></div>
+<header class="appbar"><div class="ttl"><span class="sweep"></span><div><h1>Briefing meteo LIRU</h1><div class="mut sub">50 NM · {MODEL} · {now:%H:%M}Z · v10.73</div><div class="mut sub" id="eph-top"></div><div class="sub hnote">⚠ {T4("Solo indicativo · decide l'istruttore","Indicative only · instructor decides","Indicatif · décide l'instructeur","Indicativo · decide el instructor")}</div></div></div>
 <div class="rt">{age_js}<button id="rf" class="rf" aria-label="Aggiorna / Refresh" title="Aggiorna / Refresh">⟳</button><div class="lang"><button data-l="it">IT</button><button data-l="en">EN</button><button data-l="fr">FR</button><button data-l="es">ES</button></div></div></header>
 {banner_html(points, now)}
 <main>
