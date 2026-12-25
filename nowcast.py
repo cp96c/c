@@ -3390,7 +3390,7 @@ CSS += r"""
 CSS += r"""
 .of-tl{margin:6px 0 10px}.of-tl h4{margin:0 0 6px}.of-tdet{margin-top:8px;padding:8px;border:1px solid var(--bd);border-radius:12px}
 .of-tdet h4{margin:0 0 4px}#of-tiles .tile.sel{outline:3px solid #b3101a!important;outline-offset:1px}
-@media (min-width:1000px){.osec[data-s="b"]{display:grid;grid-template-columns:minmax(0,1fr) minmax(340px,40%);gap:0 20px;align-items:start}.osec[data-s="b"]>*{grid-column:1}.osec[data-s="b"]>.of-tl{grid-column:2;grid-row:1 / span 14;position:sticky;top:70px}}
+@media (min-width:1000px){.trn-cols{display:flex;gap:24px;align-items:flex-start}.trn-l{flex:1 1 0;min-width:0;order:0}.trn-r{flex:1 1 0;min-width:0;order:1}.brx{border-top:0;margin-top:0;padding-top:0}.trn-r #of-wrap{margin-top:0}.trn-r #office>h2{display:none}}
 """
 CSS += r"""
 @media (min-width:1000px){#rw{display:grid;grid-template-columns:minmax(300px,400px) minmax(0,1fr);gap:0 24px;align-items:start}
@@ -4673,7 +4673,7 @@ def risk_html():
                                         "Herramienta de apoyo al instructor: presenta elementos útiles para su valoración, no instrucciones operativas. Toda decisión corresponde al instructor y a los procedimientos de la escuela.") + '</div></div>')
 
 
-def briefing_html(extra=""):
+def briefing_html(extra="", right=""):
     opts = "".join(f'<option value="{k}">{k}</option>' for k in ["LIRU"] + sorted(AIRPORT_MENU))
     names = [("tg", "Touch and go training"), ("cons", "Consolidation training"), ("nav", "Navigation training")]
     btns = "".join(f'<button class="tr cn" data-k="{k}" data-ic="{ic}"><b>{n}</b><span class="rk">…</span></button>' for (k, n), ic in zip(names, ("🛫", "🎯", "🧭")))
@@ -4683,7 +4683,7 @@ def briefing_html(extra=""):
             f'<div id="nav-sel" class="navsel" hidden><div class="stp" style="width:100%;margin:6px 0 0"><i>2</i>{T("Scegli la rotta", "Choose the route")}</div><label>{T("Partenza", "Departure")}<select id="nv-a">{opts}</select></label>'
             f'<label>{T("Destinazione", "Destination")}<select id="nv-b">{opts}</select></label><div id="nv-w" class="nvw"></div></div>'
             + extra +
-            '<button type="button" id="br-tg" class="brtg" hidden></button><div id="brief-txt" class="brx" hidden></div></div><div id="brief-host"></div>')
+            '<div class="trn-cols"><div class="trn-r">' + right + '</div><div class="trn-l"><button type="button" id="br-tg" class="brtg" hidden></button><div id="brief-txt" class="brx" hidden></div></div></div></div><div id="brief-host"></div>')
 
 
 CONS_SECTORS = ["N", "NE", "E"]
@@ -5805,7 +5805,8 @@ def render(points, metars, now, missing=(), sat=None, grid=None, apdata=None, da
     office = office.replace("@@MTAF@@", '<div class="s">' + chip_key + '</div><div class="chips2">' + ap_chips + '</div>' + stations)
     foot_s = footer_html(True)
     of_extra = ('<div id="spot-src" hidden>' + _SPOT_BLK + '</div><div id="bh-sel"></div><div id="of-gate" class="ofg"><div class="s">' + T4("Scegli il tipo di training per vedere l'Ufficio meteo.", "Choose the training type to see the Weather office.", "Choisissez le type d'entraînement pour voir le Bureau météo.", "Elija el tipo de entrenamiento para ver la Oficina meteorológica.")
-                + '</div></div><div id="of-wrap" hidden>' + office + '</div>')
+                + '</div></div>')
+    of_right = '<div id="of-wrap" hidden>' + office + '</div>'
     panel_js = PANEL_JS.replace("__INFO__", json.dumps(info_dict(), ensure_ascii=False))
     tabs = [("map", "🗺️", "Aeroporti", "Airports"), ("office", "🧭", "Briefing", "Briefing"), ("util", "🧰", "Utility", "Utility"), ("info", "ℹ️", "Info", "Info")]
     on = ' class="on"'
@@ -5820,7 +5821,7 @@ def render(points, metars, now, missing=(), sat=None, grid=None, apdata=None, da
 <title>Briefing meteo LIRU</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet"><style>{CSS}</style></head><body data-wx="{wx}">
 {GUARD_JS}{LANG_JS}
 {gate_html()}{tour_html()}
-<header class="appbar"><div class="ttl"><span class="sweep"></span><div><h1>Briefing meteo LIRU</h1><div class="mut sub">50 NM · {MODEL} · {now:%H:%M}Z · v10.77</div><div class="mut sub" id="eph-top"></div><div class="sub hnote">⚠ {T4("Solo indicativo · decide l'istruttore","Indicative only · instructor decides","Indicatif · décide l'instructeur","Indicativo · decide el instructor")}</div></div></div>
+<header class="appbar"><div class="ttl"><span class="sweep"></span><div><h1>Briefing meteo LIRU</h1><div class="mut sub">50 NM · {MODEL} · {now:%H:%M}Z · v10.78</div><div class="mut sub" id="eph-top"></div><div class="sub hnote">⚠ {T4("Solo indicativo · decide l'istruttore","Indicative only · instructor decides","Indicatif · décide l'instructeur","Indicativo · decide el instructor")}</div></div></div>
 <div class="rt">{age_js}<button id="rf" class="rf" aria-label="Aggiorna / Refresh" title="Aggiorna / Refresh">⟳</button><div class="lang"><button data-l="it">IT</button><button data-l="en">EN</button><button data-l="fr">FR</button><button data-l="es">ES</button></div></div></header>
 {banner_html(points, now)}
 <main>
@@ -5830,7 +5831,7 @@ def render(points, metars, now, missing=(), sat=None, grid=None, apdata=None, da
 
 <div class="card" id="notam-card" hidden><h2>NOTAM · <span id="nt-ap">LIRU</span></h2><div id="nt-b"></div><div class="s">{T("Indicativi, da servizio esterno: fa fede solo il NOTAM ufficiale.", "Indicative, from an external service: only the official NOTAM is authoritative.")}</div></div>
 <div class="mut hint">{T("Tocca un settore sulla mappa per METAR/TAF fittizi e immagine prevista.", "Tap a sector on the map for fictitious METAR/TAF and the forecast image.")}</div>{foot}</div><div class="dk-p" id="dk-ps" hidden><button type="button" class="dk-back" id="dk-back">← {T("Indietro", "Back")}</button>{cards}</div></div></div></section>
-<section id="t-office" class="tab">{subbar("office")}{briefing_html(of_extra)}<div id="rw-wrap" hidden>{rwblk}</div>{foot_s}</section>
+<section id="t-office" class="tab">{subbar("office")}{briefing_html(of_extra, of_right)}<div id="rw-wrap" hidden>{rwblk}</div>{foot_s}</section>
 <section id="t-risk" class="tab">{subbar("risk")}{risk_html()}{foot_s}</section>
 <section id="t-util" class="tab">{util_html()}{foot_s}</section>
 <section id="t-info" class="tab"><div class="card"><button type="button" id="tour-re" class="rreset">🧭 {T4("Rivedi la guida", "Replay the guide", "Revoir le guide", "Ver la guía otra vez")}</button></div>{PAL_HTML}{models_card()}{tutorial_html()}<div class="card"><h2>{T4("Come si leggono i valori", "How values are shown", "Comment lire les valeurs", "Cómo se leen los valores")}</h2><div class="s">
