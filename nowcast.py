@@ -3549,13 +3549,14 @@ function openSec(k){if(window.__dockOpen)window.__dockOpen("s");var id="sp-"+k;d
 var e=document.getElementById(id);if(e)e.scrollIntoView({behavior:"smooth",block:"start"});Object.keys(SW).forEach(function(x){SW[x].setStyle({weight:x==k?3.5:1.8})})}
 Object.keys(D.sec).forEach(function(k){var s=D.sec[k];SW[k]=L.polygon(s.poly,{color:K.ring,weight:1,opacity:.45,fillColor:"#888",fillOpacity:0,bubblingMouseEvents:false}).addTo(map);SW[k].on("click",function(){openSec(k)});
 SL[k]=L.marker(s.lab,{interactive:false,icon:L.divIcon({className:"sl",iconSize:[0,0],html:""})}).addTo(map)});
+var DIMS={S:1,SW:1,W:1};
 function secs(F,h){Object.keys(D.sec).forEach(function(k){var s=D.sec[k],c,t,ag=null;if(!SECV&&!TG&&!CONS){SW[k].setStyle({fillOpacity:0,opacity:0});SL[k].setIcon(L.divIcon({className:"sl",iconSize:[0,0],html:""}));return}
 if(TG&&TGD&&TWD[k]){var jt=F?TGD.t.indexOf(FT[h]):0;if(jt<0)jt=0;var TRq=F&&h>=FT.length,xt=TRq?{l:0,s:[""]}:((TGD.s[k]||[])[jt]||{l:0,s:["OK"]}),ql=xt.l;SW[k].setStyle({fillOpacity:0,opacity:0});SL[k].setIcon(L.divIcon({className:"sl",iconSize:[0,0],html:""}));
-TWD[k].w.setStyle({fillColor:SC[ql],color:SC[ql],fillOpacity:ql?.3:.06,opacity:ql?.95:.5,weight:ql?2:1});TWD[k].l.setIcon(pillIcon(k,ql,xt.s[0]==="OK"?"":xt.s[0],null));return}
+TWD[k].w.setStyle({fillColor:SC[ql],color:SC[ql],fillOpacity:DIMS[k]?(ql?.1:.02):(ql?.3:.06),opacity:DIMS[k]?.4:(ql?.95:.5),weight:ql?2:1});TWD[k].l.setIcon(pillIcon(k,ql,xt.s[0]==="OK"?"":xt.s[0],null));return}
 if(CONS){SW[k].setStyle({fillOpacity:0,opacity:0});SL[k].setIcon(L.divIcon({className:"sl",iconSize:[0,0],html:""}));return}
 if(F&&D.tr&&h>=FT.length){var e=(D.tr.rows[k]||[])[h-FT.length];t=e?e.c:null;c=t?cls(t):null;ag=e?e.ag:null}
 else{var j=F?s.t.indexOf(FT[h]):0;if(j<0)j=Math.min(h,s.t.length-1);c=s.k[j];t=s.c[j]}
-SW[k].setStyle({fillColor:c==null?"#888":SC[c],fillOpacity:c==null?0:.32,color:c==null?K.ring:SC[c],opacity:.9,weight:1.8});SL[k].setIcon(pillIcon(k,c,t,ag))})}
+var dm=DIMS[k];SW[k].setStyle({fillColor:c==null?"#888":SC[c],fillOpacity:c==null?0:(dm?.1:.32),color:c==null?K.ring:SC[c],opacity:dm?.4:.9,weight:dm?1.1:1.8});SL[k].setIcon(pillIcon(k,c,t,ag))})}
 var OROG=L.GridLayer.extend({createTile:function(c,done){var t=document.createElement("canvas");t.width=t.height=256;var im=new Image();im.crossOrigin="anonymous";
 im.onload=function(){try{var x=t.getContext("2d");x.drawImage(im,0,0);var d=x.getImageData(0,0,256,256),p=d.data,H=new Float32Array(65536),i;
 for(i=0;i<65536;i++)H[i]=p[4*i]*256+p[4*i+1]+p[4*i+2]/256-32768;
@@ -3638,7 +3639,7 @@ return Promise.all(ch.map(function(c){return fetch("https://api.open-meteo.com/v
 function clearAp(){APR.clearLayers();Object.keys(APW).forEach(function(k){map.removeLayer(APW[k].w);map.removeLayer(APW[k].l)});APW={};
 AFG.forEach(function(g){map.removeLayer(g)});AFG=[];AN=null;APM=null;Object.keys(SW).forEach(function(k){if(!map.hasLayer(SW[k])){SW[k].addTo(map);SL[k].addTo(map)}})}
 function asecs(F,h){var TRF=F&&h>=FT.length;Object.keys(APW).forEach(function(k){var j=(AN&&F)?AN.t.indexOf(FT[h]):0;if(j<0)j=0;var c=(AN&&!TRF)?AN.sec[k][j]:null,q=c?cls(c):null;
-APW[k].w.setStyle({fillColor:q==null?"#888":SC[q],fillOpacity:q==null?0:.14});APW[k].l.setIcon(pillIcon(k,q,c))})}
+APW[k].w.setStyle({fillColor:q==null?"#888":SC[q],fillOpacity:q==null?0:(DIMS[k]?.05:.14)});APW[k].l.setIcon(pillIcon(k,q,c))})}
 var TL0=null,TLV=0,TLVO=0;
 function tileH(lb,val,un,lvl,ic,sub,key){var bars="";for(var k=0;k<4;k++)bars+='<i class="'+(lvl!=null&&k<=lvl?"on":"")+'"></i>';
 var cap=sub||(lvl!=null?lw(lvl):"n/d");return '<div class="tile c'+(lvl==null?"n":lvl)+'" data-info="'+key+'" data-ic="'+ic+'"><div class="tt"><span class="ti">'+ic+'</span><span class="tl">'+lb+'</span></div><div class="tv"><b>'+val+'</b> <span class="tu">'+un+'</span></div><div class="lvl">'+bars+'</div><div class="tc">'+cap+'</div></div>'}
@@ -5821,7 +5822,7 @@ def render(points, metars, now, missing=(), sat=None, grid=None, apdata=None, da
 <title>Briefing meteo LIRU</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet"><style>{CSS}</style></head><body data-wx="{wx}">
 {GUARD_JS}{LANG_JS}
 {gate_html()}{tour_html()}
-<header class="appbar"><div class="ttl"><span class="sweep"></span><div><h1>Briefing meteo LIRU</h1><div class="mut sub">50 NM · {MODEL} · {now:%H:%M}Z · v10.74</div><div class="mut sub" id="eph-top"></div><div class="sub hnote">⚠ {T4("Solo indicativo · decide l'istruttore","Indicative only · instructor decides","Indicatif · décide l'instructeur","Indicativo · decide el instructor")}</div></div></div>
+<header class="appbar"><div class="ttl"><span class="sweep"></span><div><h1>Briefing meteo LIRU</h1><div class="mut sub">50 NM · {MODEL} · {now:%H:%M}Z · v10.75</div><div class="mut sub" id="eph-top"></div><div class="sub hnote">⚠ {T4("Solo indicativo · decide l'istruttore","Indicative only · instructor decides","Indicatif · décide l'instructeur","Indicativo · decide el instructor")}</div></div></div>
 <div class="rt">{age_js}<button id="rf" class="rf" aria-label="Aggiorna / Refresh" title="Aggiorna / Refresh">⟳</button><div class="lang"><button data-l="it">IT</button><button data-l="en">EN</button><button data-l="fr">FR</button><button data-l="es">ES</button></div></div></header>
 {banner_html(points, now)}
 <main>
