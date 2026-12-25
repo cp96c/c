@@ -3771,7 +3771,7 @@ return '<div class="brhead"><b>'+title+'</b><span class="pill2 c'+(o.cls!=null?o
 +bline(tr2("Pioggia","Rain"),rain,m.code?codeLvl(m.code):0)+(kind==="tg"?tgRows(m):"")+(ws&&!o.nowhy?'<div class="why">'+tr2("Fattori principali: ","Main factors: ")+ws+'</div>':'')+(r.lvl===0&&!o.nowhy?'<div class="s">'+tr2("Tutti i parametri sono nei limiti (verde): niente da segnalare.","All parameters within limits (green): nothing to report.")+'</div>':'')}
 var BRN={tg:"Touch and go training",cons:"Consolidation training",nav:"Navigation training"};
 function setBtn(k,lvl,txt){var b=document.querySelector('.tr[data-k="'+k+'"]');if(!b)return;b.className="tr c"+(lvl==null?"n":lvl)+(BRK===k?" sel":"");b.querySelector(".rk").textContent=txt}
-function brBtns(){var rww=document.getElementById("rw-wrap");if(rww)rww.hidden=BRK!=="tg";["tg","cons","nav"].forEach(function(k){var b=document.querySelector('.tr[data-k="'+k+'"]');if(!b)return;var m=k==="tg"?D.br.liru:k==="cons"?(D.br.cbest||D.br.area):D.br.all,r=vfrRisk(k,m);
+function brBtns(){var bt2=document.getElementById("br-tg");if(bt2){bt2.hidden=!BRK;if(BRK){var cl=bt2.parentNode.classList.contains("brcol");bt2.textContent=(cl?"▸ ":"▾ ")+(cl?tr2("Mostra il briefing","Show the briefing"):tr2("Nascondi il briefing","Hide the briefing"))}}var rww=document.getElementById("rw-wrap");if(rww)rww.hidden=BRK!=="tg";["tg","cons","nav"].forEach(function(k){var b=document.querySelector('.tr[data-k="'+k+'"]');if(!b)return;var m=k==="tg"?D.br.liru:k==="cons"?(D.br.cbest||D.br.area):D.br.all,r=vfrRisk(k,m);
 if(TSEL){b.className="tr cn"+(BRK===k?" sel":"");b.querySelector(".rk").textContent=BRK===k?tr2("Calcolo…","Computing…"):tr2("Orario scelto: tocca per calcolare","Chosen time: tap to compute");return}
 b.className="tr c"+(r.lvl==null?"n":r.lvl)+(BRK===k?" sel":"");b.querySelector(".rk").textContent=tr2("Rischio stimato: ","Estimated risk: ")+lw(r.lvl)+(r.lvl>0&&r.why[0]?" · "+tr2(r.why[0][1],r.why[0][2]):"")})}
 function zones(){var out=[];AIRD.forEach(function(a){var near=false;a.r.forEach(function(r){r.forEach(function(q){var dy=(q[1]-C[0])*60,dx=(q[0]-C[1])*60*Math.cos(C[0]*Math.PI/180);if(Math.hypot(dx,dy)<=25)near=true})});if(near)out.push(a.n)});
@@ -4050,7 +4050,7 @@ ord.forEach(function(r,n){var id=r.p.id,open=CSEL===id;h+='<details class="ptd c
 function gotoSlot(){if(!TSEL||!fr.length||typeof FT==="undefined")return;var j=FT.indexOf(TSEL);if(j>=0&&nr+j<fr.length)ix=nr+j}
 function closeBr(){BRK=null;BRR=null;CONS=false;TG=false;TGD=null;TWD={};CONSD=null;CWD={};CSEL=null;try{CT.hidden=true}catch(e){}MC.classList.remove("big");var ns=document.getElementById("nav-sel");if(ns)ns.hidden=true;NAV.clearLayers();var bt=document.getElementById("brief-txt");if(bt){bt.innerHTML="";bt.hidden=true}brBtns();var dk=document.getElementById("dock");if(dk)dk.classList.remove("open");fitTo(L.latLng(C).toBounds(190000));if(fr.length)show(ix)}
 function openBr(k){openBr0(k);gotoSlot();if(fr.length)show(ix)}
-function openBr0(k){if(k!=="nav"&&APM){$("ap").value="";$("ap").onchange()}BRK=k;CONS=(k==="cons");TG=(k==="tg");TGD=null;TWD={};CONSD=null;CWD={};CSEL=null;CT.hidden=true;MC.classList.toggle("big",k==="tg");fillTimes();document.getElementById("nav-sel").hidden=k!=="nav";if(window.__dockOpen)window.__dockOpen("t");NAV.clearLayers();brBtns();
+function openBr0(k){var cc=document.getElementById("br-tg");if(cc)cc.parentNode.classList.remove("brcol");if(k!=="nav"&&APM){$("ap").value="";$("ap").onchange()}BRK=k;CONS=(k==="cons");TG=(k==="tg");TGD=null;TWD={};CONSD=null;CWD={};CSEL=null;CT.hidden=true;MC.classList.toggle("big",k==="tg");fillTimes();document.getElementById("nav-sel").hidden=k!=="nav";if(window.__dockOpen)window.__dockOpen("t");NAV.clearLayers();brBtns();
 if(k==="tg"){var R5=5;L.circle(C,{radius:R5*1852,color:"#4da3ff",weight:2,dashArray:"6 4",fill:false,interactive:false}).addTo(NAV);var cpT=[{lat:C[0],lon:C[1],s:null,r:0}];
 Object.keys(D.sb).forEach(function(kk){var bb=D.sb[kk],poly=[C];for(var q=0;q<11;q++)poly.push(destp(C[0],C[1],bb-22.5+4.5*q,R5));
 TWD[kk]={w:L.polygon(poly,{color:"#888",weight:1,fillOpacity:.06,interactive:false}).addTo(NAV),l:L.marker(destp(C[0],C[1],bb,4.1),{interactive:false,icon:pillIcon(kk,null,"")}).addTo(NAV)};
@@ -4063,7 +4063,7 @@ slotData(function(sd){BRR=function(){brFill(slotNote()+rdrBlock((D.cpt||[]).map(
 {pts:cp,rings:[99],area:function(){return true},tag:"c99",keys:(D.cpt||[]).map(function(q){return q.id})})}
 else{var nb=document.getElementById("nv-b");if(nb.selectedIndex===0&&!NWP.length&&!NDEST)nb.selectedIndex=1;navWUpd();navGo()}}
 document.addEventListener("click",function(e){var c=e.target.closest&&e.target.closest(".bhc");if(!c)return;TSEL=c.dataset.t;fillTimes();openBr(c.dataset.k);var f=document.getElementById("brief-txt");if(f&&f.scrollIntoView)setTimeout(function(){f.scrollIntoView({behavior:"smooth",block:"start"})},300)});
-function initBr(){document.querySelectorAll(".tr").forEach(function(b){b.onclick=function(){if(BRK===b.dataset.k)closeBr();else openBr(b.dataset.k)}});fillTimes();var bt=document.getElementById("br-t");if(bt)bt.onchange=function(){TSEL=this.value;if(BRK)openBr(BRK)};
+function initBr(){var tg0=document.getElementById("br-tg");if(tg0)tg0.onclick=function(){tg0.parentNode.classList.toggle("brcol");brBtns()};document.querySelectorAll(".tr").forEach(function(b){b.onclick=function(){if(BRK===b.dataset.k)closeBr();else openBr(b.dataset.k)}});fillTimes();var bt=document.getElementById("br-t");if(bt)bt.onchange=function(){TSEL=this.value;if(BRK)openBr(BRK)};
 var na=document.getElementById("nv-a"),nb2=document.getElementById("nv-b");if(na&&nb2)na.onchange=nb2.onchange=function(){if(BRK==="nav")navGo()};brBtns()}
 
 var RAK="tg";
@@ -4667,12 +4667,12 @@ def briefing_html():
     btns = "".join(f'<button class="tr cn" data-k="{k}" data-ic="{ic}"><b>{n}</b><span class="rk">…</span></button>' for (k, n), ic in zip(names, ("🛫", "🎯", "🧭")))
     intro = T("Scegli attività e orario: il colore indica il rischio stimato (verde basso, giallo moderato, arancio alto, rosso molto alto). Stima automatica: la decisione finale resta dell'istruttore.",
               "Choose activity and time: the colour shows the estimated risk (green low, yellow moderate, orange high, red very high). Automatic estimate: the final decision rests with the instructor.")
-    return (f'<div class="card" data-info="brief"><h2>Training activities</h2><div class="s">{intro}</div><div class="stp"><i>1</i>{T("Scegli l’attività", "Choose the activity")}</div><div class="trs">{btns}</div>'
+    return (f'<div class="card" data-info="brief"><h2>{T4("Training e briefing", "Training and briefing", "Entraînement et briefing", "Entrenamiento y briefing")}</h2><div class="s">{intro}</div><div class="stp"><i>1</i>{T("Scegli l’attività", "Choose the activity")}</div><div class="trs">{btns}</div>'
             f'<select id="br-t" hidden></select><div class="s" id="br-night"></div>'
             '<div id="bh-b" hidden></div>'
             f'<div id="nav-sel" class="navsel" hidden><div class="stp" style="width:100%;margin:6px 0 0"><i>2</i>{T("Scegli la rotta", "Choose the route")}</div><label>{T("Partenza", "Departure")}<select id="nv-a">{opts}</select></label>'
-            f'<label>{T("Destinazione", "Destination")}<select id="nv-b">{opts}</select></label><div id="nv-w" class="nvw"></div></div></div>'
-            '<div id="brief-txt" class="card" hidden></div><div id="brief-host"></div>')
+            f'<label>{T("Destinazione", "Destination")}<select id="nv-b">{opts}</select></label><div id="nv-w" class="nvw"></div></div>'
+            '<button type="button" id="br-tg" class="brtg" hidden></button><div id="brief-txt" class="brx" hidden></div></div><div id="brief-host"></div>')
 
 
 CONS_SECTORS = ["N", "NE", "E"]
@@ -5603,6 +5603,10 @@ def office_html(points, center, h_all, td, now, risks, frz_ft, charts=None, swl_
 
 
 CSS += r"""
+.brx{margin:12px 0 0;padding:12px 0 0;border-top:1px solid rgba(128,128,128,.35)}.brx[hidden]{display:none}.brcol .brx{display:none}
+.brtg{margin:10px 0 0;padding:8px 14px;border-radius:999px;border:1.5px solid #c8102e;background:transparent;color:inherit;font-weight:700;font-size:13px;cursor:pointer}.brtg[hidden]{display:none}
+"""
+CSS += r"""
 .card.ut{max-width:720px;margin-left:auto;margin-right:auto}
 #ut-nav{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:12px 0}
 #ut-nav button{border-radius:14px;padding:10px 4px;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:12.5px;line-height:1.15;text-align:center}
@@ -5782,7 +5786,7 @@ def render(points, metars, now, missing=(), sat=None, grid=None, apdata=None, da
 <title>Briefing meteo LIRU</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet"><style>{CSS}</style></head><body data-wx="{wx}">
 {GUARD_JS}{LANG_JS}
 {gate_html()}{tour_html()}
-<header class="appbar"><div class="ttl"><span class="sweep"></span><div><h1>Briefing meteo LIRU</h1><div class="mut sub">50 NM · {MODEL} · {now:%H:%M}Z · v10.67</div><div class="mut sub" id="eph-top"></div><div class="sub hnote">⚠ {T4("Solo indicativo · decide l'istruttore","Indicative only · instructor decides","Indicatif · décide l'instructeur","Indicativo · decide el instructor")}</div></div></div>
+<header class="appbar"><div class="ttl"><span class="sweep"></span><div><h1>Briefing meteo LIRU</h1><div class="mut sub">50 NM · {MODEL} · {now:%H:%M}Z · v10.68</div><div class="mut sub" id="eph-top"></div><div class="sub hnote">⚠ {T4("Solo indicativo · decide l'istruttore","Indicative only · instructor decides","Indicatif · décide l'instructeur","Indicativo · decide el instructor")}</div></div></div>
 <div class="rt">{age_js}<button id="rf" class="rf" aria-label="Aggiorna / Refresh" title="Aggiorna / Refresh">⟳</button><div class="lang"><button data-l="it">IT</button><button data-l="en">EN</button><button data-l="fr">FR</button><button data-l="es">ES</button></div></div></header>
 {banner_html(points, now)}
 <main>
