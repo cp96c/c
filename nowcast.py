@@ -3834,7 +3834,7 @@ var t0=g("temperature_2m",ix[0]),td=g("dew_point_2m",ix[0]);
 return {wd:g("wind_direction_10m",ix[0]),cape:mx("cape"),wind:mx("wind_speed_10m"),gust:mx("wind_gusts_10m"),temp:t0,lo:mx("cloud_cover_low"),mi:mx("cloud_cover_mid"),hi:mx("cloud_cover_high"),base:(function(){var b=null;ix.forEach(function(i){var T1=g("temperature_2m",i),D1=g("dew_point_2m",i);if(T1!=null&&D1!=null&&(g("cloud_cover_low",i)||0)>=50){var v=Math.max(0,Math.round((T1-D1)*4)*100);if(b==null||v<b)b=v}});return b!=null?b:((t0==null||td==null)?null:Math.max(0,Math.round((t0-td)*4)*100))})(),precip:mx("precipitation"),vis:(function(){var v=ix.map(function(i){return g("visibility",i)}).filter(function(x){return x!=null});return v.length?Math.min.apply(null,v):null})(),tmin:(function(){var v=ix.map(function(i){return g("temperature_2m",i)}).filter(function(x){return x!=null});return v.length?Math.min.apply(null,v):null})(),spr:(function(){var v=ix.map(function(i){var a=g("temperature_2m",i),b=g("dew_point_2m",i);return a==null||b==null?null:a-b}).filter(function(x){return x!=null});return v.length?Math.min.apply(null,v):null})(),pprev:(ix[0]>0?(g("precipitation",ix[0]-1)||0):0),code:worst,ag:null,frz:(g("freezing_level_height",ix[0])==null?null:Math.round(g("freezing_level_height",ix[0])*3.281))}}
 var LASTB=null;window.__mapShown=function(){if(BRK&&LASTB)fitTo(LASTB)};function fitTo(b){LASTB=b;map.invalidateSize(false);map.fitBounds(b);setTimeout(function(){map.invalidateSize(false);map.fitBounds(b)},150)}
 function bhSel(){var el=document.getElementById("bh-b"),k=BRK;if(!el||!k)return "";var e=el.querySelector('.bhk[data-k="'+k+'"]');if(!e)return "";return '<div class="bhsel"><div class="brhead"><b>'+tr2("Ore migliori","Best hours")+'</b></div>'+e.outerHTML+"</div>"}
-function brFill(html){var b=document.getElementById("brief-txt"),bs=document.getElementById("bh-sel");if(bs&&html.indexOf("Carico la previsione")<0&&html.indexOf("Calcolo del briefing")<0)bs.innerHTML=bhSel();b.innerHTML=html;b.hidden=false;if(CONS&&!CT.hidden)b.insertBefore(CT,b.firstChild)}
+function brFill(html){var b=document.getElementById("brief-txt"),bs=document.getElementById("bh-sel");if(bs&&html.indexOf("Carico la previsione")<0&&html.indexOf("Calcolo del briefing")<0)bs.innerHTML=bhSel();var ss=document.getElementById("spot-src");b.innerHTML=(ss&&html.indexOf("Carico la previsione")<0&&html.indexOf("Calcolo del briefing")<0?ss.innerHTML:"")+html;b.hidden=false;if(CONS&&!CT.hidden)b.insertBefore(CT,b.firstChild)}
 function stHtml(ap){var e=document.querySelector('.stw[data-ap="'+ap+'"]');return e?'<div class="stnav"><div class="brhead"><b>METAR / TAF '+ap+'</b></div>'+e.innerHTML+"</div>":""}
 function navGo(){var a=document.getElementById("nv-a").value,R0=navRoute(),A=D.aps[a],b=R0?R0.b:"",B=R0&&R0.bAp?D.aps[b]:null;NAV.clearLayers();
 if(!R0){BRR=function(){brFill('<div class="s">'+tr2("Scegli due aeroporti diversi oppure aggiungi almeno un punto di navigazione dalla mappa.","Choose two different airports or add at least one navigation point from the map.")+'</div>')};BRR();return}
@@ -4054,10 +4054,11 @@ done(h)})}).catch(function(e){fail(e&&e.message||e)})}
 function vfrBox(kind,defs,hs,key,title){var t=hs[0].time,st=t.indexOf(key);if(st<0)return "";var n=Math.min(6,t.length-st),DC={t:t.slice(st,st+n),s:{},cl:[0,1,2,3]},ks=[];
 defs.forEach(function(d){PN[d[0]]=d[1];ks.push(d[0]);DC.s[d[0]]=vfrRow(kind,d[2].map(function(i){return hs[i]}),st,n)});return consBlock(DC,ks,{title:title,vfr:true,sub:tr2("rischio VFR","VFR risk")})}
 function fhr(sd,id){var a=(sd.cons&&sd.cons.s[id])||[],i=-1;a.forEach(function(x,j){if(i<0&&x.l>=1)i=j});if(i<0||!sd.cons.t[i])return "";if(TSEL){return i===0?"":tr2(" · poi peggiora dalle "," · then worsens from ")+sd.cons.t[i].slice(11,16)+"Z"}return i===0?tr2(" · adesso"," · now"):tr2(" · dalle "," · from ")+sd.cons.t[i].slice(11,16)+"Z"}
+function ptHead(m,title,cls,pill){var r=vfrRisk("cons",m),ws=r.why.slice(0,3).map(function(x){return tr2(x[1],x[2])}).join(" · ");return '<div class="brhead"><b>'+title+'</b><span class="pill2 c'+cls+'">'+pill+'</span></div>'+(ws?'<div class="why">'+tr2("Fattori principali: ","Main factors: ")+ws+'</div>':'')}
 function ptCards(sd){var rk=ptRank(sd),LVt=[tr2("attività possibile","activity possible"),tr2("limitata","limited"),tr2("non possibile","not possible")],ord=rk.slice();
 var h='<div class="s">'+tr2("Briefing per ogni punto di lavoro. Tocca un punto nel riquadro in alto per aprirlo.","Briefing for each work point. Tap a point in the box above to open it.")+'</div>';
 ord.forEach(function(r,n){var id=r.p.id,open=CSEL===id;h+='<details class="ptd c'+[0,1,3][r.mx]+'"'+(open?" open":"")+' data-id="'+id+'"><summary><b>'+(n===0?"★ ":"")+esc(r.p.n)+'</b><span>'+r.p.d+" NM "+r.p.b+" · "+LVt[r.mx]+fhr(sd,id)+'</span></summary>'
-+briefBlock("cons",sd.pm[id],esc(r.p.n),{nowhy:1,cls:[0,1,3][r.mx],pill:(TSEL?tr2("All'orario scelto: ","At the chosen time: "):tr2("Prossime ore: ","Next hours: "))+LVt[r.mx]})+orogBlock(sd.pm[id],[[r.p.lat,r.p.lon]],tr2("Orografia · ","Terrain · ")+esc(r.p.n))+consBlock(sd.cons,[id],{title:r.p.n,sub:tr2("blocco 2000–4000 ft","block 2000–4000 ft")})+'</details>'});return h}
++ptHead(sd.pm[id],esc(r.p.n),[0,1,3][r.mx],(TSEL?tr2("All'orario scelto: ","At the chosen time: "):tr2("Prossime ore: ","Next hours: "))+LVt[r.mx])+orogBlock(sd.pm[id],[[r.p.lat,r.p.lon]],tr2("Orografia · ","Terrain · ")+esc(r.p.n))+consBlock(sd.cons,[id],{title:r.p.n,sub:tr2("blocco 2000–4000 ft","block 2000–4000 ft")})+'</details>'});return h}
 function gotoSlot(){if(!TSEL||!fr.length||typeof FT==="undefined")return;var j=FT.indexOf(TSEL);if(j>=0&&nr+j<fr.length)ix=nr+j}
 function closeBr(){BRK=null;BRR=null;CONS=false;TG=false;TGD=null;TWD={};CONSD=null;CWD={};CSEL=null;try{CT.hidden=true}catch(e){}MC.classList.remove("big");var ns=document.getElementById("nav-sel");if(ns)ns.hidden=true;NAV.clearLayers();var bt=document.getElementById("brief-txt");if(bt){bt.innerHTML="";bt.hidden=true}var bsx=document.getElementById("bh-sel");if(bsx)bsx.innerHTML="";brBtns();var dk=document.getElementById("dock");if(dk)dk.classList.remove("open");fitTo(L.latLng(C).toBounds(190000));if(fr.length)show(ix)}
 function openBr(k){openBr0(k);gotoSlot();if(fr.length)show(ix)}
@@ -5480,6 +5481,9 @@ def judge(points, spots, cap, capw):
     return jl, wtxt
 
 
+_SPOT_BLK = ""
+
+
 def office_html(points, center, h_all, td, now, risks, frz_ft, charts=None, swl_ok=False, sigtxt="", swlh="", secs=()):
     """Bollettino testuale della giornata, come lo darebbe un ufficio meteo."""
     LBL = {"it": "Bollettino meteorologico", "en": "Weather bulletin", "fr": "Bulletin météorologique", "es": "Boletín meteorológico"}
@@ -5571,6 +5575,8 @@ def office_html(points, center, h_all, td, now, risks, frz_ft, charts=None, swl_
     JW = [("Basso", "Low", "Faible", "Bajo"), ("Moderato", "Moderate", "Modéré", "Moderado"), ("Alto", "High", "Élevé", "Alto"), ("Molto alto", "Very high", "Très élevé", "Muy alto")]
     wph = max((p["ph"] for p in points if p.get("ph")), key=lambda c: RANK[c], default=None)
     jl, wtxt = judge(points, spots, cap, capw)
+    global _SPOT_BLK
+    _SPOT_BLK = '<div class="spb">' + spot_html(spots, "cells") + '<div class="s">' + spot_sentence(spots) + '</div></div>'
     hdr = T4(f"LIRU e area 50 NM · emesso alle {now:%H:%M}Z", f"LIRU and 50 NM area · issued at {now:%H:%M}Z",
              f"LIRU et zone 50 NM · émis à {now:%H:%M}Z", f"LIRU y área de 50 NM · emitido a las {now:%H:%M}Z")
     CH = (("b", "Bollettino", "Bulletin", "Bulletin", "Boletín"), ("a", "SIGMET / AIRMET", "SIGMET / AIRMET", "SIGMET / AIRMET", "SIGMET / AIRMET"), ("g", "GAFOR", "GAFOR", "GAFOR", "GAFOR"), ("c", "Carte", "Charts", "Cartes", "Cartas"), ("m", "METAR / TAF", "METAR / TAF", "METAR / TAF", "METAR / TAF"))
@@ -5584,7 +5590,6 @@ def office_html(points, center, h_all, td, now, risks, frz_ft, charts=None, swl_
             + '<div class="of-p c' + str(jl) + ' of-sum"><b>' + T4("Giudizio sintetico: ", "Overall: ", "Synthèse : ", "Resumen: ") + T4(*JW[jl]) + '</b> · ' + wtxt + '</div>'
             + '<div class="of-tl of-riq" id="of-tl"><h4>' + T4("Tessere meteo", "Weather tiles", "Tuiles météo", "Teselas meteo") + ' · <span id="of-tl-h">LIRU</span></h4><label class="tsel">' + T4("Orario", "Time", "Heure", "Hora") + '<select id="of-tt"></select></label><div class="tiles" id="of-tiles"></div><div class="s" id="of-ts"></div>'
               '<div id="of-tdet" class="of-tdet s">' + T4("Tocca una tessera per i dettagli.", "Tap a tile for details.", "Touchez une tuile pour les détails.", "Toque una tesela para ver los detalles.") + '</div></div>'
-            + '<div class="of-riq">' + spot_html(spots, "cells") + '</div>'
             + '</div><div class="osec" data-s="a" style="display:none">' + (sigtxt or "") + '</div>'
             + '<div class="osec" data-s="g" style="display:none">'
             + h2("GAFOR stimato", "Estimated GAFOR", "GAFOR estimé", "GAFOR estimado") + gafor_legend() + charts_html(charts, False, ("gafor_f",), False) + gafor_tab_html()
@@ -5599,6 +5604,7 @@ def office_html(points, center, h_all, td, now, risks, frz_ft, charts=None, swl_
 
 
 CSS += r"""
+.spb{margin:0 0 10px}.spb .s{font-size:12.5px}
 #of-wrap #office{box-shadow:none;padding:0;margin:10px 0 0;background:none;border:0}#of-wrap{margin-top:6px}.ofg{margin:8px 0;text-align:center;opacity:.8}.ofg[hidden]{display:none}
 #of-tl .tsel{display:none}
 #of-tiles.tiles{display:grid!important;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:5px!important}
@@ -5798,7 +5804,7 @@ def render(points, metars, now, missing=(), sat=None, grid=None, apdata=None, da
     foot = footer_html()
     office = office.replace("@@MTAF@@", '<div class="s">' + chip_key + '</div><div class="chips2">' + ap_chips + '</div>' + stations)
     foot_s = footer_html(True)
-    of_extra = ('<div id="bh-sel"></div><div id="of-gate" class="ofg"><div class="s">' + T4("Scegli il tipo di training per vedere l'Ufficio meteo.", "Choose the training type to see the Weather office.", "Choisissez le type d'entraînement pour voir le Bureau météo.", "Elija el tipo de entrenamiento para ver la Oficina meteorológica.")
+    of_extra = ('<div id="spot-src" hidden>' + _SPOT_BLK + '</div><div id="bh-sel"></div><div id="of-gate" class="ofg"><div class="s">' + T4("Scegli il tipo di training per vedere l'Ufficio meteo.", "Choose the training type to see the Weather office.", "Choisissez le type d'entraînement pour voir le Bureau météo.", "Elija el tipo de entrenamiento para ver la Oficina meteorológica.")
                 + '</div></div><div id="of-wrap" hidden>' + office + '</div>')
     panel_js = PANEL_JS.replace("__INFO__", json.dumps(info_dict(), ensure_ascii=False))
     tabs = [("map", "🗺️", "Aeroporti", "Airports"), ("office", "🧭", "Briefing", "Briefing"), ("util", "🧰", "Utility", "Utility"), ("info", "ℹ️", "Info", "Info")]
@@ -5814,7 +5820,7 @@ def render(points, metars, now, missing=(), sat=None, grid=None, apdata=None, da
 <title>Briefing meteo LIRU</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet"><style>{CSS}</style></head><body data-wx="{wx}">
 {GUARD_JS}{LANG_JS}
 {gate_html()}{tour_html()}
-<header class="appbar"><div class="ttl"><span class="sweep"></span><div><h1>Briefing meteo LIRU</h1><div class="mut sub">50 NM · {MODEL} · {now:%H:%M}Z · v10.76</div><div class="mut sub" id="eph-top"></div><div class="sub hnote">⚠ {T4("Solo indicativo · decide l'istruttore","Indicative only · instructor decides","Indicatif · décide l'instructeur","Indicativo · decide el instructor")}</div></div></div>
+<header class="appbar"><div class="ttl"><span class="sweep"></span><div><h1>Briefing meteo LIRU</h1><div class="mut sub">50 NM · {MODEL} · {now:%H:%M}Z · v10.77</div><div class="mut sub" id="eph-top"></div><div class="sub hnote">⚠ {T4("Solo indicativo · decide l'istruttore","Indicative only · instructor decides","Indicatif · décide l'instructeur","Indicativo · decide el instructor")}</div></div></div>
 <div class="rt">{age_js}<button id="rf" class="rf" aria-label="Aggiorna / Refresh" title="Aggiorna / Refresh">⟳</button><div class="lang"><button data-l="it">IT</button><button data-l="en">EN</button><button data-l="fr">FR</button><button data-l="es">ES</button></div></div></header>
 {banner_html(points, now)}
 <main>
