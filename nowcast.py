@@ -3581,7 +3581,7 @@ function swllUpd(T){var cfg=D.swll,box=$("swl");if(!cfg||!cfg.c||!cfg.c.length){
 var best=null;cfg.c.forEach(function(q){var dd=Math.abs(q.v-T);if(dd<=3*3600&&(!best||dd<Math.abs(best.v-T)))best=q});
 if(!best){if(SWO){map.removeLayer(SWO);SWO=null}SWK="";return}
 var u=best.u;if(u===SWK)return;SWK=u;if(SWO){map.removeLayer(SWO);SWO=null}
-var im=new Image();im.onload=function(){if(SWK!==u)return;SWO=L.imageOverlay(u,[[cfg.b[0],cfg.b[1]],[cfg.b[2],cfg.b[3]]],{pane:"swll",opacity:.92,interactive:false}).addTo(map);var el=SWO.getElement();if(el&&cfg.k)el.style.clipPath="inset("+cfg.k[0]+"% "+cfg.k[1]+"% "+cfg.k[2]+"% "+cfg.k[3]+"%)"};im.onerror=function(){if(SWK===u)SWK=""};im.src=u}
+var im=new Image();im.onload=function(){if(SWK!==u)return;SWO=L.imageOverlay(u,[[cfg.b[0],cfg.b[1]],[cfg.b[2],cfg.b[3]]],{pane:"swll",opacity:1,interactive:false}).addTo(map);var el=SWO.getElement();if(el&&cfg.k)el.style.clipPath="inset("+cfg.k[0]+"% "+cfg.k[1]+"% "+cfg.k[2]+"% "+cfg.k[3]+"%)"};im.onerror=function(){if(SWK===u)SWK=""};im.src=u}
 $("cw").onchange=function(){SWK="";if(SWO){map.removeLayer(SWO);SWO=null}swllUpd(fr.length?fr[ix]:Date.now()/1000)};
 
 map.on("zoomend",function(){map.getContainer().classList.toggle("far",map.getZoom()<7.5)});
@@ -4302,7 +4302,7 @@ var TRF=!!(F&&D.tr&&D.tr.cols&&h>=FT.length);$("tl").textContent=tx((TRF?"TENDEN
 rad.forEach(function(l,k){l.setOpacity(!F&&k==i&&$("cr").checked?.7:0)});
 FG.forEach(function(g,k){if(F&&k==h&&!APM)g.addTo(map);else map.removeLayer(g)});AFG.forEach(function(g,k){if(F&&k==h)g.addTo(map);else map.removeLayer(g)});
 var k=$("cs").value,ts=D.s[k]||[],b=-1;ts.forEach(function(t,j){if(Date.parse(t)/1000<=T+300)b=j});if(b<0)b=0;
-sat.forEach(function(l,j){l.setOpacity(!F&&j==b?.8:0)});(APM?asecs:secs)(F,h);mlab(F,TRF);tinfo(TRF,h);swllUpd(T)}
+sat.forEach(function(l,j){l.setOpacity(!F&&j==b?.6:0)});(APM?asecs:secs)(F,h);mlab(F,TRF);tinfo(TRF,h);swllUpd(T)}
 function step(){if(!run)return;show((ix+1)%fr.length);tm=setTimeout(step,ix==fr.length-1?2500:({1:1500,2:900,3:450})[$("cv").value])}
 function go(){nr=fr.length;addF();$("sl").max=Math.max(fr.length-1,0);ix=Math.max(nr-1,0);mkSat();show(ix);tm=setTimeout(step,900)}
 var te=0;
@@ -6019,7 +6019,7 @@ def render(points, metars, now, missing=(), sat=None, grid=None, apdata=None, da
 <title>Briefing meteo LIRU</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet"><style>{CSS}</style></head><body data-wx="{wx}">
 {GUARD_JS}{OMC_JS}{LANG_JS}
 {gate_html()}{tour_html()}
-<header class="appbar"><div class="ttl"><span class="sweep"></span><div><h1>Briefing meteo LIRU</h1><div class="mut sub">50 NM · {MODEL} · {now:%H:%M}Z · v10.90</div><div class="mut sub" id="eph-top"></div><div class="sub hnote">⚠ {T4("Solo indicativo · decide l'istruttore","Indicative only · instructor decides","Indicatif · décide l'instructeur","Indicativo · decide el instructor")}</div></div></div>
+<header class="appbar"><div class="ttl"><span class="sweep"></span><div><h1>Briefing meteo LIRU</h1><div class="mut sub">50 NM · {MODEL} · {now:%H:%M}Z · v10.91</div><div class="mut sub" id="eph-top"></div><div class="sub hnote">⚠ {T4("Solo indicativo · decide l'istruttore","Indicative only · instructor decides","Indicatif · décide l'instructeur","Indicativo · decide el instructor")}</div></div></div>
 <div class="rt">{age_js}<button id="rf" class="rf" aria-label="Aggiorna / Refresh" title="Aggiorna / Refresh">⟳</button><div class="lang"><button data-l="it">IT</button><button data-l="en">EN</button><button data-l="fr">FR</button><button data-l="es">ES</button></div></div></header>
 {banner_html(points, now)}
 <main>
