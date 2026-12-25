@@ -1673,12 +1673,12 @@ def rw_html(metar_txt, hrs, now):
     return (
         '<h2>' + T4("Pista e Sole", "Runway and Sun", "Piste et Soleil", "Pista y Sol") + ' · LIRU</h2>'
         '<div class="card" id="rw" data-j="' + dj + '"><h3>' + T4("Vento sulla pista", "Wind on the runway", "Vent sur la piste", "Viento en la pista") + '</h3>'
-        '<div class="s mut">' + T4("Animazione indicativa: pista 16/34 di Roma Urbe, vento dal METAR o dalla previsione. Scegli l'ora con il cursore.",
-                                  "Indicative animation: Roma Urbe runway 16/34, wind from the METAR or forecast. Pick the time with the slider.",
-                                  "Animation indicative : piste 16/34 de Rome Urbe, vent du METAR ou de la prévision. Choisissez l'heure avec le curseur.",
-                                  "Animación indicativa: pista 16/34 de Roma Urbe, viento del METAR o de la previsión. Elija la hora con el cursor.") + '</div>'
+        '<div class="s mut">' + T4("Pista in uso a Roma Urbe, vento dal METAR o dalla previsione (segue l'orario scelto).",
+                                  "Runway in use at Roma Urbe, wind from the METAR or forecast (follows the chosen time).",
+                                  "Piste en service à Rome Urbe, vent du METAR ou de la prévision (suit l'heure choisie).",
+                                  "Pista en uso en Roma Urbe, viento del METAR o de la previsión (sigue la hora elegida).") + '</div>'
         '<svg id="rw-svg" viewBox="0 0 320 320" class="rw-svg"></svg>'
-        '<div class="rw-ctl"><input type="range" id="rw-sl" min="0" max="0" value="0"><div id="rw-when" class="s"></div></div>'
+        '<div class="rw-ctl"><input type="range" id="rw-sl" min="0" max="0" value="0" hidden><div id="rw-when" class="s"></div></div>'
         '<div class="rw-xw">' + T4("Soglia traverso di riferimento", "Reference crosswind threshold", "Seuil de vent traversier de référence", "Umbral de viento cruzado de referencia")
         + ' <select id="rw-lim"><option>8</option><option>10</option><option>12</option><option selected>15</option><option>20</option></select> <button type="button" id="rw-lock" class="pvb" style="flex:none;padding:3px 9px">🔓</button> kt</div>'
         '<div id="rw-tab" class="rw-tab"></div>'
@@ -1717,7 +1717,7 @@ var L=+lim.value;wh.innerHTML="<b>"+w.t+"</b> · "+tx(w.l==="M"?"m":"f");
 var vr=w.wd==null,calm=w.ws<=1;var rows="";
 if(vr||calm){tb.innerHTML="<div class='s'><b>"+tx(calm?"calm":"var")+"</b> · "+w.ws+" kt</div>";document.getElementById("rw-lbl").textContent=w.ws+" kt";return}
 var b=best(w);
-RW.forEach(function(r){var c=comp(w,r.h),side=c.xw>0?tx("R"):tx("L"),hw=Math.round(c.hw),xw=Math.round(Math.abs(c.xw));
+RW.forEach(function(r){if(b.r!==r)return;var c=comp(w,r.h),side=c.xw>0?tx("R"):tx("L"),hw=Math.round(c.hw),xw=Math.round(Math.abs(c.xw));
 var gx=c.g?Math.round(Math.abs(c.g.xw)):null;
 rows+="<div class='rw-r"+(b.r===r?" best":"")+"'><div class='rw-h'><b>RWY "+r.n+"</b>"+(b.r===r?"<span class='rw-star'>★ "+tx("best")+"</span>":"")+"</div><div class='rw-n'><div><big style='color:"+(hw>=0?"#1f8a4c":"#d62b2b")+"'>"+Math.abs(hw)+"</big><small>kt "+(hw>=0?tx("hw"):tx("tw"))+"</small></div><div><big style='color:"+col(c.xw,L)+"'>"+xw+"</big><small>kt "+side+"</small></div></div>"+(gx!=null?"<div class='rw-g'>"+tx("g")+" "+Math.round(w.wg)+" kt → "+gx+" kt</div>":"")+"</div>"});
 tb.innerHTML=rows;document.getElementById("rw-lbl").textContent=w.wd+"° / "+w.ws+(w.wg?"G"+w.wg:"")+" kt"}
@@ -1739,7 +1739,7 @@ else{try{sessionStorage.removeItem("xwu")}catch(e){}st()}};st()})();
 sl.oninput=upd;lim.onchange=upd;setup();
 var auto=true,rs=null;sl.addEventListener("input",function(e){if(e.isTrusted){auto=false;clearTimeout(rs);rs=setTimeout(function(){auto=true},15000)}});
 var lastT=null;function follow(){var t=window.__tsel;if(t===lastT)return;lastT=t;if(!t||t.length<13)return;var lb=t.slice(11,13)+"Z",j=-1;W.forEach(function(w,i){if(w.l==="F"&&w.t===lb)j=i});if(j>=0&&+sl.value!==j){sl.value=j;upd()}}
-setInterval(function(){if(window.__tsel||!auto||!R.offsetParent||W.length<2)return;sl.value=(+sl.value+1)%W.length;upd()},3000);setInterval(follow,500);setTimeout(follow,300);
+setInterval(follow,500);setTimeout(follow,300);
 var k=0;/* MET ora corrente: indice 0 se METAR, altrimenti prima ora */sl.value=0;upd();requestAnimationFrame(frame);
 /* effemeridi */
 function J(y,m,d){return Date.UTC(y,m,d,12)/864e5+2440587.5}
@@ -3660,9 +3660,9 @@ window.__tileOutlook=function(key,tgt){var body=tgt||document.getElementById("sh
 var ap=(TLA&&TLA!=="IT"&&D.ap[TLA])?TLA:"LIRU",a=ap==="LIRU"?{lat:C[0],lon:C[1]}:D.ap[ap],box=document.createElement("div");box.className="outl";box.innerHTML='<h4>'+tr2("Prospettiva oraria · ","Hourly outlook · ")+ap+'</h4><div class="s">'+tr2("Calcolo…","Computing…")+'</div>';body.appendChild(box);
 var vr="cape,wind_speed_10m,wind_gusts_10m,temperature_2m,dew_point_2m,freezing_level_height,cloud_cover_low,cloud_cover_mid,cloud_cover_high,precipitation,showers,weather_code,visibility,temperature_925hPa,temperature_850hPa,relative_humidity_925hPa,relative_humidity_850hPa,wind_speed_925hPa,wind_speed_850hPa";
 var PT=(ap==="LIRU"&&D.bp&&D.bp.length)?D.bp:[a];
-function rq(m){return fetch("https://api.open-meteo.com/v1/forecast?latitude="+PT.map(function(p){return p.lat.toFixed(3)}).join(",")+"&longitude="+PT.map(function(p){return p.lon.toFixed(3)}).join(",")+"&hourly="+vr+"&models="+m+"&wind_speed_unit=kn&timezone=UTC&forecast_hours=14").then(function(r){if(!r.ok)throw new Error("HTTP "+r.status);return r.json()})}
+function rq(m){return fetch("https://api.open-meteo.com/v1/forecast?latitude="+PT.map(function(p){return p.lat.toFixed(3)}).join(",")+"&longitude="+PT.map(function(p){return p.lon.toFixed(3)}).join(",")+"&hourly="+vr+"&models="+m+"&wind_speed_unit=kn&timezone=UTC&forecast_hours=30").then(function(r){if(!r.ok)throw new Error("HTTP "+r.status);return r.json()})}
 rq(D.br.best||"icon_eu").catch(function(){return rq("icon_eu")}).then(function(d){var arr=Array.isArray(d)?d:[d],h=arr[0].hourly,R=Math.round,RK=["NIL","LGT","MOD","SEV"],S=[],S2=[];
-for(var i=0;i<Math.min(12,h.time.length);i++){var best=null,ctr=null;arr.forEach(function(dd,ix){var h=dd.hourly;var g=function(n){return h[n]?h[n][i]:null},cape=g("cape")||0,w=g("wind_speed_10m"),gu=g("wind_gusts_10m"),T=g("temperature_2m"),Td=g("dew_point_2m"),fz=g("freezing_level_height"),ft=fz==null?null:R(fz*3.281/100)*100,
+for(var i=0;i<h.time.length;i++){var best=null,ctr=null;arr.forEach(function(dd,ix){var h=dd.hourly;var g=function(n){return h[n]?h[n][i]:null},cape=g("cape")||0,w=g("wind_speed_10m"),gu=g("wind_gusts_10m"),T=g("temperature_2m"),Td=g("dew_point_2m"),fz=g("freezing_level_height"),ft=fz==null?null:R(fz*3.281/100)*100,
 code=phen(g("precipitation"),g("showers"),g("weather_code"),cape,T),m={lo:g("cloud_cover_low")||0,mi:g("cloud_cover_mid")||0,hi:g("cloud_cover_high")||0,cape:cape,code:code},ct=cloudTypes(m),
 cl=Math.max.apply(null,ct.map(function(t){return {CB:3,TCU:2,CU:1,NS:1}[t]||0})),t9=g("temperature_925hPa"),t8=g("temperature_850hPa"),r9=g("relative_humidity_925hPa"),r8=g("relative_humidity_850hPa"),ice=0;
 [[t9,r9],[t8,r8]].forEach(function(q){if(q[0]==null||q[1]==null)return;var l=(q[0]<=0&&q[0]>=-12&&q[1]>=85)?2:(q[0]<=2&&q[0]>=-20&&q[1]>=70)?1:0;if(q[0]<=0&&q[0]>=-12&&q[1]>=95)l=3;if(l>ice)ice=l});
@@ -3670,7 +3670,8 @@ var wm=Math.max(g("wind_speed_925hPa")||0,g("wind_speed_850hPa")||0),tb=Math.max
 if(T!=null&&rh!=null&&T>=-5&&T<=28){cb=((code||rh>=95)&&T>=0&&T<=25)?3:(rh>=80&&T>=0&&T<=25)?2:rh>=60?1:0}
 var sp=(T==null||Td==null)?null:T-Td,pi=pIce(T,Td,w,code,ice),pf=pFog(T,Td,w,g("visibility"),+h.time[i].slice(11,13),code),o={icep:[pi[0]+"%",pLvl(pi[0])],fogp:[pf==null?"n/d":pf+"%",pLvl(pf)],cape:[R(cape),lv3(cape,300,1000,2000)],wind:[w==null?null:R(w),lv3(w,15,25,35)],gust:[gu==null?null:R(gu),lv3(gu,20,30,40)],frz:[ft,ft==null?null:ft<=3000?3:ft<=6000?2:ft<=9000?1:0],
 clouds:[ct[0],cl],ice:[RK[ice],ice],turb:[RK[tb],tb],temp:[T==null?"n/d":R(T)+"/"+(Td==null?"n/d":R(Td)),sp==null?null:sp<=2?2:sp<=4?1:0],carb:[RK[cb],cb],code:[code||"NIL",codeLvl(code)]},x=o[key];if(ix===0)ctr=x;if(!best||(x[1]||0)>(best[1]||0))best=x});var x=best;
-S.push({t:h.time[i].slice(11,13),v:x[0],l:x[1]==null?0:x[1],n:(typeof x[0]==="number")?x[0]:null});S2.push({t:h.time[i].slice(11,13),v:ctr[0],l:ctr[1]==null?0:ctr[1]})}
+S.push({iso:h.time[i],t:h.time[i].slice(11,13),v:x[0],l:x[1]==null?0:x[1],n:(typeof x[0]==="number")?x[0]:null});S2.push({t:h.time[i].slice(11,13),v:ctr[0],l:ctr[1]==null?0:ctr[1]})}
+var kp=[];S.forEach(function(x,i){if(isDay(Date.parse(x.iso+":00Z"))&&(!TSEL||x.iso>=TSEL))kp.push(i)});if(!kp.length)kp=S.map(function(x,i){return i});for(var q9=1;q9<kp.length;q9++){if(kp[q9]-kp[q9-1]>1){kp=kp.slice(0,q9);break}}kp=kp.slice(0,12);S=kp.map(function(i){return S[i]});S2=kp.map(function(i){return S2[i]});
 var un={cape:" J/kg",wind:" kt",gust:" kt",frz:" ft"}[key]||"",html='<h4>'+tr2("Prospettiva oraria · ","Hourly outlook · ")+ap+(PT.length>1?tr2(" (suolo) e settori fino a 50 NM, blocco 0–2000 ft (valore peggiore)"," (surface) and sectors up to 50 NM, block 0–2000 ft (worst value)"):"")+'</h4><div class="ogrid">'+S.map(function(x){return '<div class="oc c'+x.l+'"><i>'+x.t+'Z</i><b>'+(x.v==null?"n/d":x.v)+'</b></div>'}).join("")+'</div>';
 if(PT.length>1&&S2.some(function(x,i){return x.l!==S[i].l||x.v!==S[i].v}))html+='<div class="s" style="margin-top:8px"><b>'+tr2("Solo sull'aeroporto LIRU, al suolo (GND)","At LIRU airport only, surface (GND)")+'</b> '+tr2("(è il punto usato da METAR e TAF fittizi; i riquadri sopra includono anche i settori fino a 50 NM (blocco 0–2000 ft), quindi possono essere più severi):","(the point used by the model METAR and TAF; the boxes above also include sectors up to 50 NM (block 0–2000 ft), so they can be more severe):")+'</div><div class="ogrid">'+S2.map(function(x){return '<div class="oc c'+x.l+'"><i>'+x.t+'Z</i><b>'+(x.v==null?"n/d":x.v)+'</b></div>'}).join("")+'</div>';
 var mx=Math.max.apply(null,S.map(function(x){return x.l})),f2=-1,l2=-1;S.forEach(function(x,i){if(x.l>=2){if(f2<0)f2=i;l2=i}});var av=function(a2,b2){var q=S.slice(a2,b2);return q.reduce(function(s2,x){return s2+x.l},0)/Math.max(1,q.length)},
@@ -4947,7 +4948,7 @@ window.__openTab=openTab;function openTab(id){if(id==="brief"){id="map"}tabs.for
 if(id==="map"&&window.__mount)window.__mount(null);if(id==="map"&&window.__mapShown)window.__mapShown();
 if(window.__map)setTimeout(function(){window.__map.invalidateSize()},60);window.scrollTo(0,0)}
 tb.forEach(function(b){b.onclick=function(){var t=b.dataset.t;if(t==="office"){try{t=sessionStorage.getItem("sub")||"office";if(BG.indexOf(t)<0)t="office"}catch(e){t="office"}}openTab(t)}});
-document.querySelectorAll(".subbar button").forEach(function(b){b.onclick=function(){openTab(b.dataset.go)}});
+document.querySelectorAll(".subbar button").forEach(function(b){b.onclick=function(){if(b.dataset.go==="radar"){openTab("map");var cr=document.getElementById("cr");if(cr&&!cr.checked){cr.checked=true;cr.dispatchEvent(new Event("change"))}return}openTab(b.dataset.go)}});
 try{var t0=sessionStorage.getItem("tab");if(t0){sessionStorage.removeItem("tab");if(t0!=="map")openTab(t0)}}catch(e){}
 document.querySelectorAll(".hb").forEach(function(b){b.onclick=function(){var s=b.closest(".sp");
 s.querySelectorAll(".hb").forEach(function(x){x.classList.toggle("on",x==b)});
@@ -5644,6 +5645,11 @@ def office_html(points, center, h_all, td, now, risks, frz_ft, charts=None, swl_
 
 
 CSS += r"""
+#rw-wrap #rw{padding:10px 12px}#rw-wrap .rw-svg{max-width:190px!important;margin:4px auto!important}#rw-wrap .rw-ctl{max-width:none;text-align:center}#rw-wrap .rw-r{padding:6px 10px;margin:4px 0}
+@media (min-width:1000px){#rw-wrap #rw{grid-template-columns:200px minmax(0,1fr)}#rw-wrap #rw>.rw-svg{grid-row:2 / span 4;max-width:190px!important}#rw-wrap #rw>.rw-ctl{grid-row:6;max-width:none}}
+#t-office:has(.ptd[open]) .ptd:not([open]){display:none}
+"""
+CSS += r"""
 .trnsw{display:flex;gap:8px;margin:10px 0}.trnsw[hidden]{display:none}.trnsw button{flex:1;padding:12px 6px;border-radius:14px;border:1.5px solid #c8102e;background:transparent;color:inherit;font-weight:700;font-size:14px;cursor:pointer}.trnsw button.on{background:#c8102e;color:#fff}
 .cb-c[data-t]{cursor:pointer}.cb-c.pk{outline:3px solid #1a0507;outline-offset:-2px}
 @media(max-width:999px){#trn-cols[data-v="l"] .trn-r{display:none}#trn-cols[data-v="r"] .trn-l{display:none}}
@@ -5863,9 +5869,9 @@ def render(points, metars, now, missing=(), sat=None, grid=None, apdata=None, da
                 + '</div></div>')
     of_right = '<div id="of-wrap" hidden>' + office + '</div>'
     panel_js = PANEL_JS.replace("__INFO__", json.dumps(info_dict(), ensure_ascii=False))
-    tabs = [("map", "🗺️", "Aeroporti", "Airports"), ("office", "🧭", "Briefing", "Briefing"), ("util", "🧰", "Utility", "Utility"), ("info", "ℹ️", "Info", "Info")]
+    tabs = [("map", "🗺️", "Radar", "Radar"), ("office", "🧭", "Briefing", "Briefing"), ("util", "🧰", "Utility", "Utility"), ("info", "ℹ️", "Info", "Info")]
     on = ' class="on"'
-    SUBS = [("office", "📋", "Meteo", "Weather"), ("risk", "⚠️", "Rischio", "Risk")]
+    SUBS = [("office", "📋", "Meteo", "Weather"), ("risk", "⚠️", "Rischio", "Risk"), ("radar", "📡", "Radar", "Radar")]
     def subbar(cur):
         return '<div class="subbar">' + "".join(f'<button data-go="{k}"{on if k == cur else ""}><span class="ic">{ic}</span>{T(a, b)}</button>' for k, ic, a, b in SUBS) + '</div>'
     nav = "".join(f'<button data-t="{k}"{on if k == "map" else ""}><span class="ic">{ic}</span>{T(a, b)}</button>' for k, ic, a, b in tabs)
@@ -5876,7 +5882,7 @@ def render(points, metars, now, missing=(), sat=None, grid=None, apdata=None, da
 <title>Briefing meteo LIRU</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet"><style>{CSS}</style></head><body data-wx="{wx}">
 {GUARD_JS}{LANG_JS}
 {gate_html()}{tour_html()}
-<header class="appbar"><div class="ttl"><span class="sweep"></span><div><h1>Briefing meteo LIRU</h1><div class="mut sub">50 NM · {MODEL} · {now:%H:%M}Z · v10.80</div><div class="mut sub" id="eph-top"></div><div class="sub hnote">⚠ {T4("Solo indicativo · decide l'istruttore","Indicative only · instructor decides","Indicatif · décide l'instructeur","Indicativo · decide el instructor")}</div></div></div>
+<header class="appbar"><div class="ttl"><span class="sweep"></span><div><h1>Briefing meteo LIRU</h1><div class="mut sub">50 NM · {MODEL} · {now:%H:%M}Z · v10.81</div><div class="mut sub" id="eph-top"></div><div class="sub hnote">⚠ {T4("Solo indicativo · decide l'istruttore","Indicative only · instructor decides","Indicatif · décide l'instructeur","Indicativo · decide el instructor")}</div></div></div>
 <div class="rt">{age_js}<button id="rf" class="rf" aria-label="Aggiorna / Refresh" title="Aggiorna / Refresh">⟳</button><div class="lang"><button data-l="it">IT</button><button data-l="en">EN</button><button data-l="fr">FR</button><button data-l="es">ES</button></div></div></header>
 {banner_html(points, now)}
 <main>
