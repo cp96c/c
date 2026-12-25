@@ -3771,7 +3771,7 @@ return '<div class="brhead"><b>'+title+'</b><span class="pill2 c'+(o.cls!=null?o
 +bline(tr2("Pioggia","Rain"),rain,m.code?codeLvl(m.code):0)+(kind==="tg"?tgRows(m):"")+(ws&&!o.nowhy?'<div class="why">'+tr2("Fattori principali: ","Main factors: ")+ws+'</div>':'')+(r.lvl===0&&!o.nowhy?'<div class="s">'+tr2("Tutti i parametri sono nei limiti (verde): niente da segnalare.","All parameters within limits (green): nothing to report.")+'</div>':'')}
 var BRN={tg:"Touch and go training",cons:"Consolidation training",nav:"Navigation training"};
 function setBtn(k,lvl,txt){var b=document.querySelector('.tr[data-k="'+k+'"]');if(!b)return;b.className="tr c"+(lvl==null?"n":lvl)+(BRK===k?" sel":"");b.querySelector(".rk").textContent=txt}
-function brBtns(){["tg","cons","nav"].forEach(function(k){var b=document.querySelector('.tr[data-k="'+k+'"]');if(!b)return;var m=k==="tg"?D.br.liru:k==="cons"?(D.br.cbest||D.br.area):D.br.all,r=vfrRisk(k,m);
+function brBtns(){var rww=document.getElementById("rw-wrap");if(rww)rww.hidden=BRK!=="tg";["tg","cons","nav"].forEach(function(k){var b=document.querySelector('.tr[data-k="'+k+'"]');if(!b)return;var m=k==="tg"?D.br.liru:k==="cons"?(D.br.cbest||D.br.area):D.br.all,r=vfrRisk(k,m);
 if(TSEL){b.className="tr cn"+(BRK===k?" sel":"");b.querySelector(".rk").textContent=BRK===k?tr2("Calcolo…","Computing…"):tr2("Orario scelto: tocca per calcolare","Chosen time: tap to compute");return}
 b.className="tr c"+(r.lvl==null?"n":r.lvl)+(BRK===k?" sel":"");b.querySelector(".rk").textContent=tr2("Rischio stimato: ","Estimated risk: ")+lw(r.lvl)+(r.lvl>0&&r.why[0]?" · "+tr2(r.why[0][1],r.why[0][2]):"")})}
 function zones(){var out=[];AIRD.forEach(function(a){var near=false;a.r.forEach(function(r){r.forEach(function(q){var dy=(q[1]-C[0])*60,dx=(q[0]-C[1])*60*Math.cos(C[0]*Math.PI/180);if(Math.hypot(dx,dy)<=25)near=true})});if(near)out.push(a.n)});
@@ -3783,6 +3783,31 @@ var PEAKS=[["M. Soratte",42.2467,12.5083,2267],["M. Gennaro",42.0706,12.7961,417
 function nmD(a,b,c,d){var dy=(c-a)*60,dx=(d-b)*60*Math.cos((a+c)*Math.PI/360);return Math.hypot(dx,dy)}
 function brgD(a,b,c,d){var dy=(c-a),dx=(d-b)*Math.cos((a+c)*Math.PI/360);return (Math.atan2(dx,dy)*180/Math.PI+360)%360}
 function cmp8(x){return ["N","NE","E","SE","S","SW","W","NW"][Math.round(x/45)%8]}
+var RWT={LIRU:[["16",163],["34",343]],LIRA:[["15",150],["33",330]],LIRF:[["16L",163],["34R",343],["16R",163],["34L",343],["07",70],["25",250]],LIPE:[["12",120],["30",300]],LIPY:[["04",40],["22",220]],LIBP:[["05",50],["23",230]],LIRZ:[["01",10],["19",190]]};
+function nwBrg(a,b){var dl=(b[1]-a[1])*Math.PI/180*Math.cos((a[0]+b[0])/2*Math.PI/180),dp=(b[0]-a[0])*Math.PI/180;return (Math.atan2(dl,dp)*180/Math.PI+360)%360}
+function nwComp(wd,ws,h){var a=(wd-h)*Math.PI/180;return {hw:ws*Math.cos(a),xw:ws*Math.sin(a)}}
+function nwSvgRwy(code,wd,ws){var R=RWT[code],s='<svg viewBox="0 0 200 200" class="nwsv"><circle cx="100" cy="100" r="92" fill="#5f9a4e" stroke="#fff" stroke-width="2"/>',k;
+[["N",0],["E",90],["S",180],["W",270]].forEach(function(q){var a=q[1]*Math.PI/180;s+='<text x="'+(100+Math.sin(a)*80).toFixed(1)+'" y="'+(104-Math.cos(a)*80).toFixed(1)+'" fill="#fff" font-size="11" font-weight="800" text-anchor="middle">'+q[0]+'</text>'});
+var seen={};R.forEach(function(r){var hh=r[1]%180;if(seen[hh])return;seen[hh]=1;s+='<g transform="translate(100 100) rotate('+r[1]+')"><rect x="-9" y="-62" width="18" height="124" rx="2" fill="#2f353b"/><line x1="0" y1="-52" x2="0" y2="52" stroke="#fff" stroke-dasharray="7 6" stroke-width="1.6"/></g>'});
+if(wd!=null&&ws>1)s+='<g transform="translate(100 100) rotate('+wd+')"><path d="M0 -92 L9 -74 L3 -74 L3 -58 L-3 -58 L-3 -74 L-9 -74Z" fill="#ff4b4b" stroke="#fff" stroke-width="1.2" transform="rotate(180 0 -75)"/></g>';
+return s+'</svg>'}
+function nwPlane(trk,wd,ws){var s='<svg viewBox="0 0 200 200" class="nwsv"><circle cx="100" cy="100" r="92" fill="#1f3a5c" stroke="#fff" stroke-width="2"/>';
+[["N",0],["E",90],["S",180],["W",270]].forEach(function(q){var a=q[1]*Math.PI/180;s+='<text x="'+(100+Math.sin(a)*80).toFixed(1)+'" y="'+(104-Math.cos(a)*80).toFixed(1)+'" fill="#fff" font-size="11" font-weight="800" text-anchor="middle">'+q[0]+'</text>'});
+for(var k=0;k<360;k+=30){var a2=k*Math.PI/180;s+='<line x1="'+(100+Math.sin(a2)*92).toFixed(1)+'" y1="'+(100-Math.cos(a2)*92).toFixed(1)+'" x2="'+(100+Math.sin(a2)*85).toFixed(1)+'" y2="'+(100-Math.cos(a2)*85).toFixed(1)+'" stroke="#fff" stroke-opacity=".7"/>'}
+s+='<g transform="translate(100 100) rotate('+Math.round(trk)+') scale(2.2)"><path d="M0 -11 L3 -2 L13 3 L13 6 L3 4 L2 10 L5 12 L5 14 L0 13 L-5 14 L-5 12 L-2 10 L-3 4 L-13 6 L-13 3 L-3 -2Z" fill="#fff" stroke="#e0242c" stroke-width=".8"/></g>';
+if(wd!=null&&ws>1){for(var i=-1;i<=1;i++)s+='<g transform="translate(100 100) rotate('+wd+') translate('+(i*26)+' 0)"><path d="M0 -88 L0 -52" stroke="#ffd54f" stroke-width="3" stroke-linecap="round"/><path d="M-6 -60 L0 -50 L6 -60" fill="none" stroke="#ffd54f" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" transform="translate(0 0)"/></g>'}
+return s+'</svg>'}
+function navWindBlock(hl,R0,NP){var h0=hl[NP-1];if(!h0||!h0.time)return "";var key=TSEL||new Date().toISOString().slice(0,13)+":00",j=h0.time.indexOf(key);if(j<0)j=0;var g=function(h,n){return h&&h[n]&&h[n][j]!=null?h[n][j]:null},out="",b=R0.b,hh=h0.time[j].slice(11,16)+"Z";
+if(R0.bAp&&RWT[b]){var wd=g(h0,"wind_direction_10m"),ws=g(h0,"wind_speed_10m"),wg=g(h0,"wind_gusts_10m");out+='<div class="nwb"><div class="brhead"><b>'+tr2("Pista di destinazione ","Destination runway ")+esc(b)+'</b><span class="mut"> '+hh+'</span></div>';
+if(wd==null||ws==null)out+='<div class="s">'+tr2("Vento non disponibile.","Wind not available.")+'</div>';else{var rows="",bst=null,GQ={},RG=[];RWT[b].forEach(function(r){if(GQ[r[1]]){GQ[r[1]][0]+="/"+r[0]}else{GQ[r[1]]=[r[0],r[1]];RG.push(GQ[r[1]])}});RG.forEach(function(r){var c=nwComp(wd,ws,r[1]);if(!bst||c.hw>bst.c.hw)bst={r:r,c:c}});
+RG.forEach(function(r){var c=nwComp(wd,ws,r[1]),x=Math.round(Math.abs(c.xw)),hw=Math.round(c.hw);rows+='<div class="nwr'+(bst.r===r?" best":"")+'"><b>RWY '+r[0]+(bst.r===r?" ★":"")+'</b><span>'+Math.abs(hw)+" kt "+(hw>=0?tr2("prua","head"):tr2("coda","tail"))+" · "+x+" kt "+tr2("traverso","cross")+" "+(c.xw>0?tr2("da destra","from right"):tr2("da sinistra","from left"))+'</span></div>'});
+out+='<div class="nwg">'+nwSvgRwy(b,wd,ws)+'<div><div class="nwbig">'+Math.round(wd)+"° / "+Math.round(ws)+(wg!=null&&wg>ws+3?"G"+Math.round(wg):"")+' kt</div>'+rows+'</div></div><div class="s mut">'+tr2("Vento a 10 m del modello al punto di destinazione; piste indicative (non da carta ufficiale).","Model 10 m wind at the destination; approximate runways (not from an official chart).")+'</div>'}
+out+='</div>'}
+var A=R0.v[0].ll,B2=R0.v[R0.v.length-1].ll,trk=nwBrg(A,B2),w8=[];hl.forEach(function(h){var d=g(h,"wind_direction_850hPa"),s=g(h,"wind_speed_850hPa");if(d!=null&&s!=null)w8.push([d,s])});
+if(w8.length){var u=0,v=0;w8.forEach(function(q){u+=-q[1]*Math.sin(q[0]*Math.PI/180);v+=-q[1]*Math.cos(q[0]*Math.PI/180)});u/=w8.length;v/=w8.length;var sp=Math.hypot(u,v),dr=(Math.atan2(-u,-v)*180/Math.PI+360)%360,c=nwComp(dr,sp,trk),hw=Math.round(c.hw),xw=Math.round(Math.abs(c.xw)),dev=sp>1?Math.round(Math.abs(Math.asin(Math.max(-1,Math.min(1,c.xw/110)))*180/Math.PI)):0;
+out+='<div class="nwb"><div class="brhead"><b>'+tr2("In quota · 850 hPa (~5000 ft)","Aloft · 850 hPa (~5000 ft)")+'</b><span class="mut"> '+hh+'</span></div><div class="nwg">'+nwPlane(trk,dr,sp)+'<div><div class="nwbig">'+Math.round(dr)+"° / "+Math.round(sp)+' kt</div><div class="nwr"><b>'+tr2("Rotta ","Track ")+Math.round(trk)+'°</b><span>'+Math.abs(hw)+" kt "+(hw>=0?tr2("vento in prua","headwind"):tr2("vento in coda","tailwind"))+'</span></div><div class="nwr"><b>'+tr2("Traverso","Crosswind")+'</b><span>'+xw+" kt "+(c.xw>0?tr2("da destra","from the right"):tr2("da sinistra","from the left"))+" · "+tr2("deriva ~","drift ~")+dev+'°</span></div></div></div><div class="s mut">'+tr2("Frecce gialle = direzione verso cui soffia il vento. Media dei punti della rotta; stima del modello, solo indicativa.","Yellow arrows = direction the wind blows towards. Average over the route points; model estimate, indicative only.")+'</div></div>'}
+else out+='<div class="s">'+tr2("Vento a 850 hPa non disponibile per questo modello.","850 hPa wind not available for this model.")+'</div>';
+return out}
 function orogBlock(m,pts,title){if(!m||!pts||!pts.length)return "";var R=25,near=[];
 PEAKS.forEach(function(p){var best=null;pts.forEach(function(q){var d=nmD(q[0],q[1],p[1],p[2]);if(!best||d<best.d)best={d:d,q:q}});if(best.d<=R)near.push({n:p[0],ft:p[3],d:best.d,b:brgD(best.q[0],best.q[1],p[1],p[2]),q:best.q})});
 near.sort(function(a,b){return a.d-b.d});var lv=0,out=[],r0=Math.round;
@@ -3817,7 +3842,7 @@ ms.forEach(function(m,i){var r=vfrRisk("nav",m),isEnd=(i===0||i===NP-1||pts[i].k
 .bindTooltip(pts[i].n||"",{permanent:isEnd&&!!pts[i].n,direction:"top"})});
 var nb=document.querySelector('.tr[data-k="nav"]');nb.className="tr c"+lvl+" sel";nb.querySelector(".rk").textContent=tr2("Rischio stimato: ","Estimated risk: ")+lw(lvl);
 BRR=function(){var u=D.models_name||used;brFill(slotNote()+'<div class="brhead"><b>'+R0.v.map(function(q){return q.n}).join(" → ")+'</b><span class="pill2 c'+lvl+'">'+tr2("Rischio: ","Risk: ")+lw(lvl)+'</span></div><div class="s">'+tr2("Modello prevalente: ","Prevailing model: ")+esc(D.br.bestName||used)
-+tr2(" · dati delle prossime 3 ore sui punti della rotta.", " · data for the next 3 hours at points along the route.")+'</div>'+briefBlock("nav",ms[0],tr2("Partenza ","Departure ")+a)+(D.aps[a]?stHtml(a):"")+briefBlock("nav",route,tr2("Rotta (peggiore tra i punti intermedi)","Route (worst of the intermediate points)"))+orogBlock(worstOf(ms),pts.map(function(q){return [q.lat,q.lon]}),tr2("Orografia lungo la rotta","Terrain along the route"))+briefBlock("nav",ms[NP-1],tr2("Destinazione ","Destination ")+b)+(B?stHtml(b):"")+rdrBlock(pts.map(function(q,i){return {n:i===0?tr2("Partenza ","Departure ")+a:i===NP-1?tr2("Destinazione ","Destination ")+b:q.n||tr2("Rotta ","Route ")+i,lat:q.lat,lon:q.lon}}),"nav")+vfrBox("nav",[["DEP",a,[0]],["ENR",tr2("Rotta","Route"),pts.map(function(q,i){return i}).slice(1,NP-1)],["ARR",b,[NP-1]]],hl,TSEL||new Date().toISOString().slice(0,13)+":00",tr2("Navigation – rischi e briefing","Navigation – risks and briefing")))};BRR()})
++tr2(" · dati delle prossime 3 ore sui punti della rotta.", " · data for the next 3 hours at points along the route.")+'</div>'+briefBlock("nav",ms[0],tr2("Partenza ","Departure ")+a)+(D.aps[a]?stHtml(a):"")+briefBlock("nav",route,tr2("Rotta (peggiore tra i punti intermedi)","Route (worst of the intermediate points)"))+briefBlock("nav",ms[NP-1],tr2("Destinazione ","Destination ")+b)+(B?stHtml(b):"")+navWindBlock(hl,R0,NP)+rdrBlock(pts.map(function(q,i){return {n:i===0?tr2("Partenza ","Departure ")+a:i===NP-1?tr2("Destinazione ","Destination ")+b:q.n||tr2("Rotta ","Route ")+i,lat:q.lat,lon:q.lon}}),"nav")+vfrBox("nav",[["DEP",a,[0]],["ENR",tr2("Rotta","Route"),pts.map(function(q,i){return i}).slice(1,NP-1)],["ARR",b,[NP-1]]],hl,TSEL||new Date().toISOString().slice(0,13)+":00",tr2("Navigation – rischi e briefing","Navigation – risks and briefing")))};BRR()})
 .catch(function(e){BRR=function(){brFill('<div class="s">'+tr2("Dati non disponibili per la rotta: ","Data not available for the route: ")+esc(e&&e.message||e)+'</div>')};BRR()})}
 function consBlock(c0,keys,o){o=o||{};var DC=c0||D.cons,KS=keys||CONSK;if(!DC||!DC.t||!DC.t.length)return "";var T0=DC.t,N=Math.min(6,T0.length),hz=function(i){return T0[i].slice(11,16)+"Z"},
 LV=[tr2("attività possibile","activity possible"),tr2("limitata","limited"),tr2("non possibile","not possible")],CL=DC.cl||[0,1,3],
@@ -3864,7 +3889,7 @@ if(KS.length>1)if(!ok.length)txt.push(tr2("Settore migliore: ","Best sector: ")+
 txt.push(tr2("Decisione finale al pilota/istruttore: verificare meteo reale, spazi aerei e briefing ufficiale.","Final decision rests with the pilot/instructor: check actual weather, airspace and official briefing."));
 h+='<div class="cb-br"><b>'+tr2("Briefing","Briefing")+'</b><p>'+txt.map(esc).join(" ")+'</p></div>';
 return h+'<div class="s tip">'+tr2("Verde: attività possibile. Giallo: limitata. Rosso: non possibile. Stima del modello da nubi, precipitazioni, raffiche, zero termico e CAPE.","Green: activity possible. Yellow: limited. Red: not possible. Model estimate from cloud, precipitation, gusts, freezing level and CAPE.")+'</div></div>'}
-var NVARS="wind_direction_10m,precipitation,weather_code,cape,temperature_2m,dew_point_2m,wind_speed_10m,wind_gusts_10m,cloud_cover_low,cloud_cover_mid,cloud_cover_high,freezing_level_height,visibility",TSEL="",BRC={},CONSD=null;Object.defineProperty(window,"__tsel",{get:function(){return TSEL}});
+var NVARS="wind_direction_10m,precipitation,weather_code,cape,temperature_2m,dew_point_2m,wind_speed_10m,wind_gusts_10m,cloud_cover_low,cloud_cover_mid,cloud_cover_high,freezing_level_height,visibility,wind_speed_850hPa,wind_direction_850hPa",TSEL="",BRC={},CONSD=null;Object.defineProperty(window,"__tsel",{get:function(){return TSEL}});
 function tgHour(sd){var st=sd.hs[0].time.indexOf(sd.key),m0=tgM0(sd);return {r:vfrRisk("tg",m0||sd.area),hh:st>=0?sd.key.slice(11,16)+"Z":""}}
 function spotAt(t){var r=(D.spot||[]).filter(function(x){return x.t===t})[0];return r&&r.l?r:null}
 function tgM0(sd){var st=sd.hs[0].time.indexOf(sd.key),m=st>=0?worstOf(sd.hs.map(function(h){return hourM(h,st)})):null,sp=spotAt(sd.key);if(m&&sp)m.spot=sp.l;return m}
@@ -4948,7 +4973,7 @@ def util_html():
     """Sezione utility per istruttori: conversioni, carburante, componenti del vento."""
     return f"""<div class="card ut"><h2>🧰 {T4("Utility per istruttori", "Instructor utilities", "Utilitaires pour instructeurs", "Utilidades para instructores")}</h2>
 <div class="s">{T4("Strumenti di calcolo rapido. Valori indicativi: fanno fede il manuale di volo e i dati reali dell'aeromobile.", "Quick calculators. Indicative values: the flight manual and real aircraft data prevail.", "Calculs rapides. Valeurs indicatives : le manuel de vol et les données réelles de l'avion font foi.", "Cálculos rápidos. Valores indicativos: prevalecen el manual de vuelo y los datos reales de la aeronave.")}</div>
-<div class="ut-nav" id="ut-nav"><button type="button" data-u="cv" class="on">{T4("Conversioni", "Conversions", "Conversions", "Conversiones")}</button><button type="button" data-u="fu">{T4("Carburante", "Fuel", "Carburant", "Combustible")}</button><button type="button" data-u="wc">{T4("Vento al traverso", "Crosswind", "Vent traversier", "Viento cruzado")}</button><button type="button" data-u="ch">{T4("Cartina", "Chart", "Carte", "Carta")}</button></div>
+<div class="ut-nav" id="ut-nav"><button type="button" data-u="cv" class="on"><i>⇄</i>{T4("Conversioni", "Conversions", "Conversions", "Conversiones")}</button><button type="button" data-u="fu"><i>⛽</i>{T4("Carburante", "Fuel", "Carburant", "Combustible")}</button><button type="button" data-u="wc"><i>🧭</i>{T4("Vento al traverso", "Crosswind", "Vent traversier", "Viento cruzado")}</button><button type="button" data-u="ch"><i>🗺️</i>{T4("Cartina", "Chart", "Carte", "Carta")}</button></div>
 <div class="ut-p" id="ut-cv">
 <div class="ut-cats" id="ut-cats"></div>
 <div class="ut-row"><input type="number" id="ut-v" value="1" step="any" inputmode="decimal"><select id="ut-u"></select></div>
@@ -5578,6 +5603,20 @@ def office_html(points, center, h_all, td, now, risks, frz_ft, charts=None, swl_
 
 
 CSS += r"""
+.card.ut{max-width:720px;margin-left:auto;margin-right:auto}
+#ut-nav{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:12px 0}
+#ut-nav button{border-radius:14px;padding:10px 4px;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:12.5px;line-height:1.15;text-align:center}
+#ut-nav button i{font-style:normal;font-size:20px}
+.ut-cats{flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px;-webkit-overflow-scrolling:touch;scrollbar-width:none}.ut-cats::-webkit-scrollbar{display:none}
+.ut-cats button{flex:none;padding:6px 12px;font-size:12.5px;border-width:1px}
+#ut-cv .ut-row{display:grid;grid-template-columns:1.3fr 1fr;gap:10px}
+#ut-cv .ut-row input{font-size:24px;font-weight:800;padding:12px}#ut-cv .ut-row select{font-size:18px}
+.ut-out{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}.ut-out .ut-c{padding:10px 12px}.ut-out .ut-c b{font-size:21px;margin-top:2px}
+@media(max-width:420px){#ut-nav{grid-template-columns:repeat(2,1fr)}}
+"""
+CSS += r"""
+.nwb{margin:10px 0;padding:8px 0;border-top:1px solid rgba(128,128,128,.3)}.nwg{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.nwsv{width:150px;height:150px;flex:none}
+.nwbig{font-size:20px;font-weight:800;margin-bottom:4px}.nwr{display:flex;flex-direction:column;margin:3px 0;font-size:13px}.nwr.best b{color:#1f8a4c}
 .gn-chip{position:absolute;left:8px;right:8px;top:56px;font-size:11px !important;z-index:900;background:rgba(20,28,38,.88);color:#fff;border-radius:10px;padding:6px 10px;font-size:12px;line-height:1.35;pointer-events:none}
 .gn-chip .gn-s{display:block;opacity:.7;font-size:10.5px}.gn-star{color:#fff;font-size:20px;text-shadow:0 0 3px #000,0 0 6px #e5202e;transform:translate(-9px,-12px)}
 """
@@ -5743,7 +5782,7 @@ def render(points, metars, now, missing=(), sat=None, grid=None, apdata=None, da
 <title>Briefing meteo LIRU</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet"><style>{CSS}</style></head><body data-wx="{wx}">
 {GUARD_JS}{LANG_JS}
 {gate_html()}{tour_html()}
-<header class="appbar"><div class="ttl"><span class="sweep"></span><div><h1>Briefing meteo LIRU</h1><div class="mut sub">50 NM · {MODEL} · {now:%H:%M}Z · v10.66</div><div class="mut sub" id="eph-top"></div><div class="sub hnote">⚠ {T4("Solo indicativo · decide l'istruttore","Indicative only · instructor decides","Indicatif · décide l'instructeur","Indicativo · decide el instructor")}</div></div></div>
+<header class="appbar"><div class="ttl"><span class="sweep"></span><div><h1>Briefing meteo LIRU</h1><div class="mut sub">50 NM · {MODEL} · {now:%H:%M}Z · v10.67</div><div class="mut sub" id="eph-top"></div><div class="sub hnote">⚠ {T4("Solo indicativo · decide l'istruttore","Indicative only · instructor decides","Indicatif · décide l'instructeur","Indicativo · decide el instructor")}</div></div></div>
 <div class="rt">{age_js}<button id="rf" class="rf" aria-label="Aggiorna / Refresh" title="Aggiorna / Refresh">⟳</button><div class="lang"><button data-l="it">IT</button><button data-l="en">EN</button><button data-l="fr">FR</button><button data-l="es">ES</button></div></div></header>
 {banner_html(points, now)}
 <main>
@@ -5752,7 +5791,7 @@ def render(points, metars, now, missing=(), sat=None, grid=None, apdata=None, da
 <div class="s tip">{T("Tocca una tessera per capire cosa significa e vedere la prospettiva oraria.", "Tap a tile to see what it means and its hourly outlook.")}</div></div>{eph_card()}
 
 <div class="card" id="notam-card" hidden><h2>NOTAM · <span id="nt-ap">LIRU</span></h2><div id="nt-b"></div><div class="s">{T("Indicativi, da servizio esterno: fa fede solo il NOTAM ufficiale.", "Indicative, from an external service: only the official NOTAM is authoritative.")}</div></div>
-<div class="mut hint">{T("Tocca un settore sulla mappa per METAR/TAF fittizi e immagine prevista.", "Tap a sector on the map for fictitious METAR/TAF and the forecast image.")}</div>{foot}</div><div class="dk-p" id="dk-ps" hidden><button type="button" class="dk-back" id="dk-back">← {T("Indietro", "Back")}</button>{cards}</div><div class="dk-p" id="dk-pt" hidden>{briefing_html()}{rwblk}{foot_s}</div></div></div></section>
+<div class="mut hint">{T("Tocca un settore sulla mappa per METAR/TAF fittizi e immagine prevista.", "Tap a sector on the map for fictitious METAR/TAF and the forecast image.")}</div>{foot}</div><div class="dk-p" id="dk-ps" hidden><button type="button" class="dk-back" id="dk-back">← {T("Indietro", "Back")}</button>{cards}</div><div class="dk-p" id="dk-pt" hidden>{briefing_html()}<div id="rw-wrap" hidden>{rwblk}</div>{foot_s}</div></div></div></section>
 <section id="t-office" class="tab">{subbar("office")}{office}{foot_s}</section>
 <section id="t-risk" class="tab">{subbar("risk")}{risk_html()}{foot_s}</section>
 <section id="t-util" class="tab">{util_html()}{foot_s}</section>

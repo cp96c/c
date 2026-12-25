@@ -502,6 +502,26 @@ TR.update({
 "very high": ("très élevée", "muy alta"),
 "Initiation ×": ("Initiation ×", "Iniciación ×"),
 })
+TR.update({
+"850 hPa wind not available for this model.": ("Vent à 850 hPa non disponible pour ce modèle.", "Viento a 850 hPa no disponible para este modelo."),
+"Aloft · 850 hPa (~5000 ft)": ("En altitude · 850 hPa (~5000 ft)", "En altura · 850 hPa (~5000 ft)"),
+"Crosswind": ("Vent traversier", "Viento cruzado"),
+"Destination runway ": ("Piste de destination ", "Pista de destino "),
+"Model 10 m wind at the destination; approximate runways (not from an official chart).": ("Vent du modèle à 10 m à destination ; pistes indicatives (pas d'une carte officielle).", "Viento del modelo a 10 m en destino; pistas indicativas (no de una carta oficial)."),
+"Track ": ("Route ", "Ruta "),
+"Wind not available.": ("Vent non disponible.", "Viento no disponible."),
+"Yellow arrows = direction the wind blows towards. Average over the route points; model estimate, indicative only.": ("Flèches jaunes = direction vers laquelle souffle le vent. Moyenne des points de la route ; estimation du modèle, indicative.", "Flechas amarillas = dirección hacia la que sopla el viento. Media de los puntos de la ruta; estimación del modelo, solo indicativa."),
+"cross": ("traversier", "cruzado"),
+"drift ~": ("dérive ~", "deriva ~"),
+"from left": ("de la gauche", "de la izquierda"),
+"from right": ("de la droite", "de la derecha"),
+"from the left": ("de la gauche", "de la izquierda"),
+"from the right": ("de la droite", "de la derecha"),
+"head": ("face", "frente"),
+"headwind": ("vent de face", "viento de frente"),
+"tail": ("arrière", "cola"),
+"tailwind": ("vent arrière", "viento de cola"),
+})
 FR = {k: v[0] for k, v in TR.items() if v[0]}
 ES = {k: v[1] for k, v in TR.items() if v[1]}
 
