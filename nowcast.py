@@ -3589,7 +3589,7 @@ var APR=L.layerGroup().addTo(map);
 var setAnim=function(on){document.body.classList.toggle("noanim",!on)};
 try{if(localStorage.getItem("an")==="0"){$("an").checked=false;setAnim(false)}}catch(e){}
 $("an").onchange=function(){setAnim(this.checked);try{localStorage.setItem("an",this.checked?"1":"0")}catch(e){}};
-var APM=null,APW={},AFG=[],AN=null,NG=13;
+var APM=null,APW={},AFG=[],AN=null,NG=9;
 function destp(la,lo,b,r){var a=b*Math.PI/180;return [la+r*Math.cos(a)/60,lo+r*Math.sin(a)/(60*Math.cos(la*Math.PI/180))]}
 function pillIcon(k,c,t,ag){return L.divIcon({className:"sl",iconSize:[0,0],html:'<div class="pill k'+(c==null?"n":c)+'"><b>'+k+'</b>'+(t?'<span>'+t+'</span>':'')+(t&&ag?'<small>'+ag[0]+'/'+ag[1]+'</small>':'')+'</div>'})}
 function cls(c){var r=D.rk[c];return r>=9?3:r>=6?2:r>=3?1:0}
@@ -5222,14 +5222,24 @@ o.innerHTML=cell(Q(["Tempo al PNR","Time to PNR","Temps au PNR","Tiempo al PNR"]
 })();
 """+"</script>"
 
-OMC_JS = r"""<script>(function(){var f=window.fetch,C={},P={},TTL=900000,H={"Content-Type":"application/json"};try{C=JSON.parse(localStorage.getItem("omc")||"{}");var now0=Date.now();Object.keys(C).forEach(function(k){if(now0-C[k].t>3600000)delete C[k]})}catch(e){C={}}
-function sv(){try{var k=Object.keys(C).sort(function(a,b){return C[b].t-C[a].t}),o={},n=0;for(var i=0;i<k.length;i++){n+=C[k[i]].b.length;if(n>2500000)break;o[k[i]]=C[k[i]]}localStorage.setItem("omc",JSON.stringify(o))}catch(e){}}
+OMC_JS = r"""<script>(function(){var f=window.fetch,C={},P={},TTL=900000,H={"Content-Type":"application/json"};
+try{C=JSON.parse(localStorage.getItem("omc2")||"{}");var n0=Date.now();Object.keys(C).forEach(function(k){if(n0-C[k].t>3600000)delete C[k]})}catch(e){C={}}
+function sv(){try{var k=Object.keys(C).sort(function(a,b){return C[b].t-C[a].t}),o={},n=0;for(var i=0;i<k.length;i++){n+=JSON.stringify(C[k[i]]).length;if(n>2500000)break;o[k[i]]=C[k[i]]}localStorage.setItem("omc2",JSON.stringify(o))}catch(e){}}
+function prm(s){var q=s.split("?")[1]||"",m={};q.split("&").forEach(function(p){var i=p.indexOf("=");if(i>0)m[p.slice(0,i)]=p.slice(i+1)});return m}
+function chunk(url){if(P[url])return P[url];var go=function(n){return f(url).then(function(r){if(r.status===429&&n<2)return new Promise(function(z){setTimeout(z,1500*(n+1))}).then(function(){return go(n+1)});return r})};
+P[url]=go(0).then(function(r){return r.text().then(function(b){if(!r.ok)return{s:r.status,b:b};var j=JSON.parse(b);return{s:200,a:Array.isArray(j)?j:[j]}})});P[url].then(function(){delete P[url]},function(){delete P[url]});return P[url]}
+function out(a,one,st){return new Response(JSON.stringify(one?a[0]:a),{status:st||200,headers:H})}
 window.fetch=function(u,o){var s=typeof u==="string"?u:(u&&u.url)||"";if(s.indexOf("api.open-meteo.com")<0||(o&&o.method&&o.method!=="GET"))return f.apply(this,arguments);
-var c=C[s];if(c&&Date.now()-c.t<TTL)return Promise.resolve(new Response(c.b,{status:200,headers:H}));
-if(!P[s]){var go=function(n){return f(s).then(function(r){if(r.status===429&&n<2)return new Promise(function(z){setTimeout(z,1500*(n+1))}).then(function(){return go(n+1)});return r})};
-P[s]=go(0).then(function(r){return r.text().then(function(b){if(r.ok){C[s]={t:Date.now(),b:b};sv();return{b:b,s:200}}var st=C[s];return st?{b:st.b,s:200}:{b:b,s:r.status}})},function(e){var st=C[s];if(st)return{b:st.b,s:200};throw e});
-P[s].then(function(){delete P[s]},function(){delete P[s]})}
-return P[s].then(function(x){return new Response(x.b,{status:x.s,headers:H})})}})();</script>"""
+var m=prm(s);if(!m.latitude||!m.longitude)return f.apply(this,arguments);var la=m.latitude.split(","),lo=m.longitude.split(",");if(la.length!==lo.length)return f.apply(this,arguments);
+var rest=Object.keys(m).filter(function(k){return k!=="latitude"&&k!=="longitude"}).map(function(k){return k+"="+m[k]}).join("&"),sig=Object.keys(m).filter(function(k){return k!=="latitude"&&k!=="longitude"}).sort().map(function(k){return k+"="+m[k]}).join("&"),
+base=s.split("?")[0],now=Date.now(),keys=la.map(function(x,i){return x+","+lo[i]+"|"+sig}),need=[],seen={};
+keys.forEach(function(k,i){var c=C[k];if(c&&now-c.t<TTL)return;if(!seen[k]){seen[k]=1;need.push(i)}});
+var one=la.length===1,fin=function(){return out(keys.map(function(k){return C[k].b}),one)};
+if(!need.length)return Promise.resolve(fin());
+var ps=[];for(var a=0;a<need.length;a+=80){(function(ix){var url=base+"?latitude="+ix.map(function(i){return la[i]}).join(",")+"&longitude="+ix.map(function(i){return lo[i]}).join(",")+"&"+rest;
+ps.push(chunk(url).then(function(r){if(r.s===200&&r.a.length===ix.length){ix.forEach(function(i,q){C[keys[i]]={t:Date.now(),b:r.a[q]}});return null}return r}))})(need.slice(a,a+80))}
+return Promise.all(ps).then(function(rs){var bad=rs.filter(function(x){return x})[0];sv();if(!bad)return fin();
+if(keys.every(function(k){return C[k]}))return fin();return new Response(bad.b||"{}",{status:bad.s||502,headers:H})})}})();</script>"""
 
 GUARD_JS = r"""<script>(function(){try{if(window.top!==window.self){window.top.location.href=location.href}}catch(e){document.documentElement.style.display="none"}
 var h=location.hostname,ok=h==="cp96c.github.io"||h==="localhost"||h==="127.0.0.1"||location.protocol==="file:";if(ok)return;
@@ -6009,7 +6019,7 @@ def render(points, metars, now, missing=(), sat=None, grid=None, apdata=None, da
 <title>Briefing meteo LIRU</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet"><style>{CSS}</style></head><body data-wx="{wx}">
 {GUARD_JS}{OMC_JS}{LANG_JS}
 {gate_html()}{tour_html()}
-<header class="appbar"><div class="ttl"><span class="sweep"></span><div><h1>Briefing meteo LIRU</h1><div class="mut sub">50 NM · {MODEL} · {now:%H:%M}Z · v10.87</div><div class="mut sub" id="eph-top"></div><div class="sub hnote">⚠ {T4("Solo indicativo · decide l'istruttore","Indicative only · instructor decides","Indicatif · décide l'instructeur","Indicativo · decide el instructor")}</div></div></div>
+<header class="appbar"><div class="ttl"><span class="sweep"></span><div><h1>Briefing meteo LIRU</h1><div class="mut sub">50 NM · {MODEL} · {now:%H:%M}Z · v10.89</div><div class="mut sub" id="eph-top"></div><div class="sub hnote">⚠ {T4("Solo indicativo · decide l'istruttore","Indicative only · instructor decides","Indicatif · décide l'instructeur","Indicativo · decide el instructor")}</div></div></div>
 <div class="rt">{age_js}<button id="rf" class="rf" aria-label="Aggiorna / Refresh" title="Aggiorna / Refresh">⟳</button><div class="lang"><button data-l="it">IT</button><button data-l="en">EN</button><button data-l="fr">FR</button><button data-l="es">ES</button></div></div></header>
 {banner_html(points, now)}
 <main>
