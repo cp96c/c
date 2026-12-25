@@ -5222,6 +5222,14 @@ o.innerHTML=cell(Q(["Tempo al PNR","Time to PNR","Temps au PNR","Tiempo al PNR"]
 })();
 """+"</script>"
 
+OMC_JS = r"""<script>(function(){var f=window.fetch,C={},P={},TTL=900000,H={"Content-Type":"application/json"};
+window.fetch=function(u,o){var s=typeof u==="string"?u:(u&&u.url)||"";if(s.indexOf("api.open-meteo.com")<0||(o&&o.method&&o.method!=="GET"))return f.apply(this,arguments);
+var c=C[s];if(c&&Date.now()-c.t<TTL)return Promise.resolve(new Response(c.b,{status:200,headers:H}));
+if(!P[s]){var go=function(n){return f(s).then(function(r){if(r.status===429&&n<2)return new Promise(function(z){setTimeout(z,1500*(n+1))}).then(function(){return go(n+1)});return r})};
+P[s]=go(0).then(function(r){return r.text().then(function(b){if(r.ok){C[s]={t:Date.now(),b:b};return{b:b,s:200}}var st=C[s];return st?{b:st.b,s:200}:{b:b,s:r.status}})},function(e){var st=C[s];if(st)return{b:st.b,s:200};throw e});
+P[s].then(function(){delete P[s]},function(){delete P[s]})}
+return P[s].then(function(x){return new Response(x.b,{status:x.s,headers:H})})}})();</script>"""
+
 GUARD_JS = r"""<script>(function(){try{if(window.top!==window.self){window.top.location.href=location.href}}catch(e){document.documentElement.style.display="none"}
 var h=location.hostname,ok=h==="cp96c.github.io"||h==="localhost"||h==="127.0.0.1"||location.protocol==="file:";if(ok)return;
 document.addEventListener("DOMContentLoaded",function(){var b=document.createElement("div");b.setAttribute("style","position:fixed;z-index:99999;top:0;left:0;right:0;padding:12px;background:#000;color:#ff4b4b;font:700 15px sans-serif;text-align:center");
@@ -5998,9 +6006,9 @@ def render(points, metars, now, missing=(), sat=None, grid=None, apdata=None, da
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Briefing meteo LIRU</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet"><style>{CSS}</style></head><body data-wx="{wx}">
-{GUARD_JS}{LANG_JS}
+{GUARD_JS}{OMC_JS}{LANG_JS}
 {gate_html()}{tour_html()}
-<header class="appbar"><div class="ttl"><span class="sweep"></span><div><h1>Briefing meteo LIRU</h1><div class="mut sub">50 NM · {MODEL} · {now:%H:%M}Z · v10.85</div><div class="mut sub" id="eph-top"></div><div class="sub hnote">⚠ {T4("Solo indicativo · decide l'istruttore","Indicative only · instructor decides","Indicatif · décide l'instructeur","Indicativo · decide el instructor")}</div></div></div>
+<header class="appbar"><div class="ttl"><span class="sweep"></span><div><h1>Briefing meteo LIRU</h1><div class="mut sub">50 NM · {MODEL} · {now:%H:%M}Z · v10.86</div><div class="mut sub" id="eph-top"></div><div class="sub hnote">⚠ {T4("Solo indicativo · decide l'istruttore","Indicative only · instructor decides","Indicatif · décide l'instructeur","Indicativo · decide el instructor")}</div></div></div>
 <div class="rt">{age_js}<button id="rf" class="rf" aria-label="Aggiorna / Refresh" title="Aggiorna / Refresh">⟳</button><div class="lang"><button data-l="it">IT</button><button data-l="en">EN</button><button data-l="fr">FR</button><button data-l="es">ES</button></div></div></header>
 {banner_html(points, now)}
 <main>
