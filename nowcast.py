@@ -3876,13 +3876,7 @@ KS.forEach(function(k){var seen={},rows="";for(var i=0;i<N;i++){(at(k,i).th||[])
 Object.keys(seen).sort(function(a,b){return seen[b].l-seen[a].l||seen[a].f-seen[b].f}).forEach(function(q){var t=seen[q];any=true;rows+='<div class="cb-r"><i class="bd c'+CL[t.l]+'"></i><span><b>'+esc(tr2(t.w[0],t.w[1]))+'</b> <span class="s">'+(t.f===t.e?hz(t.f):hz(t.f)+"–"+hz(t.e))+'</span></span></div>'});
 if(rows)th+='<div class="cb-sec"><b>'+pname(k)+'</b>'+rows+'</div>'});
 th+=any?'':'<div class="s">'+tr2("Nessuna minaccia rilevata in "+KS.map(pname).join(", ")+".","No threats detected in "+KS.map(pname).join(", ")+".")+'</div>';h+=th+'</div>';
-if(o.vfr){var lvAt=function(i){return Math.max.apply(null,KS.map(function(k){return at(k,i).l}))},wr=function(i){var bk=KS[0];KS.forEach(function(k){if(at(k,i).l>at(bk,i).l)bk=k});var x=at(bk,i);return tr2(x.w[0],x.w[1])},l0=lvAt(0),vt=[];
-vt.push(tr2("Ora: rischio ","Now: risk ")+lw(l0)+(l0>0?" ("+wr(0)+")":"")+".");var fd=-1;for(var i=1;i<N;i++){if(lvAt(i)>l0){fd=i;break}}
-if(fd>=0)vt.push(tr2("Peggioramento alle ","Deterioration at ")+hz(fd)+": "+tr2("rischio ","risk ")+lw(lvAt(fd))+" ("+wr(fd)+").");
-else if(l0>0){var fb=-1;for(var i=1;i<N;i++){if(lvAt(i)<l0){fb=i;break}}vt.push(fb>=0?tr2("Miglioramento alle ","Improvement at ")+hz(fb)+": "+tr2("rischio ","risk ")+lw(lvAt(fb))+".":tr2("Nessun miglioramento nelle prossime ","No improvement in the next ")+N+" h.")}
-else vt.push(tr2("Nessun peggioramento significativo nelle prossime ","No significant deterioration in the next ")+N+" h.");
-var bs=-1,bl=0,cs0=-1;for(var i=0;i<=N;i++){if(i<N&&lvAt(i)<=1){if(cs0<0)cs0=i}else{if(cs0>=0&&i-cs0>bl){bl=i-cs0;bs=cs0}cs0=-1}}
-vt.push(bl>0?tr2("Finestra più favorevole (rischio al massimo moderato): ","Best window (risk at most moderate): ")+hz(bs)+(bl>1?"–"+hz(bs+bl-1):"")+".":tr2("Nessuna finestra con rischio moderato o inferiore nelle prossime ","No window with moderate or lower risk in the next ")+N+" h.");
+if(o.vfr){var vt=[];
 vt.push(tr2("Decisione finale al pilota/istruttore: verificare meteo reale, spazi aerei e briefing ufficiale.","Final decision rests with the pilot/instructor: check actual weather, airspace and official briefing."));
 h+='<div class="cb-br"><b>'+tr2("Briefing","Briefing")+'</b><p>'+vt.map(esc).join(" ")+'</p></div>';return h+'</div>'}
 /* briefing testuale */
@@ -6037,7 +6031,7 @@ def render(points, metars, now, missing=(), sat=None, grid=None, apdata=None, da
 <title>Briefing meteo LIRU</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet"><style>{CSS}</style></head><body data-wx="{wx}">
 {GUARD_JS}{OMC_JS}{LANG_JS}{THEME_JS}
 {gate_html()}{tour_html()}
-<header class="appbar"><div class="ttl"><span class="sweep"></span><div><h1>Briefing meteo LIRU</h1><div class="mut sub">50 NM · {MODEL} · {now:%H:%M}Z · v10.94</div><div class="mut sub" id="eph-top"></div><div class="sub hnote">⚠ {T4("Solo indicativo · decide l'istruttore","Indicative only · instructor decides","Indicatif · décide l'instructeur","Indicativo · decide el instructor")}</div></div></div>
+<header class="appbar"><div class="ttl"><span class="sweep"></span><div><h1>Briefing meteo LIRU</h1><div class="mut sub">50 NM · {MODEL} · {now:%H:%M}Z · v10.95</div><div class="mut sub" id="eph-top"></div><div class="sub hnote">⚠ {T4("Solo indicativo · decide l'istruttore","Indicative only · instructor decides","Indicatif · décide l'instructeur","Indicativo · decide el instructor")}</div></div></div>
 <div class="rt">{age_js}<button id="rf" class="rf" aria-label="Aggiorna / Refresh" title="Aggiorna / Refresh">⟳</button><button id="thm" class="rf" type="button" aria-label="Schermo / Screen" title="Schermo / Screen">◐</button><div class="lang"><button data-l="it">IT</button><button data-l="en">EN</button><button data-l="fr">FR</button><button data-l="es">ES</button></div></div></header>
 {banner_html(points, now)}
 <main>
