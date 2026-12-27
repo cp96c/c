@@ -2,12 +2,14 @@ name: rilancia-cruscotto
 
 # Rilancio automatico (richiesto esplicitamente dal proprietario):
 # quando "aggiorna-cruscotto" finisce, questo flusso aspetta 25 minuti e ne avvia una nuova.
+# Ogni giro programma il successivo da solo (gli avvii fatti con il token non fanno partire altri flussi a catena).
 # Interruttore: impostare la variabile del repository RILANCIA = off
 # (Settings -> Secrets and variables -> Actions -> Variables) per fermarlo subito.
 on:
   workflow_run:
     workflows: ["aggiorna-cruscotto"]
     types: [completed]
+  workflow_dispatch:
 
 permissions:
   actions: write
@@ -19,7 +21,7 @@ concurrency:
 
 jobs:
   rilancia:
-    if: ${{ vars.RILANCIA != 'off' && github.event.workflow_run.head_branch == 'main' }}
+    if: ${{ vars.RILANCIA != 'off' && (github.event_name == 'workflow_dispatch' || github.event.workflow_run.head_branch == 'main') }}
     runs-on: ubuntu-latest
     timeout-minutes: 35
     steps:
@@ -29,3 +31,7 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: gh workflow run aggiorna.yml --ref main --repo "$GITHUB_REPOSITORY"
+      - name: Programma il prossimo rilancio
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh workflow run rilancia.yml --ref main --repo "$GITHUB_REPOSITORY"
