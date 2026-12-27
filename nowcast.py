@@ -4996,56 +4996,77 @@ def missing_note(missing):
 
 
 
+# Risorse: 4 categorie principali (come nel sito BRIEFING AND UTILITY), ciascuna con gruppi di collegamenti.
+# (id, icona, titolo it, titolo en, descrizione it, descrizione en, scena, [(gruppo it, gruppo en, colore, [(titolo, url)])])
 RES = [
-    ("🛰️", "Meteo", "Weather", [
-        ("Satellite (MeteoAM)", "https://www.meteoam.it/it/meteosat"),
-        ("Osservazioni al suolo (MeteoAM)", "https://www.meteoam.it/it/suolo"),
-        ("Surface pressure charts (Met Office)", "https://weather.metoffice.gov.uk/maps-and-charts/surface-pressure"),
-        ("SIGMET e AIRMET (Desk Aeronautico)", "https://www.deskaeronautico.it/sigmet-e-airmet/"),
-        ("Carte meteo (Desk Aeronautico)", "https://www.deskaeronautico.it/carte-meteo/"),
-        ("Airport easy briefing: METAR e TAF (Desk Aeronautico)", "https://www.deskaeronautico.it/airport-easy-briefing/"),
-        ("GAFOR (MeteoAM)", "https://www.meteoam.it/it/gafor"),
-        ("EUMETSAT Product Viewer", "https://view.eumetsat.int/productviewer?v=default"),
+    ("meteo", "🌦", "METEO BRIEFING", "WEATHER BRIEFING", "Satellite, pressione al suolo, SIGMET/AIRMET, carte, METAR/TAF",
+     "Satellite, surface pressure, SIGMET/AIRMET, charts, METAR/TAF", "sun", [
+        ("Satellite", "Satellite", "#8fd3ff", [("Immagini satellitari (MeteoAM)", "https://www.meteoam.it/it/meteosat")]),
+        ("Pressione al suolo", "Surface pressure", "#8fd3ff", [("Osservazioni al suolo (MeteoAM)", "https://www.meteoam.it/it/suolo"),
+                                                              ("Surface pressure charts (Met Office)", "https://weather.metoffice.gov.uk/maps-and-charts/surface-pressure")]),
+        ("SIGMET e AIRMET", "SIGMET and AIRMET", "#ff9a5a", [("SIGMET e AIRMET (Desk Aeronautico)", "https://www.deskaeronautico.it/sigmet-e-airmet/")]),
+        ("Carte meteo", "Weather charts", "#9ee79a", [("Carte meteo (Desk Aeronautico)", "https://www.deskaeronautico.it/carte-meteo/")]),
+        ("METAR e TAF", "METAR and TAF", "#f4c95d", [("Airport easy briefing: METAR e TAF (Desk Aeronautico)", "https://www.deskaeronautico.it/airport-easy-briefing/")]),
     ]),
-    ("📘", "Guide e approfondimenti", "Guides and insights", [
-        ("Come leggere un METAR", "https://www.deskaeronautico.it/leggere-metar/"),
-        ("Come leggere un TAF", "https://www.deskaeronautico.it/leggere-taf/"),
-        ("Come leggere un NOTAM", "https://www.deskaeronautico.it/leggere-notam/"),
-        ("Come consultare l'AIP", "https://www.deskaeronautico.it/come-consultare-aip/"),
-        ("Atlante delle nubi (MeteoAM)", "https://www.meteoam.it/it/atlante-delle-nubi"),
-        ("Come nascono i temporali estivi (MeteoAM)", "https://www.meteoam.it/it/in-primo-piano/tra-gli-effetti-del-caldo--come-nascono-i-temporali-estivi"),
-        ("Temporali autorigeneranti (MeteoAM)", "https://www.meteoam.it/it/temporali-autorigeneranti"),
+    ("notam", "📍", "NOTAM BRIEFING", "NOTAM BRIEFING", "Mappa NOTAM in tempo reale", "Real-time NOTAM map", "plane", [
+        ("Mappa NOTAM", "NOTAM map", "#ff9a5a", [("Mappa NOTAM in tempo reale (Desk Aeronautico)", "https://www.deskaeronautico.it/mappa/")]),
     ]),
-    ("📍", "NOTAM ed effemeridi", "NOTAM and ephemeris", [
-        ("Mappa NOTAM in tempo reale (Desk Aeronautico)", "https://www.deskaeronautico.it/mappa/"),
-        ("Calcolo effemeridi (Desk Aeronautico)", "https://www.deskaeronautico.it/calcolo-effemeridi/#effemeridi"),
+    ("utility", "🧰", "UTILITY", "UTILITY", "Effemeridi, AIP, approfondimenti meteo e guide", "Ephemeris, AIP, weather insights and guides", "gear", [
+        ("Calcolo effemeridi", "Ephemeris calculation", "#f4c95d", [("Calcolo effemeridi (Desk Aeronautico)", "https://www.deskaeronautico.it/calcolo-effemeridi/#effemeridi")]),
+        ("AIP", "AIP", "#8fd3ff", [("Come consultare l'AIP (Desk Aeronautico)", "https://www.deskaeronautico.it/come-consultare-aip/")]),
+        ("Dati meteo", "Weather data", "#8fd3ff", [("GAFOR (MeteoAM)", "https://www.meteoam.it/it/gafor"),
+                                                  ("Come leggere un METAR (Desk Aeronautico)", "https://www.deskaeronautico.it/leggere-metar/"),
+                                                  ("Come leggere un TAF (Desk Aeronautico)", "https://www.deskaeronautico.it/leggere-taf/")]),
+        ("Approfondimento nubi e temporali", "Clouds and thunderstorms", "#9ee79a", [
+            ("Atlante delle nubi (MeteoAM)", "https://www.meteoam.it/it/atlante-delle-nubi"),
+            ("Come nascono i temporali estivi (MeteoAM)", "https://www.meteoam.it/it/in-primo-piano/tra-gli-effetti-del-caldo--come-nascono-i-temporali-estivi"),
+            ("Temporali autorigeneranti (MeteoAM)", "https://www.meteoam.it/it/temporali-autorigeneranti"),
+            ("EUMETSAT Product Viewer", "https://view.eumetsat.int/productviewer?v=default")]),
+        ("NOTAM", "NOTAM", "#ff9a5a", [("Come leggere un NOTAM (Desk Aeronautico)", "https://www.deskaeronautico.it/leggere-notam/")]),
     ]),
-    ("🛫", "Flight training", "Flight training", [
-        ("GeoFS, simulatore gratuito", "https://www.geo-fs.com/"),
-        ("FAA Airplane Flying Handbook", "https://www.faa.gov/regulations_policies/handbooks_manuals/aviation/airplane_handbook"),
-        ("AOPA: decollo e salita", "https://www.aopa.org/news-and-media/all-news/2020/may/flight-training-magazine/technique-takeoff-and-climb"),
-        ("Boldmethod: tempismo della richiamata", "https://www.boldmethod.com/learn-to-fly/maneuvers/time-your-flare-touchdown/"),
-        ("AOPA: concludere forte l'atterraggio", "https://www.aopa.org/news-and-media/all-news/2020/october/pilot/finish-strong"),
-        ("Boldmethod: atterraggio senza flap", "https://www.boldmethod.com/blog/learn-to-fly/manuevers/how-to-fly-a-no-flap-landing/"),
-        ("Boldmethod: rimbalzo in richiamata", "https://www.boldmethod.com/learn-to-fly/maneuvers/how-to-recover-from-balloon-during-your-landing-flare/"),
-        ("Boldmethod: atterraggio su campo morbido", "https://www.boldmethod.com/learn-to-fly/maneuvers/fly-a-perfect-soft-field-landing/"),
-        ("Boldmethod: atterraggio con vento al traverso", "https://www.boldmethod.com/learn-to-fly/maneuvers/how-to-make-perfect-crosswind-landing-every-time-touchdown-on-centerline-thru-rollout/"),
-        ("Boldmethod: avaria motore dopo il decollo", "https://www.boldmethod.com/learn-to-fly/maneuvers/turn-back-to-the-runway-or-land-straight-ahead-decision/"),
-        ("Boldmethod: decollo interrotto", "https://www.boldmethod.com/learn-to-fly/maneuvers/rejected-takeoff/"),
+    ("training", "🛫", "FLIGHT TRAINING", "FLIGHT TRAINING", "Simulatore, manuale, decollo, atterraggio, emergenze",
+     "Simulator, handbook, take-off, landing, emergencies", "plane2", [
+        ("Simulatore", "Simulator", "#9ee79a", [("GeoFS, simulatore gratuito", "https://www.geo-fs.com/")]),
+        ("Manuale", "Handbook", "#8fd3ff", [("FAA Airplane Flying Handbook", "https://www.faa.gov/regulations_policies/handbooks_manuals/aviation/airplane_handbook")]),
+        ("Decollo", "Take-off", "#f4c95d", [("AOPA: decollo e salita", "https://www.aopa.org/news-and-media/all-news/2020/may/flight-training-magazine/technique-takeoff-and-climb")]),
+        ("Atterraggio", "Landing", "#9ee79a", [
+            ("Boldmethod: tempismo della richiamata", "https://www.boldmethod.com/learn-to-fly/maneuvers/time-your-flare-touchdown/"),
+            ("AOPA: concludere forte l'atterraggio", "https://www.aopa.org/news-and-media/all-news/2020/october/pilot/finish-strong"),
+            ("Boldmethod: atterraggio senza flap", "https://www.boldmethod.com/blog/learn-to-fly/manuevers/how-to-fly-a-no-flap-landing/"),
+            ("Boldmethod: rimbalzo in richiamata", "https://www.boldmethod.com/learn-to-fly/maneuvers/how-to-recover-from-balloon-during-your-landing-flare/"),
+            ("Boldmethod: atterraggio su campo morbido", "https://www.boldmethod.com/learn-to-fly/maneuvers/fly-a-perfect-soft-field-landing/"),
+            ("Boldmethod: atterraggio con vento al traverso", "https://www.boldmethod.com/learn-to-fly/maneuvers/how-to-make-perfect-crosswind-landing-every-time-touchdown-on-centerline-thru-rollout/")]),
+        ("Emergenze", "Emergencies", "#ff5a5a", [
+            ("Boldmethod: avaria motore dopo il decollo", "https://www.boldmethod.com/learn-to-fly/maneuvers/turn-back-to-the-runway-or-land-straight-ahead-decision/"),
+            ("Boldmethod: decollo interrotto", "https://www.boldmethod.com/learn-to-fly/maneuvers/rejected-takeoff/")]),
     ]),
 ]
+RES_SCENE = {"sun": '<i class="rs-sun">☀️</i><i class="rs-cl">☁️</i><b class="rs-d" style="left:58%;animation-delay:0s">💧</b><b class="rs-d" style="left:70%;animation-delay:.5s">💧</b><b class="rs-d" style="left:82%;animation-delay:1s">❄️</b>',
+             "plane": '<i class="rs-pl">✈️</i><i class="rs-pl p2">✈️</i>', "gear": '<i class="rs-gr">⚙️</i><i class="rs-gr g2">🧭</i>',
+             "plane2": '<i class="rs-pl p3">🛫</i><i class="rs-pl p2">🛬</i>'}
 
 
 def res_html():
-    """Scheda Risorse: collegamenti a fonti esterne, che si aprono in una nuova scheda."""
-    out = '<div class="card"><h2>📚 ' + T4("Risorse", "Resources", "Ressources", "Recursos") + '</h2><div class="s">' + T4(
+    """Scheda Risorse: menu a due livelli (categorie e gruppi) con collegamenti a fonti esterne in una nuova scheda."""
+    out = '<div class="card" id="res-top"><h2>📚 ' + T4("Risorse", "Resources", "Ressources", "Recursos") + '</h2><div class="s">' + T4(
         "Collegamenti a fonti esterne, utili per il briefing e la didattica. Si aprono in una nuova scheda. Non sono fonti ufficiali del cruscotto: fa fede sempre il briefing ufficiale.",
         "Links to external sources, useful for briefing and teaching. They open in a new tab. They are not official sources of this dashboard: the official briefing always prevails.",
         "Liens vers des sources externes, utiles pour le briefing et l'enseignement. Ils s'ouvrent dans un nouvel onglet. Le briefing officiel fait toujours foi.",
         "Enlaces a fuentes externas, útiles para el briefing y la enseñanza. Se abren en una pestaña nueva. Prevalece siempre el briefing oficial.") + '</div></div>'
-    for ic, a, b, items in RES:
-        out += '<div class="card res"><h3>' + ic + ' ' + T(a, b) + '</h3>' + "".join(
-            f'<a class="res-a" href="{html.escape(u)}" target="_blank" rel="noopener noreferrer"><span>{html.escape(t)}</span><i>↗</i></a>' for t, u in items) + '</div>'
+    out += '<div id="res-home">'
+    for rid, ic, ta, tb, da, db, scene, groups in RES:
+        n = sum(len(g[3]) for g in groups)
+        out += (f'<button type="button" class="res-big" data-g="{rid}"><span class="rs-bg">{RES_SCENE.get(scene, "")}</span>'
+                f'<span class="rs-t"><b>{ic} {T(ta, tb)}</b><small>{T(da, db)}</small></span><span class="rs-n">{n}</span></button>')
+    out += '</div>'
+    for rid, ic, ta, tb, da, db, scene, groups in RES:
+        out += f'<div class="res-sec" id="res-{rid}" hidden><button type="button" class="res-back">‹ ' + T4("Indietro", "Back", "Retour", "Atrás") + f'</button><h3 class="res-h">{ic} {T(ta, tb)}</h3>'
+        for ga, gb, col, items in groups:
+            out += (f'<div class="card res" style="--rc:{col}"><h3><i class="rs-dot"></i>{T(ga, gb)}</h3>' + "".join(
+                f'<a class="res-a" href="{html.escape(u)}" target="_blank" rel="noopener noreferrer"><span>{html.escape(t)}</span><i>↗</i></a>' for t, u in items) + '</div>')
+        out += '</div>'
+    out += ('<script>(function(){var h=document.getElementById("res-home");if(!h)return;function show(g){h.hidden=!!g;[].forEach.call(document.querySelectorAll(".res-sec"),function(e){e.hidden=e.id!=="res-"+g});var t=document.getElementById("res-top");if(t)t.scrollIntoView({block:"start"})}'
+            'document.addEventListener("click",function(e){var b=e.target.closest&&e.target.closest(".res-big,.res-back");if(!b)return;show(b.classList.contains("res-big")?b.getAttribute("data-g"):"")})})();</script>')
     out += '<div class="s mut" style="margin:8px 4px">' + T4("Fonti: MeteoAM, Desk Aeronautico, Met Office, EUMETSAT, FAA, AOPA, Boldmethod, GeoFS.", "Sources: MeteoAM, Desk Aeronautico, Met Office, EUMETSAT, FAA, AOPA, Boldmethod, GeoFS.", "Sources : MeteoAM, Desk Aeronautico, Met Office, EUMETSAT, FAA, AOPA, Boldmethod, GeoFS.", "Fuentes: MeteoAM, Desk Aeronautico, Met Office, EUMETSAT, FAA, AOPA, Boldmethod, GeoFS.") + '</div>'
     return out
 
@@ -5823,6 +5844,29 @@ CSS += r"""
 .optd .opt:hover,.optd .opt-t:hover{filter:brightness(1.12)}
 """
 CSS += r"""
+#res-home{display:grid;gap:12px;margin:10px 0}
+.res-big{position:relative;overflow:hidden;display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:96px;padding:14px 16px;border-radius:18px;border:0;cursor:pointer;text-align:left;color:#eef4fb;font:inherit;
+ background:linear-gradient(135deg,#17324f,#0c1b2e);box-shadow:0 6px 18px rgba(0,0,0,.28),inset 0 0 0 1px rgba(255,255,255,.1);-webkit-tap-highlight-color:transparent}
+.res-big:active{transform:scale(.985)}
+.rs-t{position:relative;z-index:2;display:flex;flex-direction:column;gap:5px}.rs-t b{font-size:17px;letter-spacing:.04em;color:#f4c95d}.rs-t small{font-size:12.5px;opacity:.85;max-width:20em}
+.rs-n{position:relative;z-index:2;min-width:28px;height:28px;border-radius:14px;background:rgba(244,201,93,.18);color:#f4c95d;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:13px}
+.rs-bg{position:absolute;inset:0;z-index:1;pointer-events:none;opacity:.55}
+.rs-bg i,.rs-bg b{position:absolute;font-style:normal;font-weight:400;font-size:26px}
+.rs-sun{right:52px;top:8px;animation:rsSpin 18s linear infinite}.rs-cl{right:16px;top:14px;font-size:30px!important;animation:rsDrift 6s ease-in-out infinite alternate}
+.rs-d{top:30px;font-size:16px!important;animation:rsFall 2.2s linear infinite}
+.rs-pl{right:20px;top:14px;animation:rsFly 7s linear infinite}.rs-pl.p2{top:52px;font-size:20px;animation-duration:10s;animation-delay:-4s}.rs-pl.p3{top:50px;animation-duration:8s;animation-delay:-2s}
+.rs-gr{right:56px;top:14px;animation:rsSpin 10s linear infinite}.rs-gr.g2{right:18px;top:48px;animation:rsDrift 4s ease-in-out infinite alternate}
+@keyframes rsSpin{to{transform:rotate(360deg)}}@keyframes rsDrift{to{transform:translateX(-14px)}}
+@keyframes rsFall{0%{transform:translateY(-8px);opacity:0}20%{opacity:1}100%{transform:translateY(46px);opacity:0}}
+@keyframes rsFly{0%{transform:translateX(90px);opacity:0}15%{opacity:1}85%{opacity:1}100%{transform:translateX(-130px);opacity:0}}
+@media (prefers-reduced-motion:reduce){.rs-bg *{animation:none!important}}
+.res-sec[hidden],#res-home[hidden]{display:none}
+.res-back{border:0;background:rgba(128,128,128,.18);color:inherit;font:inherit;font-weight:700;padding:8px 14px;border-radius:12px;cursor:pointer;margin:6px 0}
+.res-h{margin:8px 2px 10px;font-size:18px;letter-spacing:.03em}
+.card.res{border-left:5px solid var(--rc,#8fd3ff)}.rs-dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--rc,#8fd3ff);margin-right:8px}
+@media (min-width:1000px){#res-home{grid-template-columns:1fr 1fr}}
+"""
+CSS += r"""
 .trnsw{display:flex;gap:8px;margin:10px 0}.trnsw[hidden]{display:none}.trnsw button{flex:1;padding:12px 6px;border-radius:14px;border:1.5px solid #c8102e;background:transparent;color:inherit;font-weight:700;font-size:14px;cursor:pointer}.trnsw button.on{background:#c8102e;color:#fff}
 .cb-c[data-t]{cursor:pointer}.cb-c.pk{outline:3px solid #1a0507;outline-offset:-2px}
 @media(max-width:999px){#trn-cols[data-v="l"] .trn-r{display:none}#trn-cols[data-v="r"] .trn-l{display:none}}
@@ -6054,7 +6098,7 @@ def render(points, metars, now, missing=(), sat=None, grid=None, apdata=None, da
 <title>Briefing meteo LIRU</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet"><style>{CSS}</style></head><body data-wx="{wx}">
 {GUARD_JS}{OMC_JS}{LANG_JS}{THEME_JS}
 {gate_html()}{tour_html()}
-<header class="appbar"><div class="ttl"><span class="sweep"></span><div><h1>Briefing meteo LIRU</h1><div class="mut sub">50 NM · {MODEL} · {now:%H:%M}Z · v10.97</div><div class="mut sub" id="eph-top"></div><div class="sub hnote">⚠ {T4("Solo indicativo · decide l'istruttore","Indicative only · instructor decides","Indicatif · décide l'instructeur","Indicativo · decide el instructor")}</div></div></div>
+<header class="appbar"><div class="ttl"><span class="sweep"></span><div><h1>Briefing meteo LIRU</h1><div class="mut sub">50 NM · {MODEL} · {now:%H:%M}Z · v10.98</div><div class="mut sub" id="eph-top"></div><div class="sub hnote">⚠ {T4("Solo indicativo · decide l'istruttore","Indicative only · instructor decides","Indicatif · décide l'instructeur","Indicativo · decide el instructor")}</div></div></div>
 <div class="rt">{age_js}<button id="rf" class="rf" aria-label="Aggiorna / Refresh" title="Aggiorna / Refresh">⟳</button><button id="thm" class="rf" type="button" aria-label="Schermo / Screen" title="Schermo / Screen">◐</button><div class="lang"><button data-l="it">IT</button><button data-l="en">EN</button><button data-l="fr">FR</button><button data-l="es">ES</button></div></div></header>
 {banner_html(points, now)}
 <main>
