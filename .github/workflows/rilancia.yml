@@ -1,0 +1,31 @@
+name: rilancia-cruscotto
+
+# Rilancio automatico (richiesto esplicitamente dal proprietario):
+# quando "aggiorna-cruscotto" finisce, questo flusso aspetta 25 minuti e ne avvia una nuova.
+# Interruttore: impostare la variabile del repository RILANCIA = off
+# (Settings -> Secrets and variables -> Actions -> Variables) per fermarlo subito.
+on:
+  workflow_run:
+    workflows: ["aggiorna-cruscotto"]
+    types: [completed]
+
+permissions:
+  actions: write
+
+# Un solo rilancio in attesa alla volta: i doppioni si annullano da soli.
+concurrency:
+  group: rilancia
+  cancel-in-progress: true
+
+jobs:
+  rilancia:
+    if: ${{ vars.RILANCIA != 'off' && github.event.workflow_run.head_branch == 'main' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - name: Attendi 25 minuti
+        run: sleep 1500
+      - name: Rilancia l'aggiornamento
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh workflow run aggiorna.yml --ref main --repo "$GITHUB_REPOSITORY"
