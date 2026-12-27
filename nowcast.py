@@ -20,6 +20,7 @@ import math
 import os
 import re
 import shutil
+import time
 import pathlib
 
 import requests
@@ -28,6 +29,9 @@ import requests
 CENTER = (41.9519, 12.4994)          # LIRU
 RINGS_NM = [25, 50]
 SECTORS = {"N": 0, "NE": 45, "E": 90, "SE": 135, "S": 180, "SW": 225, "W": 270, "NW": 315}
+# Fasce di distanza dei settori sulla mappa: (chiave, nome, NM interni, NM esterni)
+ZONES = [("tg", "Touch And Go", 0, 12), ("co", "Consolidation", 12, 25), ("nv", "Navigation", 25, 100)]
+ZONE_GA = None       # risultato di grid_analysis, impostato in main() e usato per i settori a fasce
 MODEL = "icon_eu"                    # prova anche "icon_seamless" o "ecmwf_ifs025"
 HORIZON_H = 4                        # ore considerate (ora corrente + 3)
 HOURLY = [
@@ -177,15 +181,16 @@ def trim_past(series, now):
                     h[key] = h[key][k:]
 
 
-GRID_N, GRID_REFRESH_MIN = 17, 180
+GRID_N, GRID_REFRESH_MIN = 25, 180
+GRID_SPAN = 100          # NM dal centro (la griglia copre un quadrato di lato 2 x GRID_SPAN)
 GRID_VARS = ["precipitation", "showers", "weather_code", "cape", "temperature_2m", "wind_speed_700hPa", "wind_direction_700hPa"]
 PALETTE = []
 
 
 def grid_points():
     cs = math.cos(math.radians(CENTER[0]))
-    return [(round(CENTER[0] + (-50 + 100 * j / (GRID_N - 1)) / 60, 4),
-             round(CENTER[1] + (-50 + 100 * i / (GRID_N - 1)) / (60 * cs), 4))
+    return [(round(CENTER[0] + (-GRID_SPAN + 2 * GRID_SPAN * j / (GRID_N - 1)) / 60, 4),
+             round(CENTER[1] + (-GRID_SPAN + 2 * GRID_SPAN * i / (GRID_N - 1)) / (60 * cs), 4))
             for j in range(GRID_N) for i in range(GRID_N)]       # da sud a nord, da ovest a est
 
 
@@ -201,10 +206,14 @@ def fetch_grid(now):
         pts, times, cols = grid_points(), None, {v: [] for v in GRID_VARS}
         for k in range(0, len(pts), 45):
             ch = pts[k:k + 45]
-            r = requests.get("https://api.open-meteo.com/v1/forecast", timeout=40, params={
-                "latitude": ",".join(str(a) for a, _ in ch), "longitude": ",".join(str(b) for _, b in ch),
-                "hourly": ",".join(GRID_VARS), "models": GRID_MODEL, "wind_speed_unit": "kn", "timezone": "UTC",
-                "forecast_hours": HORIZON_H + 3})
+            for attempt in range(4):
+                r = requests.get("https://api.open-meteo.com/v1/forecast", timeout=40, params={
+                    "latitude": ",".join(str(a) for a, _ in ch), "longitude": ",".join(str(b) for _, b in ch),
+                    "hourly": ",".join(GRID_VARS), "models": GRID_MODEL, "wind_speed_unit": "kn", "timezone": "UTC",
+                    "forecast_hours": HORIZON_H + 3})
+                if r.status_code != 429:
+                    break
+                time.sleep(4 * (attempt + 1))
             if r.status_code != 200:
                 raise RuntimeError(f"Open-Meteo {r.status_code}: {r.text[:200]}")
             d = r.json()
@@ -266,12 +275,12 @@ def grid_analysis(g, now):
     pts = grid_points()
     cs = math.cos(math.radians(CENTER[0]))
     xy = [((lo - CENTER[1]) * cs * 60, (la - CENTER[0]) * 60) for la, lo in pts]
-    step = 100.0 / (N - 1)
+    step = 2.0 * GRID_SPAN / (N - 1)
     codes = []
     for t in ti:
         row = []
         for c in range(N * N):
-            if math.hypot(*xy[c]) > 53:
+            if math.hypot(*xy[c]) > GRID_SPAN + 3:
                 row.append(None)
                 continue
             h = {k: [V[k][t][c]] for k in ("precipitation", "showers", "weather_code", "cape", "temperature_2m")}
@@ -337,7 +346,34 @@ def grid_analysis(g, now):
                         best = codes[t][c]
             sec[name].append(best)
     pr = [[round(max(V["precipitation"][ti[t]][c] or 0, V["showers"][ti[t]][c] or 0), 1) for c in range(N * N)] for t in range(T)]
-    return {"t": [g["t"][i] for i in ti], "cl": clusters, "sec": sec, "pr": pr, "n": N}
+    zs, zst = {}, {}
+    for zk, zname, r0, r1 in ZONES:
+        for name, b in SECTORS.items():
+            cells = []
+            for c in range(N * N):
+                x, y = xy[c]
+                d = math.hypot(x, y)
+                if d > r1 or (d <= r0 and not (r0 == 0 and d < 1)):
+                    continue
+                if d < 1:
+                    cells.append(c)              # il centro (LIRU) conta per tutte le direzioni del Touch And Go
+                    continue
+                diff = ((math.degrees(math.atan2(x, y)) % 360 - b + 180) % 360) - 180
+                if abs(diff) <= 22.5:
+                    cells.append(c)
+            key = f"{zk}-{name}"
+            zs[key], zst[key] = [], []
+            for t in range(T):
+                best = None
+                for c in cells:
+                    if codes[t][c] and (best is None or RANK[codes[t][c]] > RANK[best]):
+                        best = codes[t][c]
+                zs[key].append(best)
+                wet = [c for c in cells if codes[t][c]]
+                zst[key].append({"n": len(cells), "w": len(wet),
+                                 "p": max([pr[t][c] for c in cells], default=0),
+                                 "c": max([(V["cape"][ti[t]][c] or 0) for c in cells], default=0)})
+    return {"t": [g["t"][i] for i in ti], "cl": clusters, "sec": sec, "pr": pr, "n": N, "zs": zs, "zst": zst}
 
 
 def apply_grid(points, ga):
@@ -358,9 +394,9 @@ def grid_for_page(g, now):
     idx = [i for i, t in enumerate(g["t"]) if t > ref][:HORIZON_H]
     if not idx:
         return None
-    la, lo = 50 / 60, 50 / (60 * math.cos(math.radians(CENTER[0])))
+    la, lo = GRID_SPAN / 60, GRID_SPAN / (60 * math.cos(math.radians(CENTER[0])))
     return {"n": g["n"], "t": [g["t"][i] for i in idx], "p": [g["p"][i] for i in idx], "c": [g["c"][i] for i in idx],
-            "b": [[CENTER[0] - la, CENTER[1] - lo], [CENTER[0] + la, CENTER[1] + lo]]}
+            "b": [[CENTER[0] - la, CENTER[1] - lo], [CENTER[0] + la, CENTER[1] + lo]], "sp": GRID_SPAN}
 
 
 def _cdir(public=False):
@@ -481,7 +517,8 @@ def _airspace_file():
         items = d.get("features") or d.get("items") or (d if isinstance(d, list) else [])
         bbs = []
         for (la0, lo0) in [CENTER] + [(v[0], v[1]) for v in AIRPORT_MENU.values()]:
-            la, lo = 55 / 60, 55 / (60 * math.cos(math.radians(la0)))
+            rr = 105 if (la0, lo0) == CENTER else 55
+            la, lo = rr / 60, rr / (60 * math.cos(math.radians(la0)))
             bbs.append((lo0 - lo, la0 - la, lo0 + lo, la0 + la))
         out = []
         for a in items:
@@ -511,7 +548,8 @@ def _airspace_api():
     print(f"OpenAIP: chiave letta, {len(key)} caratteri")
     bbs = []
     for (la0, lo0) in [CENTER] + [(v[0], v[1]) for v in AIRPORT_MENU.values()]:
-        la, lo = 55 / 60, 55 / (60 * math.cos(math.radians(la0)))
+        rr = 105 if (la0, lo0) == CENTER else 55
+        la, lo = rr / 60, rr / (60 * math.cos(math.radians(la0)))
         bbs.append((lo0 - lo, la0 - la, lo0 + lo, la0 + la))
     seen, out = set(), []
     for bb in bbs:
@@ -3502,11 +3540,11 @@ CSS += r"""
 """
 MAP_HTML = """<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="anonymous">
 <div class="card mapcard">
-<div class="viewbar"><label for="ap"><span class="it">Vista</span><span class="en">View</span></label><select id="ap"><option value="" data-it="LIRU · 50 NM" data-en="LIRU · 50 NM">LIRU · 50 NM</option><option value="IT" data-it="Italia intera" data-en="Whole Italy">Italia intera</option>__APOPT__</select></div>
+<div class="viewbar"><label for="ap"><span class="it">Vista</span><span class="en">View</span></label><select id="ap"><option value="" data-it="LIRU · 100 NM" data-en="LIRU · 100 NM">LIRU · 100 NM</option><option value="IT" data-it="Italia intera" data-en="Whole Italy">Italia intera</option>__APOPT__</select></div>
 <div id="map"></div>
 <div class="bar"><button id="pl" class="btn">⏸</button><input type="range" id="sl" min="0" max="0" value="0"><b id="tl" data-info="trend">…</b></div>
 <div class="s" id="lg"></div><div class="s" id="ti"></div>
-<details class="optd"><summary><span class="it">☰ Livelli</span><span class="en">☰ Layers</span></summary><div class="bar opts"><div class="optg"><b><span class="it">Livelli sulla mappa</span><span class="en">Map layers</span></b><label class="opt" data-ic="⛈"><input type="checkbox" id="cr" checked> Radar</label><label class="opt" data-ic="🧭"><input type="checkbox" id="csec" checked> <span class="it">Settori</span><span class="en">Sectors</span></label><label class="opt" data-ic="📍"><input type="checkbox" id="ccp" checked> <span class="it">Punti Consolidation</span><span class="en">Consolidation points</span></label><label class="opt" data-ic="🛩"><input type="checkbox" id="cnp" checked> <span class="it">Punti Navigazione</span><span class="en">Navigation points</span></label><label class="opt" data-ic="⚡"><input type="checkbox" id="cgn"> <span class="it">Genesi (innesco temporali)</span><span class="en">Genesis (storm initiation)</span></label>
+<details class="optd"><summary><span class="it">☰ Livelli</span><span class="en">☰ Layers</span></summary><div class="bar opts"><div class="optg"><b><span class="it">Livelli sulla mappa</span><span class="en">Map layers</span></b><label class="opt" data-ic="⛈"><input type="checkbox" id="cr" checked> Radar</label><label class="opt" data-ic="🔁"><input type="checkbox" id="czt"> <span class="it">Settori Touch And Go (0–12 NM)</span><span class="en">Touch And Go sectors (0–12 NM)</span></label><label class="opt" data-ic="🎯"><input type="checkbox" id="czc"> <span class="it">Settori Consolidation (12–25 NM)</span><span class="en">Consolidation sectors (12–25 NM)</span></label><label class="opt" data-ic="🧭"><input type="checkbox" id="czn" checked> <span class="it">Settori Navigation (25–100 NM)</span><span class="en">Navigation sectors (25–100 NM)</span></label><label class="opt" data-ic="📍"><input type="checkbox" id="ccp" checked> <span class="it">Punti Consolidation</span><span class="en">Consolidation points</span></label><label class="opt" data-ic="🛩"><input type="checkbox" id="cnp" checked> <span class="it">Punti Navigazione</span><span class="en">Navigation points</span></label><label class="opt" data-ic="⚡"><input type="checkbox" id="cgn"> <span class="it">Genesi (innesco temporali)</span><span class="en">Genesis (storm initiation)</span></label>
 <b><span class="it">Mappa di base</span><span class="en">Base map</span></b><select id="cb"><option value="s" data-it="Mappa: satellite" data-en="Map: satellite">Mappa: satellite</option><option value="m" data-it="Mappa: cartina VFR" data-en="Map: VFR chart">Mappa: cartina VFR</option><option value="" data-it="Mappa: semplice" data-en="Map: simple">Mappa: semplice</option></select>
 <label class="opt" data-ic="🌦" id="swl" style="display:none"><input type="checkbox" id="cw"> <span class="it">Sovrapposizione SWLL</span><span class="en">SWLL overlay</span></label>
 </div><div class="optg"><b><span class="it">Nuvole satellite</span><span class="en">Satellite clouds</span></b><select id="cs"><option value="" data-it="Nuvole · no" data-en="Clouds · none">Nuvole · no</option><option value="ir" data-it="Nuvole · infrarosso" data-en="Clouds · infrared">Nuvole · infrarosso</option><option value="geocolour" data-it="Nuvole · colori" data-en="Clouds · colour">Nuvole · colori</option></select>
@@ -3532,7 +3570,7 @@ function setSt(t){ST=t;$("st").textContent=tx(ST)}function addSt(t){ST+=t;$("st"
 function setSelects(){document.querySelectorAll("#t-map option[data-it]").forEach(function(o){o.textContent=window.LANG==="it"?o.dataset.it:((window.LANG!=="en"&&window.DJ&&DJ[window.LANG]&&DJ[window.LANG][o.dataset.en])||o.dataset.en)})}
 setSelects();
 window.__applyLang=function(){setSelects();var q9=document.getElementById("tl-t");if(q9){var cv9=q9.value;q9.dataset.i="";tlInit();q9.value=cv9}try{fillTimes()}catch(e){}try{bhRun()}catch(e){}legend();if(window.__brLang)window.__brLang();$("st").textContent=tx(ST);if(fr.length)show(ix);var v=$("ap").value;if(v&&v!=="IT")fillAp(v)};
-map.fitBounds(L.latLng(C).toBounds(190000));$("map").style.background=K.land;
+map.fitBounds(L.latLng(C).toBounds(380000));$("map").style.background=K.land;
 ["land","orog","base","sat","swll","rad","real"].forEach(function(n,i){map.createPane(n).style.zIndex=[205,207,210,250,255,260,212][i]});
 var LC=D.geo.coast.map(function(l){return L.polyline(ll(l),{color:K.ln,weight:1.3,opacity:.9,interactive:false}).addTo(map)});
 D.geo.lakes.forEach(function(r){L.polygon(ll(r),{pane:"base",stroke:false,fillColor:K.lake,fillOpacity:1,interactive:false}).addTo(map)});
@@ -3542,7 +3580,7 @@ d.lakes.forEach(function(r){L.polygon(ll(r),{pane:"base",stroke:false,fillColor:
 d.coast.forEach(function(l){L.polyline(ll(l),{color:K.ln,weight:1.2,opacity:.9,interactive:false}).addTo(map)});
 d.borders.forEach(function(l){L.polyline(ll(l),{color:K.ln,weight:1,opacity:.5,dashArray:"4 3",interactive:false}).addTo(map)});
 LC.forEach(function(l){map.removeLayer(l)})}).catch(function(){});
-[25,50].forEach(function(r){L.circle(C,{radius:r*1852,color:K.ring,weight:1,opacity:.55,dashArray:"2 6",fill:false,interactive:false}).addTo(map);
+[12,25,50,100].forEach(function(r){L.circle(C,{radius:r*1852,color:K.ring,weight:1,opacity:.55,dashArray:"2 6",fill:false,interactive:false}).addTo(map);
 L.marker([C[0]+r/60,C[1]],{interactive:false,icon:L.divIcon({className:"rl",iconSize:[0,0],html:"<div>"+r+" NM</div>"})}).addTo(map)});
 function pickAp(code){if(BRK)return;var s=$("ap");if(!s)return;if(code==="LIRU")s.value="";else if([].some.call(s.options,function(o){return o.value===code}))s.value=code;else return;s.onchange()}
 map.createPane("aph").style.zIndex=430;D.a.forEach(function(a){if(!a[3])L.circleMarker([a[1],a[2]],{pane:"aph",radius:14,stroke:false,fillOpacity:0,bubblingMouseEvents:false}).on("click",function(){pickAp(a[0])}).addTo(map);L.circleMarker([a[1],a[2]],{radius:3.5,color:K.ar,weight:1,fillColor:K.land,fillOpacity:1,interactive:false}).addTo(map)
@@ -3550,14 +3588,22 @@ map.createPane("aph").style.zIndex=430;D.a.forEach(function(a){if(!a[3])L.circle
 L.marker(C,{interactive:false,icon:L.divIcon({className:"liru",iconSize:[0,0],html:'<div class="ping"></div><div class="lm"></div><div class="ll">LIRU</div>'})}).addTo(map);
 fetch("airspace.json").then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(j){AIRD=j.data||[];var AC={4:"#ff5a8a",13:"#ff5a8a",7:"#4da3ff",26:"#4da3ff",1:"#ff3b30",2:"#ff3b30",3:"#ff3b30"};
 AIRD.forEach(function(a){a.r.forEach(function(r){L.polygon(ll(r),{color:AC[a.t]||"#a9aeb6",weight:1,opacity:.38,dashArray:"4 4",fill:false,interactive:false}).addTo(map)})})}).catch(function(){});
-var SW={},SL={},CWD={},TG=false,TGD=null,TWD={},SECV=true;
-function openSec(k){if(window.__dockOpen)window.__dockOpen("s");var id="sp-"+k;document.querySelectorAll(".sp").forEach(function(p){p.hidden=p.id!=id});
-var e=document.getElementById(id);if(e)e.scrollIntoView({behavior:"smooth",block:"start"});Object.keys(SW).forEach(function(x){SW[x].setStyle({weight:x==k?3.5:1.8})})}
-Object.keys(D.sec).forEach(function(k){var s=D.sec[k];SW[k]=L.polygon(s.poly,{color:K.ring,weight:1,opacity:.45,fillColor:"#888",fillOpacity:0,bubblingMouseEvents:false}).addTo(map);SW[k].on("click",function(){openSec(k)});
+var SW={},SL={},CWD={},TG=false,TGD=null,TWD={},SECV=true,ZW={},ZL={},ZON={tg:false,co:false,nv:true};
+window.__openSec=function(k){openSec(k)};function openSec(k){if(window.__dockOpen)window.__dockOpen("s");var id="sp-"+k;document.querySelectorAll(".sp").forEach(function(p){p.hidden=p.id!=id});
+var e=document.getElementById(id);if(e)e.scrollIntoView({behavior:"smooth",block:"start"});Object.keys(ZW).forEach(function(x){if(ZON[D.zs[x].z])ZW[x].setStyle({weight:x==k?3.5:1.6})})}
+Object.keys(D.sec).forEach(function(k){var s=D.sec[k];SW[k]=L.polygon(s.poly,{color:K.ring,weight:1,opacity:0,fillColor:"#888",fillOpacity:0,interactive:false}).addTo(map);
 SL[k]=L.marker(s.lab,{interactive:false,icon:L.divIcon({className:"sl",iconSize:[0,0],html:""})}).addTo(map)});
-map.on("click",function(e){if(APM)return;var y=e.latlng.lat,x=e.latlng.lng,hit=null;Object.keys(D.sec).forEach(function(k){if(hit)return;var P=D.sec[k].poly,ins=false;for(var i=0,j=P.length-1;i<P.length;j=i++){if((P[i][0]>y)!==(P[j][0]>y)&&x<(P[j][1]-P[i][1])*(y-P[i][0])/(P[j][0]-P[i][0])+P[i][1])ins=!ins}if(ins)hit=k});if(hit)openSec(hit)});
+map.on("click",function(e){if(APM||BRK)return;var y=e.latlng.lat,x=e.latlng.lng,hit=null,Z=D.zs||{};function inside(P){var ins=false;for(var i=0,j=P.length-1;i<P.length;j=i++){if((P[i][0]>y)!==(P[j][0]>y)&&x<(P[j][1]-P[i][1])*(y-P[i][0])/(P[j][0]-P[i][0])+P[i][1])ins=!ins}return ins}
+Object.keys(Z).forEach(function(k){if(!hit&&ZON[Z[k].z]&&inside(Z[k].poly))hit=k});Object.keys(Z).forEach(function(k){if(!hit&&inside(Z[k].poly))hit=k});if(hit)openSec(hit)});
+Object.keys(D.zs||{}).forEach(function(k){var s=D.zs[k];ZW[k]=L.polygon(s.poly,{color:K.ring,weight:1,opacity:0,fillColor:"#888",fillOpacity:0,bubblingMouseEvents:false}).addTo(map);ZW[k].on("click",function(){openSec(k)});
+ZL[k]=L.marker(s.lab,{interactive:false,icon:L.divIcon({className:"sl",iconSize:[0,0],html:""})}).addTo(map)});
+function zsecs(F,h){Object.keys(D.zs||{}).forEach(function(k){var s=D.zs[k],c=null,t=null,on=ZON[s.z]&&!TG&&!CONS;
+if(!on){ZW[k].setStyle({fillOpacity:0,opacity:0});ZL[k].setIcon(L.divIcon({className:"sl",iconSize:[0,0],html:""}));return}
+if(!(F&&D.tr&&h>=FT.length)){var j=F?s.t.indexOf(FT[h]):0;if(j<0)j=Math.min(h,s.t.length-1);c=s.k[j];t=s.c[j]}
+ZW[k].setStyle({fillColor:c==null?"#888":SC[c],fillOpacity:c==null?0:.30,color:c==null?K.ring:SC[c],opacity:c==null?.35:.85,weight:c==null?1:1.6});
+ZL[k].setIcon(s.z==="nv"||s.z==="co"?pillIcon(s.s,c,t,null):pillIcon(s.s,c,t,null))})}
 var DIMS={S:1,SW:1,W:1};
-function secs(F,h){Object.keys(D.sec).forEach(function(k){var s=D.sec[k],c,t,ag=null;if(!SECV&&!TG&&!CONS){SW[k].setStyle({fillOpacity:0,opacity:0});SL[k].setIcon(L.divIcon({className:"sl",iconSize:[0,0],html:""}));return}
+function secs(F,h){zsecs(F,h);Object.keys(D.sec).forEach(function(k){var s=D.sec[k],c,t,ag=null;if(!TG){SW[k].setStyle({fillOpacity:0,opacity:0});SL[k].setIcon(L.divIcon({className:"sl",iconSize:[0,0],html:""}));return}
 if(TG&&TGD&&TWD[k]){var jt=F?TGD.t.indexOf(FT[h]):0;if(jt<0)jt=0;var TRq=F&&h>=FT.length,xt=TRq?{l:0,s:[""]}:((TGD.s[k]||[])[jt]||{l:0,s:["OK"]}),ql=xt.l;SW[k].setStyle({fillOpacity:0,opacity:0});SL[k].setIcon(L.divIcon({className:"sl",iconSize:[0,0],html:""}));
 TWD[k].w.setStyle({fillColor:SC[ql],color:SC[ql],fillOpacity:DIMS[k]?(ql?.1:.02):(ql?.3:.06),opacity:DIMS[k]?.4:(ql?.95:.5),weight:ql?2:1});TWD[k].l.setIcon(pillIcon(k,ql,xt.s[0]==="OK"?"":xt.s[0],null));return}
 if(CONS){SW[k].setStyle({fillOpacity:0,opacity:0});SL[k].setIcon(L.divIcon({className:"sl",iconSize:[0,0],html:""}));return}
@@ -3733,7 +3779,7 @@ st.innerHTML=ph+" · "+tr2("Regime: ","Regime: ")+rg(mc)+best}).catch(function()
 .catch(function(e){if(!chk())return;st.textContent=tr2("Dati non disponibili per questo aeroporto: ","Data not available for this airport: ")+(e&&e.message||e)})}
 function fillAp(v){var a=D.ap[v]||{};$("apinfo").innerHTML="<b>"+v+"</b> "+tx("(METAR e TAF ufficiali)")+'<pre class="taf">'+esc(a.metar||tx("nessun METAR ufficiale ricevuto"))+String.fromCharCode(10,10)+esc(a.taf||tx("nessun TAF ufficiale ricevuto"))+"</pre>"}
 $("ap").onchange=function(){var v=this.value,b=$("apinfo");b.style.display="none";clearAp();CONS=false;TG=false;apTiles(v);
-if(v==="")map.fitBounds(L.latLng(C).toBounds(190000));else if(v==="IT")map.fitBounds(IT);
+if(v==="")map.fitBounds(L.latLng(C).toBounds(380000));else if(v==="IT")map.fitBounds(IT);
 else{var a=D.ap[v]||{};APM=v;Object.keys(SW).forEach(function(k){map.removeLayer(SW[k]);map.removeLayer(SL[k])});
 [25,50].forEach(function(r){L.circle([a.lat,a.lon],{radius:r*1852,color:"#4da3ff",weight:1.6,dashArray:"5 5",fill:false,interactive:false}).addTo(APR);
 L.marker([a.lat+r/60,a.lon],{interactive:false,icon:L.divIcon({className:"rl",iconSize:[0,0],html:"<div>"+r+" NM</div>"})}).addTo(APR)});
@@ -4145,7 +4191,7 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
 setTimeout(bhRun,600);(function(){var x=document.getElementById("nv-a"),y=document.getElementById("nv-b");[x,y].forEach(function(e){if(e)e.addEventListener("change",bhRun)})})();
 map.createPane("cpp").style.zIndex=440;var CPL=L.layerGroup().addTo(map),PRB=null;
 (D.cpt||[]).forEach(function(q){var m=L.circleMarker([q.lat,q.lon],{pane:"cpp",radius:6,color:"#fff",weight:2,fillColor:"#2aa8e0",fillOpacity:1,bubblingMouseEvents:false}).addTo(CPL);m.bindTooltip(q.n,{permanent:true,direction:"right",offset:[6,0],className:"loc"});m.on("click",function(){probe(q.lat,q.lon,q.n,q.id,"cons")})});
-$("ccp").onchange=cplSync;$("csec").onchange=function(){SECV=this.checked;if(fr.length)show(ix)};
+$("ccp").onchange=cplSync;[["czt","tg"],["czc","co"],["czn","nv"]].forEach(function(q){var e=$(q[0]);if(!e)return;ZON[q[1]]=e.checked;e.onchange=function(){ZON[q[1]]=this.checked;if(fr.length)show(ix)}});
 function bestHrs(h,id){var sl=[];dayHours(14).forEach(function(t){var jj=h.time.indexOf(t);if(jj<0)return;sl.push({t:t,l:vfrRisk("cons",hourM(h,jj)).lvl||0})});if(!sl.length)return "";
 var mn=Math.min.apply(null,sl.map(function(x){return x.l})),bi=-1,bl=0,ci=-1,cl=0;sl.forEach(function(x,i){if(x.l===mn){if(ci<0){ci=i;cl=0}cl++;if(cl>bl){bl=cl;bi=ci}}else ci=-1});
 var tx0=bi>=0?(tr2("Ore migliori: ","Best hours: ")+sl[bi].t.slice(11,13)+"–"+("0"+((+sl[bi+bl-1].t.slice(11,13)+1)%24)).slice(-2)+"Z · "+[tr2("attività possibile","activity possible"),tr2("limitata","limited"),tr2("limitata","limited"),tr2("non possibile","not possible")][mn]):"";
@@ -4274,8 +4320,8 @@ if(v<=ST[0][0]){r=ST[0][1];g=ST[0][2];bb=ST[0][3]}else if(q>=ST.length-1){r=ST[q
 var px=(i%M)/(M-1)*2-1,py=Math.floor(i/M)/(M-1)*2-1,rr=Math.hypot(px,py)*50,fd=Math.max(0,Math.min(1,(53-rr)/7));
 out[4*i]=r;out[4*i+1]=g;out[4*i+2]=bb;out[4*i+3]=Math.min(1,(v-.06)/.35)*215*fd}
 return {m:M,d:out}}
-function rasterOv(f,N,la,lo){var R=precipRGBA(f,N,10),cv=document.createElement("canvas");cv.width=cv.height=R.m;var cx=cv.getContext("2d"),im=cx.createImageData(R.m,R.m);im.data.set(R.d);cx.putImageData(im,0,0);
-var cs=Math.cos(la*Math.PI/180);return L.imageOverlay(cv.toDataURL("image/png"),[[la-50/60,lo-50/(60*cs)],[la+50/60,lo+50/(60*cs)]],{pane:"rad",opacity:.85,interactive:false})}
+function rasterOv(f,N,la,lo){var SP=(D.cl&&D.cl.sp)||50;var R=precipRGBA(f,N,10),cv=document.createElement("canvas");cv.width=cv.height=R.m;var cx=cv.getContext("2d"),im=cx.createImageData(R.m,R.m);im.data.set(R.d);cx.putImageData(im,0,0);
+var cs=Math.cos(la*Math.PI/180);return L.imageOverlay(cv.toDataURL("image/png"),[[la-SP/60,lo-SP/(60*cs)],[la+SP/60,lo+SP/(60*cs)]],{pane:"rad",opacity:.85,interactive:false})}
 function mkC(h){var g=mkCl(D.cl.c[h]||[]);if(D.cl.pr&&D.cl.pr[h]&&D.cl.n)g.addLayer(rasterOv(D.cl.pr[h],D.cl.n,C[0],C[1]));return g}
 function mkCl(list){var g=[],kept=[];list=list.slice().sort(function(a,b){return (b.k-a.k)||((b.L||0)*(b.W||0)-(a.L||0)*(a.W||0))});
 list.forEach(function(c){var col=SC[c.k],show=false;
@@ -4877,6 +4923,82 @@ def sector_data(points):
     return out
 
 
+def zone_sector_data():
+    """Settori a fasce (Touch And Go 0-12, Consolidation 12-25, Navigation 25-100 NM): poligoni e rischio ora per ora dalla griglia del modello."""
+    ga = ZONE_GA
+    if not ga or "zs" not in ga:
+        return {}
+    out = {}
+    for zk, zname, r0, r1 in ZONES:
+        for sec, brg in SECTORS.items():
+            key = f"{zk}-{sec}"
+            codes = ga["zs"].get(key, [])
+            arc = [brg - 22.5 + 4.5 * i for i in range(11)]
+            outer = [list(destination(CENTER[0], CENTER[1], a_, r1)) for a_ in arc]
+            inner = [list(destination(CENTER[0], CENTER[1], a_, r0)) for a_ in reversed(arc)] if r0 else [list(CENTER)]
+            mid = (r0 + r1) / 2 if r0 else 7
+            out[key] = {"z": zk, "s": sec, "t": ga["t"], "c": codes, "k": [pheno_cls(c) for c in codes], "poly": outer + inner,
+                        "lab": list(destination(CENTER[0], CENTER[1], brg, mid))}
+    return out
+
+
+def zone_table_card():
+    """Tabella dei settori per fascia (Touch And Go, Consolidation, Navigation) con scelta della fascia; toccando una riga si apre il settore."""
+    ga = ZONE_GA
+    if not ga or "zs" not in ga:
+        return ""
+    hdr = "".join(f'<th>{t[11:13]}Z</th>' for t in ga["t"])
+    btns, tabs = "", ""
+    for n, (zk, zname, r0, r1) in enumerate(ZONES):
+        btns += f'<button type="button" class="hb{" on" if zk == "nv" else ""}" data-z="{zk}">{zname}<br><small>{r0}–{r1} NM</small></button>'
+        rows = ""
+        for sec in SECTORS:
+            key = f"{zk}-{sec}"
+            cells = "".join((f'<td class="c{pheno_cls(c)}"><b>{c}</b></td>' if c else '<td class="c0"><span>OK</span></td>') for c in ga["zs"][key])
+            rows += f'<tr data-k="{key}"><th>{sec}</th>{cells}</tr>'
+        tabs += f'<div class="zt-t" data-z="{zk}"{"" if zk == "nv" else " hidden"}><div class="tscroll"><table class="zt-tbl"><thead><tr><th></th>{hdr}</tr></thead><tbody>{rows}</tbody></table></div></div>'
+    tip = T("Tocca una riga per aprire il settore. Stima dalla griglia del modello: non sostituisce il briefing ufficiale.",
+            "Tap a row to open the sector. Estimate from the model grid: it does not replace the official briefing.")
+    script = ('<script>(function(){document.addEventListener("click",function(e){var b=e.target.closest&&e.target.closest(".zt-b button");if(b){var z=b.getAttribute("data-z");[].forEach.call(document.querySelectorAll(".zt-b button"),function(x){x.classList.toggle("on",x===b)});'
+              '[].forEach.call(document.querySelectorAll(".zt-t"),function(t){t.hidden=t.getAttribute("data-z")!==z});return}'
+              'var r=e.target.closest&&e.target.closest(".zt-t tr[data-k]");if(r&&window.__openSec)window.__openSec(r.getAttribute("data-k"))})})();</script>')
+    return (f'<div class="card zt"><h2>{T("Settori per fascia", "Sectors by band")}</h2><div class="ctl zt-b">{btns}</div>{tabs}'
+            f'<div class="s tip">{tip}</div></div>{script}')
+
+
+def zone_cards():
+    """Una scheda per ogni settore a fasce (si apre toccandolo sulla mappa): rischio ora per ora dalla griglia del modello."""
+    ga = ZONE_GA
+    if not ga or "zs" not in ga:
+        return ""
+    out = ""
+    for zk, zname, r0, r1 in ZONES:
+        for sec in SECTORS:
+            key = f"{zk}-{sec}"
+            codes, st = ga["zs"][key], ga["zst"][key]
+            wc = max((c for c in codes if c), key=lambda c: RANK[c], default=None)
+            rng = f"{r0}–{r1} NM"
+            if wc:
+                wt = ga["t"][codes.index(wc)][11:13]
+                head = (f'<div class="hd"><b class="sn">{sec}</b><span class="s">{zname} · {rng}</span> <span class="b c{pheno_cls(wc)}" data-info="code"><b>{wc}</b></span>'
+                        f'<span class="s">{T(f"entro le {wt}Z", f"by {wt}Z")}</span></div>')
+            else:
+                head = (f'<div class="hd"><b class="sn">{sec}</b><span class="s">{zname} · {rng}</span> '
+                        f'<span class="s">{T("nessun fenomeno nel modello", "no phenomena in the model")}</span></div>')
+            rows = ""
+            for i, c in enumerate(codes):
+                s_ = st[i]
+                badge_ = f'<span class="b c{pheno_cls(c)}" data-info="code"><b>{c}</b></span>' if c else f'<span class="b c0"><b>OK</b></span>'
+                rows += (f'<tr><th>{ga["t"][i][11:16]}Z</th><td>{badge_}</td><td>{s_["w"]}/{s_["n"]}</td>'
+                         f'<td>{fmt(s_["p"], 1)}</td><td>{fmt(s_["c"])}</td></tr>')
+            tbl = (f'<div class="tscroll"><table class="zt-tbl"><thead><tr><th></th><th>{T("Fenomeno", "Phenomenon")}</th><th>{T("Celle", "Cells")}</th>'
+                   f'<th>{T("Pioggia max mm/h", "Max rain mm/h")}</th><th>CAPE max</th></tr></thead><tbody>{rows}</tbody></table></div>')
+            note = T(f"Stima dalla griglia del modello (celle di circa 8 NM) nella fascia {rng} e nella direzione {sec}. Per il quadro completo usa il Briefing e i bollettini ufficiali.",
+                     f"Estimate from the model grid (cells of about 8 NM) in the {rng} band, direction {sec}. For the full picture use the Briefing and the official bulletins.")
+            out += f'<div class="card sp" id="sp-{key}" hidden>{head}{tbl}<div class="s">{note}</div></div>'
+    return out
+
+
 def points_data(points):
     return [{"lat": p["lat"], "lon": p["lon"], "t": [h["t"] for h in p["hrs"]],
              "h": [([h["ph"], h["m"], h["k"], pheno_cls(h["ph"]), *_dur(p["hrs"], i)] if h["ph"] else [None, None, None, None, 0, 0])
@@ -4886,10 +5008,10 @@ def points_data(points):
 def _map_data0(points, sat, grid=None, apdata=None):
     pts = [{"lat": p["lat"], "lon": p["lon"], "ph": p["ph"], "c": pheno_cls(p["ph"]), "t": p["ph_time"],
             "m": p["mdeg"], "k": p["mkt"]} for p in points if p["ph"]]
-    lines = [[list(CENTER), list(destination(CENTER[0], CENTER[1], b + 22.5, 50))] for b in SECTORS.values()]
+    lines = [[list(destination(CENTER[0], CENTER[1], b + 22.5, 12)), list(destination(CENTER[0], CENTER[1], b + 22.5, 100))] for b in SECTORS.values()]
     return {"c": list(CENTER), "p": points_data(points), "ft": [h["t"] for h in points[1]["hrs"]] if len(points) > 1 else [], "l": lines, "s": sat or {}, "a": [[k, v[0], v[1], 0 if k in AIRPORT_MENU else 1] for k, v in {**AIRPORTS, **AIRPORT_MENU}.items()],
             "ap": apdata or {},
-            "cl": ({"t": grid["t"], "c": grid["cl"], "pr": grid.get("pr"), "n": grid.get("n")} if grid else None), "geo": GEO, "sec": sector_data(points), "rk": RANK, "sb": SECTORS}
+            "cl": ({"t": grid["t"], "c": grid["cl"], "pr": grid.get("pr"), "n": grid.get("n"), "sp": GRID_SPAN} if grid else None), "geo": GEO, "sec": sector_data(points), "zs": zone_sector_data(), "rk": RANK, "sb": SECTORS}
 
 
 def compass_box(sec, by, now):
@@ -5867,6 +5989,15 @@ CSS += r"""
 @media (min-width:1000px){#res-home{grid-template-columns:1fr 1fr}}
 """
 CSS += r"""
+.zt-tbl{display:table!important;border-collapse:separate;border-spacing:3px;width:100%;font-size:12px}
+.zt-tbl th{font-weight:700;text-align:left;padding:3px 4px;white-space:nowrap;text-transform:none;letter-spacing:0;opacity:1}.zt-tbl thead th{text-align:center}
+.zt-tbl td{text-align:center;border-radius:8px;padding:5px 3px;line-height:1.15}.zt-tbl td b{display:block;font-size:12px}
+.zt-tbl tr[data-k]{cursor:pointer}.zt-b{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.zt-b .hb{padding:6px 4px;font-size:12px;line-height:1.15}
+.zt-t[hidden]{display:none}
+.optd .optg{grid-template-columns:repeat(3,minmax(0,1fr))!important}.optd .opt,.optd .opt-t{min-width:0;overflow-wrap:anywhere;hyphens:manual;font-size:11.5px}
+#t-map>.mapcard .optd .opts{overflow-x:hidden}
+"""
+CSS += r"""
 .trnsw{display:flex;gap:8px;margin:10px 0}.trnsw[hidden]{display:none}.trnsw button{flex:1;padding:12px 6px;border-radius:14px;border:1.5px solid #c8102e;background:transparent;color:inherit;font-weight:700;font-size:14px;cursor:pointer}.trnsw button.on{background:#c8102e;color:#fff}
 .cb-c[data-t]{cursor:pointer}.cb-c.pk{outline:3px solid #1a0507;outline-offset:-2px}
 @media(max-width:999px){#trn-cols[data-v="l"] .trn-r{display:none}#trn-cols[data-v="r"] .trn-l{display:none}}
@@ -6002,7 +6133,7 @@ def render(points, metars, now, missing=(), sat=None, grid=None, apdata=None, da
         tile(T("Prob. nebbia", "Fog prob."), "n/d" if pfg_ is None else f"{pfg_}%", "", p_lvl(pfg_), "🌫️", pfg_sub, "fogp"),
         *_tg_tiles(h0, spread)])
     order = sorted(SECTORS, key=lambda sc: (-max(RANK.get(_worst(by[(sc, 25)], by[(sc, 50)], i), 0) for i in range(len(by[(sc, 25)]["hrs"]))), list(SECTORS).index(sc)))
-    cards = "".join(sector_card(sc, by, now) for sc in order)
+    cards = "".join(sector_card(sc, by, now) for sc in order) + zone_cards()
     age_js = ('<div id="age" class="mut"></div><script>(function(){var t=EPOCH*1000;function u(){'
               'var m=Math.round((Date.now()-t)/60000),e=document.getElementById("age"),en=window.LANG!=="it",rf=document.getElementById("rf");if(rf)rf.classList.toggle("hot",m>15);'
               'var L=window.LANG;if(m>15){e.className="stale";e.textContent=L==="fr"?"Données de "+m+" min (anciennes)":L==="es"?"Datos de hace "+m+" min (antiguos)":en?"Data "+m+" min old":"Dati vecchi di "+m+" min";}'
@@ -6098,7 +6229,7 @@ def render(points, metars, now, missing=(), sat=None, grid=None, apdata=None, da
 <title>Briefing meteo LIRU</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet"><style>{CSS}</style></head><body data-wx="{wx}">
 {GUARD_JS}{OMC_JS}{LANG_JS}{THEME_JS}
 {gate_html()}{tour_html()}
-<header class="appbar"><div class="ttl"><span class="sweep"></span><div><h1>Briefing meteo LIRU</h1><div class="mut sub">50 NM · {MODEL} · {now:%H:%M}Z · v10.98</div><div class="mut sub" id="eph-top"></div><div class="sub hnote">⚠ {T4("Solo indicativo · decide l'istruttore","Indicative only · instructor decides","Indicatif · décide l'instructeur","Indicativo · decide el instructor")}</div></div></div>
+<header class="appbar"><div class="ttl"><span class="sweep"></span><div><h1>Briefing meteo LIRU</h1><div class="mut sub">100 NM · {MODEL} · {now:%H:%M}Z · v10.99</div><div class="mut sub" id="eph-top"></div><div class="sub hnote">⚠ {T4("Solo indicativo · decide l'istruttore","Indicative only · instructor decides","Indicatif · décide l'instructeur","Indicativo · decide el instructor")}</div></div></div>
 <div class="rt">{age_js}<button id="rf" class="rf" aria-label="Aggiorna / Refresh" title="Aggiorna / Refresh">⟳</button><button id="thm" class="rf" type="button" aria-label="Schermo / Screen" title="Schermo / Screen">◐</button><div class="lang"><button data-l="it">IT</button><button data-l="en">EN</button><button data-l="fr">FR</button><button data-l="es">ES</button></div></div></header>
 {banner_html(points, now)}
 <main>
@@ -6107,14 +6238,14 @@ def render(points, metars, now, missing=(), sat=None, grid=None, apdata=None, da
 <div class="s tip">{T("Tocca una tessera per capire cosa significa e vedere la prospettiva oraria.", "Tap a tile to see what it means and its hourly outlook.")}</div></div>{eph_card()}
 
 <div class="card" id="notam-card" hidden><h2>NOTAM · <span id="nt-ap">LIRU</span></h2><div id="nt-b"></div><div class="s">{T("Indicativi, da servizio esterno: fa fede solo il NOTAM ufficiale.", "Indicative, from an external service: only the official NOTAM is authoritative.")}</div></div>
-<div class="mut hint">{T("Tocca un settore sulla mappa per METAR/TAF fittizi e immagine prevista.", "Tap a sector on the map for fictitious METAR/TAF and the forecast image.")}</div>{foot}</div><div class="dk-p" id="dk-ps" hidden><button type="button" class="dk-back" id="dk-back">← {T("Indietro", "Back")}</button>{cards}</div></div></div></section>
+<div class="mut hint">{T("Tocca un settore sulla mappa per METAR/TAF fittizi e immagine prevista.", "Tap a sector on the map for fictitious METAR/TAF and the forecast image.")}</div>{foot}</div><div class="dk-p" id="dk-ps" hidden><button type="button" class="dk-back" id="dk-back">← {T("Indietro", "Back")}</button>{zone_table_card()}{cards}</div></div></div></section>
 <section id="t-office" class="tab">{subbar("office")}{briefing_html(of_extra, of_right)}<div id="rw-wrap" hidden>{rwblk}</div>{foot_s}</section>
 <section id="t-risk" class="tab">{subbar("risk")}{risk_html()}{foot_s}</section>
 <section id="t-util" class="tab">{util_html()}{foot_s}</section>
 <section id="t-res" class="tab">{res_html()}{foot_s}</section>
 <section id="t-info" class="tab"><div class="card"><button type="button" id="tour-re" class="rreset">🧭 {T4("Rivedi la guida", "Replay the guide", "Revoir le guide", "Ver la guía otra vez")}</button></div>{PAL_HTML}{models_card()}<div class="card"><h2>{T4("Come funziona il modello", "How the model works", "Comment fonctionne le modèle", "Cómo funciona el modelo")}</h2><div class="s">{T4("Le tessere sono calcolate dal modello meteorologico indicato nell'intestazione (ICON-2I, Italia, 2 km) per l'ora scelta. Ghiaccio, turbolenza e carburatore sono stime semplificate. Il regime (convettivo o no) deriva dal CAPE: sopra 500 J/kg convettivo, 200–500 convezione debole, sotto poco convettivo (contano vento e forzanti dinamiche come fronti e rilievi).", "Tiles are computed by the weather model shown in the header (ICON-2I, Italy, 2 km) for the chosen hour. Icing, turbulence and carburettor ice are simplified estimates. The regime (convective or not) comes from CAPE: above 500 J/kg convective, 200–500 weak convection, below weakly convective (wind and dynamic forcing such as fronts and terrain matter most).", "Les tuiles sont calculées par le modèle indiqué dans l'en-tête (ICON-2I, Italie, 2 km) pour l'heure choisie. Givrage, turbulence et givrage carburateur sont des estimations simplifiées. Le régime (convectif ou non) dépend du CAPE : au-dessus de 500 J/kg convectif, 200–500 convection faible, en dessous peu convectif.", "Las teselas las calcula el modelo indicado en la cabecera (ICON-2I, Italia, 2 km) para la hora elegida. Hielo, turbulencia y hielo de carburador son estimaciones simplificadas. El régimen (convectivo o no) depende del CAPE: más de 500 J/kg convectivo, 200–500 convección débil, menos poco convectivo.")}</div>
 <h2>{T4("Colori delle celle orarie", "Colours of the hourly cells", "Couleurs des cases horaires", "Colores de las celdas horarias")}</h2><div class="s">{T4("Colore = rischio dell'ora: verde nessun problema (OK), giallo moderato, arancio alto, rosso molto alto. Nel riquadro c'è il fattore peggiore (es. TSRA = temporale, Nubi 1500 = base nubi stimata in ft, Raff. 30 = raffiche in kt). Tocca un riquadro per vedere le tessere meteo di quel punto e di quell'ora.", "Colour = hourly risk: green no issue (OK), yellow moderate, orange high, red very high. The box shows the worst factor (e.g. TSRA = thunderstorm, Cloud 1500 = estimated cloud base in ft, Gust 30 = gusts in kt). Tap a box to see the weather tiles for that point and hour.", "Couleur = risque de l'heure : vert aucun problème (OK), jaune modéré, orange élevé, rouge très élevé. La case indique le facteur le plus défavorable (ex. TSRA = orage, Nubi 1500 = base des nuages estimée en ft, Raff. 30 = rafales en kt). Touchez une case pour voir les tuiles météo de ce point et de cette heure.", "Color = riesgo de la hora: verde sin problema (OK), amarillo moderado, naranja alto, rojo muy alto. La casilla muestra el factor peor (p. ej. TSRA = tormenta, Nubi 1500 = base de nubes estimada en ft, Raff. 30 = rachas en kt). Toque una casilla para ver las teselas meteo de ese punto y de esa hora.")}</div>
-<h2>{T4("Radar e mappa", "Radar and map", "Radar et carte", "Radar y mapa")}</h2><div class="s">{T4("La prospettiva radar a 0–60 minuti vale solo per l'ora attuale («Adesso»). La mappa di base può essere satellite, cartina VFR Roma (ENAV ENR 6.3, non aggiornata in tempo reale: per la navigazione usare sempre la carta ufficiale vigente) o semplice. Lo schermo può essere automatico, notte o giorno con il pulsante ◐ in alto.", "The 0–60 minute radar outlook only applies to the current time (“Now”). The base map can be satellite, the Roma VFR chart (ENAV ENR 6.3, not updated in real time: always use the current official chart for navigation) or simple. The screen can be automatic, night or day with the ◐ button at the top.", "La perspective radar à 0–60 minutes ne vaut que pour l'heure actuelle (« Maintenant »). Le fond de carte peut être satellite, la carte VFR Roma (ENAV ENR 6.3, non mise à jour en temps réel : utiliser toujours la carte officielle en vigueur) ou simple. L'écran peut être automatique, nuit ou jour avec le bouton ◐ en haut.", "La perspectiva radar a 0–60 minutos solo vale para la hora actual («Ahora»). El mapa base puede ser satélite, la carta VFR Roma (ENAV ENR 6.3, no actualizada en tiempo real: usar siempre la carta oficial vigente) o simple. La pantalla puede ser automática, noche o día con el botón ◐ arriba.")}</div></div>{tutorial_html()}<div class="card"><h2>{T4("Come si leggono i valori", "How values are shown", "Comment lire les valeurs", "Cómo se leen los valores")}</h2><div class="s">
+<h2>{T4("Radar e mappa", "Radar and map", "Radar et carte", "Radar y mapa")}</h2><div class="s">{T4("La prospettiva radar a 0–60 minuti vale solo per l'ora attuale («Adesso»). La mappa di base può essere satellite, cartina VFR Roma (ENAV ENR 6.3, non aggiornata in tempo reale: per la navigazione usare sempre la carta ufficiale vigente) o semplice. Lo schermo può essere automatico, notte o giorno con il pulsante ◐ in alto. I settori sulla mappa coprono 100 NM e sono divisi in tre fasce da attivare in Livelli: Touch And Go (0–12 NM), Consolidation (12–25 NM) e Navigation (25–100 NM); ognuna ha 8 direzioni e il suo rischio ora per ora, stimato dalla griglia del modello (celle di circa 8 NM).", "The 0–60 minute radar outlook only applies to the current time (“Now”). The base map can be satellite, the Roma VFR chart (ENAV ENR 6.3, not updated in real time: always use the current official chart for navigation) or simple. The screen can be automatic, night or day with the ◐ button at the top. The map sectors cover 100 NM and are split into three bands you can switch on in Layers: Touch And Go (0–12 NM), Consolidation (12–25 NM) and Navigation (25–100 NM); each has 8 directions and its own hour-by-hour risk, estimated from the model grid (cells of about 8 NM).", "La perspective radar à 0–60 minutes ne vaut que pour l'heure actuelle (« Maintenant »). Le fond de carte peut être satellite, la carte VFR Roma (ENAV ENR 6.3, non mise à jour en temps réel : utiliser toujours la carte officielle en vigueur) ou simple. L'écran peut être automatique, nuit ou jour avec le bouton ◐ en haut. Les secteurs de la carte couvrent 100 NM en trois bandes à activer dans Couches : Touch And Go (0–12 NM), Consolidation (12–25 NM) et Navigation (25–100 NM) ; chacune a 8 directions et son risque heure par heure, estimé à partir de la grille du modèle (cellules d'environ 8 NM).", "La perspectiva radar a 0–60 minutos solo vale para la hora actual («Ahora»). El mapa base puede ser satélite, la carta VFR Roma (ENAV ENR 6.3, no actualizada en tiempo real: usar siempre la carta oficial vigente) o simple. La pantalla puede ser automática, noche o día con el botón ◐ arriba. Los sectores del mapa cubren 100 NM en tres bandas que se activan en Capas: Touch And Go (0–12 NM), Consolidation (12–25 NM) y Navigation (25–100 NM); cada una tiene 8 direcciones y su riesgo hora a hora, estimado con la rejilla del modelo (celdas de unos 8 NM).")}</div></div>{tutorial_html()}<div class="card"><h2>{T4("Come si leggono i valori", "How values are shown", "Comment lire les valeurs", "Cómo se leen los valores")}</h2><div class="s">
 <p>{T4("<b>Colori:</b> verde = rischio basso, giallo = moderato, arancio = alto, rosso = molto alto. Sono stime automatiche del modello: la decisione finale resta dell'istruttore.", "<b>Colours:</b> green = low risk, yellow = moderate, orange = high, red = very high. They are automatic model estimates: the final decision rests with the instructor.", "<b>Couleurs :</b> vert = risque faible, jaune = modéré, orange = élevé, rouge = très élevé. Ce sont des estimations automatiques du modèle : la décision finale revient à l'instructeur.", "<b>Colores:</b> verde = riesgo bajo, amarillo = moderado, naranja = alto, rojo = muy alto. Son estimaciones automáticas del modelo: la decisión final corresponde al instructor.")}</p>
 <p>{T4("<b>Orario e ore migliori:</b> sono considerate solo le ore di luce, tra alba e tramonto di LIRU (orari Z). Ogni casella è un'ora: toccala per aprire il briefing a quell'orario.", "<b>Time and best hours:</b> only daylight hours between sunrise and sunset at LIRU (Z) are considered. Each box is one hour: tap it to open the briefing at that time.", "<b>Heure et meilleures heures :</b> seules les heures de jour, entre lever et coucher du soleil à LIRU (Z), sont prises en compte. Chaque case est une heure : touchez-la pour ouvrir le briefing à cette heure.", "<b>Hora y mejores horas:</b> solo se consideran las horas de luz, entre amanecer y atardecer en LIRU (Z). Cada casilla es una hora: tóquela para abrir el briefing a esa hora.")}</p>
 <p>{T4("<b>Touch and go:</b> fenomeni calcolati entro 5 NM da LIRU (8 settori, punti a 2,5 e 5 NM), visibili nella mappa. Circuito: pista 34 mano sinistra, pista 16 mano destra.", "<b>Touch and go:</b> phenomena computed within 5 NM of LIRU (8 sectors, points at 2.5 and 5 NM), shown on the map. Circuit: runway 34 left-hand, runway 16 right-hand.", "<b>Touch and go :</b> phénomènes calculés à moins de 5 NM de LIRU (8 secteurs, points à 2,5 et 5 NM), visibles sur la carte. Circuit : piste 34 main gauche, piste 16 main droite.", "<b>Touch and go:</b> fenómenos calculados a menos de 5 NM de LIRU (8 sectores, puntos a 2,5 y 5 NM), visibles en el mapa. Circuito: pista 34 mano izquierda, pista 16 mano derecha.")}</p>
@@ -6225,6 +6356,8 @@ def main():
         print("carte ufficiali non disponibili:", str(e)[:100])
     ga = grid_analysis(grid, now)
     apply_grid(points, ga)
+    global ZONE_GA
+    ZONE_GA = ga
 
     DOCS.mkdir(exist_ok=True)
     DATA.mkdir(exist_ok=True)
