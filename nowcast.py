@@ -4256,7 +4256,7 @@ function cplSync(){var inMap=MC.parentNode&&MC.parentNode.id==="t-map",on=inMap&
 if(np&&!map.hasLayer(NPL))NPL.addTo(map);if(!np&&map.hasLayer(NPL))map.removeLayer(NPL);var ci=inMap&&!APM;if(ci&&!map.hasLayer(CIRC))CIRC.addTo(map);if(!ci&&map.hasLayer(CIRC))map.removeLayer(CIRC)}
 $("cnp").onchange=cplSync;
 var GNL=L.layerGroup(),GD=null,GDt=0,GRt=0,GBUSY=0,GERR="",GBASIC=0,GCHIP=document.createElement("div");
-GCHIP.className="gn-chip";GCHIP.hidden=true;map.getContainer().appendChild(GCHIP);
+GCHIP.className="gn-chip";GCHIP.hidden=true;GCHIP.onclick=function(e){e.stopPropagation();GCHIP.classList.toggle("open");var i=GCHIP.querySelector("i");if(i)i.textContent=GCHIP.classList.contains("open")?"▴":"▾"};map.getContainer().appendChild(GCHIP);
 map.createPane("gnp");map.getPane("gnp").style.zIndex=412;map.getPane("gnp").style.pointerEvents="none";
 var GNTG=[{n:"a",lat:C[0]+.3,lon:C[1]-.4},{n:"b",lat:C[0]-.3,lon:C[1]+.4}],GN=7,GLA=.83,GLO=1.12;
 function gnOn(){return !!(MC.parentNode&&MC.parentNode.id==="t-map")}
@@ -4280,12 +4280,12 @@ function gnLbl(s){return s<.2?tr2("bassa","low"):s<.4?tr2("moderata","moderate")
 function gnBrg(a,b){var dLa=b[0]-a[0],dLo=(b[1]-a[1])*Math.cos(a[0]*Math.PI/180);return {d:Math.round(Math.hypot(dLa,dLo)*60),b:(Math.atan2(dLo,dLa)*180/Math.PI+360)%360}}
 function gnCmp(b){return ["N","NE","E","SE","S","SW","W","NW"][Math.round(b/45)%8]}
 function genDraw(){GNL.clearLayers();if(!gnOn()){GCHIP.hidden=true;return}
-var parts=[],R=window.__genR;
+var parts=[],R=window.__genR,SH="",SL=0;
 if(GD){var k=gnKey(),sc=gnScore(k),n=GN,M=13,Sg=function(i,j){return sc.S[gnClamp(i,0,n-1)*n+gnClamp(j,0,n-1)]};
 for(var a=0;a<M;a++)for(var b=0;b<M;b++){var fi=a*(n-1)/(M-1),fj=b*(n-1)/(M-1),i0=Math.floor(fi),j0=Math.floor(fj),ti=fi-i0,tj=fj-j0,v=Sg(i0,j0)*(1-ti)*(1-tj)+Sg(i0+1,j0)*ti*(1-tj)+Sg(i0,j0+1)*(1-ti)*tj+Sg(i0+1,j0+1)*ti*tj;
 if(v<.2)continue;var la=C[0]+GLA*(1-2*a/(M-1)),lo=C[1]-GLO+2*GLO*b/(M-1),hl=GLA/(M-1),hw=GLO/(M-1),col=v<.4?"#ffd60a":v<.6?"#ff8c1a":"#e5202e";
 L.rectangle([[la-hl,lo-hw],[la+hl,lo+hw]],{pane:"gnp",stroke:false,fillColor:col,fillOpacity:v<.4?.30:v<.6?.40:.5,interactive:false}).addTo(GNL)}
-var P=GD.P[sc.mi],br=gnBrg(C,P);
+var P=GD.P[sc.mi],br=gnBrg(C,P);SL=sc.mx<.2?0:sc.mx<.4?1:sc.mx<.6?2:3;SH=sc.mx<.2?tr2("bassa","low"):gnLbl(sc.mx);
 parts.push(tr2("Modello ","Model ")+GD.t[k].slice(11,13)+"Z: "+(sc.mx<.2?tr2("propensione all'innesco bassa","initiation likelihood low"):tr2("propensione ","likelihood ")+gnLbl(sc.mx)+tr2(" · massima a "," · highest at ")+br.d+" NM "+gnCmp(br.b)+" LIRU"))
 if(sc.mx>=.2){L.marker(P,{pane:"gnp",interactive:false,icon:L.divIcon({className:"",iconSize:[0,0],html:'<div class="gn-star">★</div>'})}).addTo(GNL)}}
 else parts.push(GERR?tr2("Modello non disponibile: ","Model not available: ")+GERR:tr2("Modello: carico…","Model: loading…"));
@@ -4295,12 +4295,12 @@ if(R.dir!=null&&R.vk>=4){var bt=(R.dir+180)%360,dist=R.vk*1.852*.5,ang=bt*Math.P
 L.polyline([[c.lat,c.lon],e2],{pane:"cpp",color:"#ff6b00",weight:3,dashArray:"2 6",interactive:false}).addTo(GNL);L.circle(e2,{pane:"cpp",radius:Math.max(3,c.r)*1000,color:"#ff6b00",weight:1,dashArray:"2 6",fill:false,interactive:false}).bindTooltip("+30′",{permanent:true,direction:"bottom",className:"nvl"}).addTo(GNL)}});
 parts.push(tr2("Radar: ","Radar: ")+(R.CL.length?R.CL.length+tr2(" zona/e di innesco"," initiation zone(s)"):tr2("nessuna zona ricorrente","no recurrent zone"))+(R.EV&&R.EV.length?" · "+R.EV.length+tr2(" nascite recenti"," recent births"):""))}
 else parts.push(TSEL?tr2("Radar: solo per l'ora attuale","Radar: current time only"):window.__genRerr?tr2("Radar non disponibile","Radar not available"):tr2("Radar: analisi in corso…","Radar: analysing…"));
-GCHIP.innerHTML='<b>'+tr2("Genesi","Genesis")+'</b> · '+parts.join(" · ")+'<span class="gn-s">'+tr2("Stima non ufficiale","Unofficial estimate")+'</span>';GCHIP.hidden=false}
+var op=GCHIP.classList.contains("open");GCHIP.className="gn-chip g"+SL+(op?" open":"");GCHIP.innerHTML='<div class="gn-h"><span class="gn-d0"></span><b>'+tr2("Genesi temporali","Storm genesis")+'</b><span class="gn-l">'+(SH||"…")+'</span><i>'+(op?"▴":"▾")+'</i></div><div class="gn-b">'+parts.join("<br>")+'<span class="gn-s">'+tr2("Stima non ufficiale","Unofficial estimate")+'</span></div>';GCHIP.hidden=false}
 function gnRadar(){if(Date.now()-GRt<240000)return;GRt=Date.now();window.__genRerr=0;try{rdrRun(GNTG,function(h){if(h&&h.indexOf("non disponibile")>=0&&h.indexOf("Radar not")<0&&!window.__genR)window.__genRerr=1;if(h&&/Radar (non disponibile|not available)/.test(h))window.__genRerr=1;genDraw()})}catch(e){window.__genRerr=1}}
 function genSync(){var on=gnOn();if(on&&!map.hasLayer(GNL))GNL.addTo(map);if(!on&&map.hasLayer(GNL))map.removeLayer(GNL);if(!on){GCHIP.hidden=true;return}
 if(!GD||Date.now()-GDt>1200000)gnFetch();gnRadar();genDraw()}
 setInterval(function(){if(gnOn()){gnRadar()}},60000);
-$("cgn").onchange=genSync;
+$("cgn").onchange=genSync;setTimeout(genSync,900);
 (function(){var o=document.querySelector(".optd .opts"),lg=$("lg"),st=$("st");if(!o||!lg)return;var g=document.createElement("div");g.className="optg";g.innerHTML='<b><span class="it">Legenda e stato</span><span class="en">Legend and status</span></b>';g.appendChild(lg);if(st)g.appendChild(st);o.appendChild(g);var dt=o.parentNode,mq=window.matchMedia("(min-width:1000px)"),sm=dt.querySelector("summary");function pcOpen(){if(mq.matches)dt.open=true}pcOpen();if(mq.addEventListener)mq.addEventListener("change",pcOpen);sm.addEventListener("click",function(e){if(mq.matches)e.preventDefault()})})();
 window.__consOpen=function(id){map.closePopup();openBr("cons");CSEL=id};window.__mount=function(host){if(host){host.appendChild(MC)}else{var h=document.getElementById("t-map");if(MC.parentNode!==h){h.insertBefore(MC,h.firstChild);NAV.clearLayers();MC.classList.remove("big");if(APM&&BRK==="nav"){$("ap").value="";$("ap").onchange()}fitTo(L.latLng(C).toBounds(190000));CONS=false;TG=false;CT.hidden=true;CONSD=null;if(fr.length)show(ix)}}setTimeout(function(){map.invalidateSize()},60)};
 window.__brShow=function(){};
@@ -6074,7 +6074,10 @@ CSS += r"""
 CSS += r"""
 .nwb{margin:10px 0;padding:8px 0;border-top:1px solid rgba(128,128,128,.3)}.nwg{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.nwsv{width:150px;height:150px;flex:none}
 .nwbig{font-size:20px;font-weight:800;margin-bottom:4px}.nwr{display:flex;flex-direction:column;margin:3px 0;font-size:13px}.nwr.best b{color:#1f8a4c}
-.gn-chip{position:absolute;left:8px;right:8px;top:56px;font-size:11px !important;z-index:900;background:rgba(20,28,38,.88);color:#fff;border-radius:10px;padding:6px 10px;font-size:12px;line-height:1.35;pointer-events:none}
+.gn-chip{position:absolute;left:10px;top:96px;max-width:min(300px,78%);z-index:900;background:rgba(18,24,34,.86);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);color:#fff;border-radius:14px;padding:6px 11px;font-size:12px;line-height:1.35;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.4)}
+.gn-h{display:flex;align-items:center;gap:7px;white-space:nowrap}.gn-h b{font-size:12px}.gn-h i{font-style:normal;opacity:.7;margin-left:2px}.gn-l{font-weight:700;opacity:.9}
+.gn-d0{width:9px;height:9px;border-radius:50%;background:#43a047;flex:none;box-shadow:0 0 0 2px rgba(255,255,255,.25)}.g1 .gn-d0{background:#ffd60a}.g2 .gn-d0{background:#ff8c1a}.g3 .gn-d0{background:#e5202e}
+.gn-b{display:none;margin-top:6px;padding-top:6px;border-top:1px solid rgba(255,255,255,.18);font-size:11.5px}.gn-chip.open .gn-b{display:block}
 .gn-chip .gn-s{display:block;opacity:.7;font-size:10.5px}.gn-star{color:#fff;font-size:20px;text-shadow:0 0 3px #000,0 0 6px #e5202e;transform:translate(-9px,-12px)}
 """
 
@@ -6262,7 +6265,7 @@ def render(points, metars, now, missing=(), sat=None, grid=None, apdata=None, da
 <title>Briefing meteo LIRU</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet"><style>{CSS}</style></head><body data-wx="{wx}">
 {GUARD_JS}{OMC_JS}{LANG_JS}{THEME_JS}
 {gate_html()}{tour_html()}
-<header class="appbar"><div class="ttl"><span class="sweep"></span><div><h1>Briefing meteo LIRU</h1><div class="mut sub">100 NM · {MODEL} · {now:%H:%M}Z · v11.01</div><div class="mut sub" id="eph-top"></div><div class="sub hnote">⚠ {T4("Solo indicativo · decide l'istruttore","Indicative only · instructor decides","Indicatif · décide l'instructeur","Indicativo · decide el instructor")}</div></div></div>
+<header class="appbar"><div class="ttl"><span class="sweep"></span><div><h1>Briefing meteo LIRU</h1><div class="mut sub">100 NM · {MODEL} · {now:%H:%M}Z · v11.02</div><div class="mut sub" id="eph-top"></div><div class="sub hnote">⚠ {T4("Solo indicativo · decide l'istruttore","Indicative only · instructor decides","Indicatif · décide l'instructeur","Indicativo · decide el instructor")}</div></div></div>
 <div class="rt">{age_js}<button id="rf" class="rf" aria-label="Aggiorna / Refresh" title="Aggiorna / Refresh">⟳</button><button id="thm" class="rf" type="button" aria-label="Schermo / Screen" title="Schermo / Screen">◐</button><div class="lang"><button data-l="it">IT</button><button data-l="en">EN</button><button data-l="fr">FR</button><button data-l="es">ES</button></div></div></header>
 {banner_html(points, now)}
 <main>
