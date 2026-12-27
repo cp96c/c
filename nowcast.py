@@ -3541,6 +3541,7 @@ CSS += r"""
 MAP_HTML = """<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="anonymous">
 <div class="card mapcard">
 <div class="viewbar"><label for="ap"><span class="it">Vista</span><span class="en">View</span></label><select id="ap"><option value="" data-it="LIRU · 100 NM" data-en="LIRU · 100 NM">LIRU · 100 NM</option><option value="IT" data-it="Italia intera" data-en="Whole Italy">Italia intera</option>__APOPT__</select></div>
+<div class="trsel" id="trsel"><button type="button" data-m="tg">Touch And Go</button><button type="button" data-m="cons">Consolidation</button><button type="button" data-m="nav" class="on">Navigation</button></div>
 <div id="map"></div>
 <div class="mstrip" id="mstrip"></div>
 <div class="bar"><button id="pl" class="btn">⏸</button><input type="range" id="sl" min="0" max="0" value="0"><b id="tl" data-info="trend">…</b></div>
@@ -3601,8 +3602,8 @@ ZL[k]=L.marker(s.lab,{interactive:false,icon:L.divIcon({className:"sl",iconSize:
 function zsecs(F,h){Object.keys(D.zs||{}).forEach(function(k){var s=D.zs[k],c=null,t=null,on=ZON[s.z]&&!TG&&!CONS;
 if(!on){ZW[k].setStyle({fillOpacity:0,opacity:0});ZL[k].setIcon(L.divIcon({className:"sl",iconSize:[0,0],html:""}));return}
 if(!(F&&D.tr&&h>=FT.length)){var j=F?s.t.indexOf(FT[h]):0;if(j<0)j=Math.min(h,s.t.length-1);c=s.k[j];t=s.c[j]}
-ZW[k].setStyle({fillColor:c==null?"#888":SC[c],fillOpacity:c==null?0:.30,color:c==null?K.ring:SC[c],opacity:c==null?.35:.85,weight:c==null?1:1.6});
-ZL[k].setIcon(t&&s.z==="nv"?pillIcon("",c,t,null):L.divIcon({className:"sl",iconSize:[0,0],html:""}))})}
+ZW[k].setStyle({fillColor:c==null?"#888":SC[c],fillOpacity:c==null?0:.30,color:c==null?"#b8c7d9":SC[c],opacity:c==null?.7:.85,weight:c==null?1:1.6});
+ZL[k].setIcon(t&&s.z==="nv"?pillIcon(s.s,c,t,null):L.divIcon({className:"sl",iconSize:[0,0],html:""}))})}
 var DIMS={S:1,SW:1,W:1};
 function secs(F,h){zsecs(F,h);Object.keys(D.sec).forEach(function(k){var s=D.sec[k],c,t,ag=null;if(!TG){SW[k].setStyle({fillOpacity:0,opacity:0});SL[k].setIcon(L.divIcon({className:"sl",iconSize:[0,0],html:""}));return}
 if(TG&&TGD&&TWD[k]){var jt=F?TGD.t.indexOf(FT[h]):0;if(jt<0)jt=0;var TRq=F&&h>=FT.length,xt=TRq?{l:0,s:[""]}:((TGD.s[k]||[])[jt]||{l:0,s:["OK"]}),ql=xt.l;SW[k].setStyle({fillOpacity:0,opacity:0});SL[k].setIcon(L.divIcon({className:"sl",iconSize:[0,0],html:""}));
@@ -4229,7 +4230,7 @@ function fitMap(){var ab=document.querySelector(".appbar"),tb=document.querySele
 window.addEventListener("resize",fitMap);window.__fitMap=fitMap;setTimeout(fitMap,100);setTimeout(fitMap,800);
 (function(){function f(){if(typeof fitMap==="function")try{fitMap()}catch(e){}}window.addEventListener("load",function(){setTimeout(f,100)});window.addEventListener("resize",f);if(window.ResizeObserver){var a=document.querySelector(".appbar");if(a)new ResizeObserver(f).observe(a)}})();
 function dockInit(){var dk=document.getElementById("dock"),h=document.getElementById("dk-h");if(!dk||!h)return;h.onclick=function(){dk.classList.toggle("open");setTimeout(fitMap,60)};
-function setP(p){dk.querySelectorAll(".dk-t").forEach(function(b){b.classList.toggle("on",b.getAttribute("data-p")===p)});var bk=document.getElementById("dk-back");if(bk)bk.onclick=function(){window.__dockOpen("m")};var a=document.getElementById("dk-pm"),b2=document.getElementById("dk-pt");var c3=document.getElementById("dk-ps");if(a)a.hidden=p!=="m";if(b2)b2.hidden=p!=="t";if(c3)c3.hidden=p!=="s";dk.setAttribute("data-p",p)}
+function setP(p){dk.querySelectorAll(".dk-t").forEach(function(b){b.classList.toggle("on",b.getAttribute("data-p")===p)});var bk=document.getElementById("dk-back");if(bk)bk.onclick=function(){dk.classList.remove("open");setTimeout(fitMap,60)};var a=document.getElementById("dk-pm"),b2=document.getElementById("dk-pt");var c3=document.getElementById("dk-ps");if(a)a.hidden=p!=="m";if(b2)b2.hidden=p!=="t";if(c3)c3.hidden=p!=="s";dk.setAttribute("data-p",p)}
 window.__dockOpen=function(p){if(p)setP(p);dk.classList.add("open");setTimeout(fitMap,60)};
 dk.querySelectorAll(".dk-t").forEach(function(b){b.onclick=function(){var p=b.getAttribute("data-p");if(dk.classList.contains("open")&&dk.getAttribute("data-p")===p){dk.classList.remove("open")}else{setP(p);dk.classList.add("open")}setTimeout(fitMap,60)}});dk.setAttribute("data-p","m");if(window.ResizeObserver)new ResizeObserver(fitMap).observe(dk);
 var al=document.getElementById("aptl"),da=document.getElementById("dk-a");if(al&&da&&window.MutationObserver){var f=function(){da.textContent=al.textContent};f();new MutationObserver(f).observe(al,{childList:true,characterData:true,subtree:true})}}
@@ -4367,6 +4368,13 @@ for(var i=0;i<n;i++){var x=row[i];o+='<span class="cb-c c'+[0,1,2,3][x.l]+'" tit
 $("mstrip").innerHTML=o+'</div>';MSK=sig}).catch(function(){MSB=0;MSK="";$("mstrip").innerHTML=""})}
 function esc(t){return String(t).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/"/g,"&quot;")}
 setTimeout(stripRun,1200);setInterval(stripRun,20000);
+/* scelta del tipo di training: accende fasce di settori e punti */
+function trMode(m){var Z={tg:["czt"],cons:["czc","ccp"],nav:["czn","cnp"]},all=["czt","czc","czn","ccp","cnp"];
+all.forEach(function(id){var e=$(id);if(e)e.checked=Z[m].indexOf(id)>=0});ZON.tg=m==="tg";ZON.co=m==="cons";ZON.nv=m==="nav";
+document.querySelectorAll("#trsel button").forEach(function(b){b.classList.toggle("on",b.getAttribute("data-m")===m)});
+try{cplSync()}catch(e){}if(fr.length)show(ix)}
+document.querySelectorAll("#trsel button").forEach(function(b){b.onclick=function(){trMode(b.getAttribute("data-m"))}});
+setTimeout(function(){trMode("nav")},50);
 var te=0;
 fetch("https://api.rainviewer.com/public/weather-maps.json").then(function(r){if(!r.ok)throw new Error("HTTP "+r.status);return r.json()}).then(function(j){
 var p=(j.radar&&j.radar.past)||[];if(!p.length)throw new Error("nessuna immagine");
@@ -6002,7 +6010,7 @@ CSS += r"""
 """
 CSS += r"""
 .zt-tbl{display:table!important;border-collapse:separate;border-spacing:3px;width:100%;font-size:12px}
-.zt-tbl th{font-weight:700;text-align:left;padding:3px 4px;white-space:nowrap;text-transform:none;letter-spacing:0;opacity:1}.zt-tbl thead th{text-align:center}
+.zt-tbl th{font-weight:700;text-align:left;padding:3px 4px;white-space:normal;text-transform:none;letter-spacing:0;opacity:1}.zt-tbl thead th{text-align:center}
 .zt-tbl td{text-align:center;border-radius:8px;padding:5px 3px;line-height:1.15}.zt-tbl td b{display:block;font-size:12px}
 .zt-tbl tr[data-k]{cursor:pointer}.zt-b{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.zt-b .hb{padding:6px 4px;font-size:12px;line-height:1.15}
 .zt-t[hidden]{display:none}
@@ -6015,6 +6023,12 @@ CSS += r"""
 @media (min-width:900px){#t-map>.mapcard>.mstrip{left:452px;right:12px;bottom:84px}}
 .mstrip:empty{display:none}.ms-h{font-size:12px;margin:0 0 2px}.ms-h span{color:var(--mut)}
 .mstrip .cb-grid{grid-template-columns:repeat(6,minmax(0,1fr));margin:2px 0}.mstrip .cb-c{font-size:11px;padding:5px 2px}
+"""
+CSS += r"""
+#t-map>.mapcard>.trsel{position:absolute;z-index:520;top:54px;left:10px;display:flex;gap:6px;flex-wrap:nowrap;right:10px}
+.trsel button{border:0;border-radius:999px;padding:6px 9px;font:inherit;font-size:11.5px;white-space:nowrap;font-weight:700;background:rgba(20,24,32,.78);color:#fff;box-shadow:0 3px 10px rgba(0,0,0,.35);cursor:pointer}
+.trsel button.on{background:#d71920}
+.dock:not(.open){display:none}
 """
 CSS += r"""
 .trnsw{display:flex;gap:8px;margin:10px 0}.trnsw[hidden]{display:none}.trnsw button{flex:1;padding:12px 6px;border-radius:14px;border:1.5px solid #c8102e;background:transparent;color:inherit;font-weight:700;font-size:14px;cursor:pointer}.trnsw button.on{background:#c8102e;color:#fff}
@@ -6248,7 +6262,7 @@ def render(points, metars, now, missing=(), sat=None, grid=None, apdata=None, da
 <title>Briefing meteo LIRU</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet"><style>{CSS}</style></head><body data-wx="{wx}">
 {GUARD_JS}{OMC_JS}{LANG_JS}{THEME_JS}
 {gate_html()}{tour_html()}
-<header class="appbar"><div class="ttl"><span class="sweep"></span><div><h1>Briefing meteo LIRU</h1><div class="mut sub">100 NM · {MODEL} · {now:%H:%M}Z · v11.00</div><div class="mut sub" id="eph-top"></div><div class="sub hnote">⚠ {T4("Solo indicativo · decide l'istruttore","Indicative only · instructor decides","Indicatif · décide l'instructeur","Indicativo · decide el instructor")}</div></div></div>
+<header class="appbar"><div class="ttl"><span class="sweep"></span><div><h1>Briefing meteo LIRU</h1><div class="mut sub">100 NM · {MODEL} · {now:%H:%M}Z · v11.01</div><div class="mut sub" id="eph-top"></div><div class="sub hnote">⚠ {T4("Solo indicativo · decide l'istruttore","Indicative only · instructor decides","Indicatif · décide l'instructeur","Indicativo · decide el instructor")}</div></div></div>
 <div class="rt">{age_js}<button id="rf" class="rf" aria-label="Aggiorna / Refresh" title="Aggiorna / Refresh">⟳</button><button id="thm" class="rf" type="button" aria-label="Schermo / Screen" title="Schermo / Screen">◐</button><div class="lang"><button data-l="it">IT</button><button data-l="en">EN</button><button data-l="fr">FR</button><button data-l="es">ES</button></div></div></header>
 {banner_html(points, now)}
 <main>

@@ -9,7 +9,7 @@ errs, notes = [], []
 # 1) la pagina deve essere completa
 if len(h) < 150_000:
     errs.append(f"pagina troppo piccola ({len(h)} byte)")
-for m in ('id="t-map"', 'id="dock"', "Content-Security-Policy", "Briefing meteo LIRU", "· v10."):
+for m in ('id="t-map"', 'id="dock"', "Content-Security-Policy", "Briefing meteo LIRU", "· v1"):
     if m not in h:
         errs.append(f"manca il pezzo atteso: {m}")
 
