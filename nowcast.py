@@ -3543,6 +3543,7 @@ MAP_HTML = """<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/lib
 <div class="viewbar"><label for="ap"><span class="it">Vista</span><span class="en">View</span></label><select id="ap"><option value="" data-it="LIRU · 100 NM" data-en="LIRU · 100 NM">LIRU · 100 NM</option><option value="IT" data-it="Italia intera" data-en="Whole Italy">Italia intera</option>__APOPT__</select></div>
 <div class="trsel" id="trsel"><button type="button" data-m="tg">Touch And Go</button><button type="button" data-m="cons">Consolidation</button><button type="button" data-m="nav" class="on">Navigation</button></div>
 <div id="map"></div>
+<div class="swlf" id="swlf" hidden></div>
 <div class="mstrip" id="mstrip"></div>
 <div class="bar"><button id="pl" class="btn">⏸</button><input type="range" id="sl" min="0" max="0" value="0"><b id="tl" data-info="trend">…</b></div>
 <div class="s" id="lg"></div><div class="s" id="ti"></div>
@@ -3585,7 +3586,7 @@ LC.forEach(function(l){map.removeLayer(l)})}).catch(function(){});
 [12,25,50,100].forEach(function(r){L.circle(C,{radius:r*1852,color:K.ring,weight:1,opacity:.55,dashArray:"2 6",fill:false,interactive:false}).addTo(map);
 L.marker([C[0]+r/60,C[1]],{interactive:false,icon:L.divIcon({className:"rl",iconSize:[0,0],html:"<div>"+r+" NM</div>"})}).addTo(map)});
 function pickAp(code){if(BRK)return;var s=$("ap");if(!s)return;if(code==="LIRU")s.value="";else if([].some.call(s.options,function(o){return o.value===code}))s.value=code;else return;s.onchange()}
-map.createPane("aph").style.zIndex=430;D.a.forEach(function(a){if(!a[3])L.circleMarker([a[1],a[2]],{pane:"aph",radius:14,stroke:false,fillOpacity:0,bubblingMouseEvents:false}).on("click",function(){pickAp(a[0])}).addTo(map);L.circleMarker([a[1],a[2]],{radius:3.5,color:K.ar,weight:1,fillColor:K.land,fillOpacity:1,interactive:false}).addTo(map)
+map.createPane("zsp").style.zIndex=300;map.createPane("aph").style.zIndex=430;D.a.forEach(function(a){if(!a[3])L.circleMarker([a[1],a[2]],{pane:"aph",radius:14,stroke:false,fillOpacity:0,bubblingMouseEvents:false}).on("click",function(){pickAp(a[0])}).addTo(map);L.circleMarker([a[1],a[2]],{radius:3.5,color:K.ar,weight:1,fillColor:K.land,fillOpacity:1,interactive:false}).addTo(map)
 .bindTooltip(a[0],{permanent:true,direction:"bottom",offset:[0,4],className:a[3]?"loc":""})});
 L.marker(C,{interactive:false,icon:L.divIcon({className:"liru",iconSize:[0,0],html:'<div class="ping"></div><div class="lm"></div><div class="ll">LIRU</div>'})}).addTo(map);
 fetch("airspace.json").then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(j){AIRD=j.data||[];var AC={4:"#ff5a8a",13:"#ff5a8a",7:"#4da3ff",26:"#4da3ff",1:"#ff3b30",2:"#ff3b30",3:"#ff3b30"};
@@ -3595,9 +3596,9 @@ window.__openSec=function(k){openSec(k)};function openSec(k){if(window.__dockOpe
 var e=document.getElementById(id);if(e)e.scrollIntoView({behavior:"smooth",block:"start"});Object.keys(ZW).forEach(function(x){if(ZON[D.zs[x].z])ZW[x].setStyle({weight:x==k?3.5:1.6})})}
 Object.keys(D.sec).forEach(function(k){var s=D.sec[k];SW[k]=L.polygon(s.poly,{color:K.ring,weight:1,opacity:0,fillColor:"#888",fillOpacity:0,interactive:false}).addTo(map);
 SL[k]=L.marker(s.lab,{interactive:false,icon:L.divIcon({className:"sl",iconSize:[0,0],html:""})}).addTo(map)});
-map.on("click",function(e){if(APM||BRK)return;var y=e.latlng.lat,x=e.latlng.lng,hit=null,Z=D.zs||{};function inside(P){var ins=false;for(var i=0,j=P.length-1;i<P.length;j=i++){if((P[i][0]>y)!==(P[j][0]>y)&&x<(P[j][1]-P[i][1])*(y-P[i][0])/(P[j][0]-P[i][0])+P[i][1])ins=!ins}return ins}
+map.on("click",function(e){if(APM||BRK)return;var tg0=e.originalEvent&&e.originalEvent.target;if(tg0&&tg0.closest&&tg0.closest(".leaflet-interactive,.leaflet-marker-icon,.leaflet-tooltip"))return;var y=e.latlng.lat,x=e.latlng.lng,hit=null,Z=D.zs||{};function inside(P){var ins=false;for(var i=0,j=P.length-1;i<P.length;j=i++){if((P[i][0]>y)!==(P[j][0]>y)&&x<(P[j][1]-P[i][1])*(y-P[i][0])/(P[j][0]-P[i][0])+P[i][1])ins=!ins}return ins}
 Object.keys(Z).forEach(function(k){if(!hit&&ZON[Z[k].z]&&inside(Z[k].poly))hit=k});Object.keys(Z).forEach(function(k){if(!hit&&inside(Z[k].poly))hit=k});if(hit)openSec(hit)});
-Object.keys(D.zs||{}).forEach(function(k){var s=D.zs[k];ZW[k]=L.polygon(s.poly,{color:K.ring,weight:1,opacity:0,fillColor:"#888",fillOpacity:0,bubblingMouseEvents:false}).addTo(map);ZW[k].on("click",function(){openSec(k)});
+Object.keys(D.zs||{}).forEach(function(k){var s=D.zs[k];ZW[k]=L.polygon(s.poly,{pane:"zsp",color:K.ring,weight:1,opacity:0,fillColor:"#888",fillOpacity:0,bubblingMouseEvents:false}).addTo(map);ZW[k].on("click",function(){openSec(k)});
 ZL[k]=L.marker(s.lab,{interactive:false,icon:L.divIcon({className:"sl",iconSize:[0,0],html:""})}).addTo(map)});
 function zsecs(F,h){Object.keys(D.zs||{}).forEach(function(k){var s=D.zs[k],c=null,t=null,on=ZON[s.z]&&!TG&&!CONS;
 if(!on){ZW[k].setStyle({fillOpacity:0,opacity:0});ZL[k].setIcon(L.divIcon({className:"sl",iconSize:[0,0],html:""}));return}
@@ -4289,8 +4290,8 @@ var P=GD.P[sc.mi],br=gnBrg(C,P);SL=sc.mx<.2?0:sc.mx<.4?1:sc.mx<.6?2:3;SH=sc.mx<.
 parts.push(tr2("Modello ","Model ")+GD.t[k].slice(11,13)+"Z: "+(sc.mx<.2?tr2("propensione all'innesco bassa","initiation likelihood low"):tr2("propensione ","likelihood ")+gnLbl(sc.mx)+tr2(" · massima a "," · highest at ")+br.d+" NM "+gnCmp(br.b)+" LIRU"))
 if(sc.mx>=.2){L.marker(P,{pane:"gnp",interactive:false,icon:L.divIcon({className:"",iconSize:[0,0],html:'<div class="gn-star">★</div>'})}).addTo(GNL)}}
 else parts.push(GERR?tr2("Modello non disponibile: ","Model not available: ")+GERR:tr2("Modello: carico…","Model: loading…"));
-if(R&&R.CL&&!TSEL){R.EV.forEach(function(e){if(e.age>130)return;L.circleMarker([e.lat,e.lon],{pane:"cpp",radius:5,color:"#fff",weight:1,fillColor:"#ff6b00",fillOpacity:Math.max(.25,1-e.age/130),interactive:false}).bindTooltip(tr2("età ","age ")+Math.round(e.age)+" min",{direction:"top"}).addTo(GNL)});
-R.CL.forEach(function(c){L.circle([c.lat,c.lon],{pane:"cpp",radius:Math.max(3,c.r)*1000,color:"#ff6b00",weight:2,dashArray:"5 4",fillColor:"#ff6b00",fillOpacity:.12,interactive:false}).bindTooltip(tr2("Innesco ×","Initiation ×")+c.fr,{permanent:true,direction:"top",className:"nvl"}).addTo(GNL);
+if(R&&R.CL&&!TSEL){R.EV.forEach(function(e){if(e.age>130)return;L.circleMarker([e.lat,e.lon],{pane:"cpp",radius:6,color:"#fff",weight:1,fillColor:"#ff6b00",fillOpacity:Math.max(.25,1-e.age/130),bubblingMouseEvents:false}).bindTooltip(tr2("età ","age ")+Math.round(e.age)+" min",{direction:"top"}).addTo(GNL)});
+R.CL.forEach(function(c){L.circle([c.lat,c.lon],{pane:"cpp",radius:Math.max(3,c.r)*1000,color:"#ff6b00",weight:2,dashArray:"5 4",fillColor:"#ff6b00",fillOpacity:.12,bubblingMouseEvents:false}).bindTooltip(tr2("Innesco ×","Initiation ×")+c.fr,{permanent:true,direction:"top",className:"nvl"}).addTo(GNL);
 if(R.dir!=null&&R.vk>=4){var bt=(R.dir+180)%360,dist=R.vk*1.852*.5,ang=bt*Math.PI/180,e2=[c.lat+dist/111*Math.cos(ang),c.lon+dist/111/Math.cos(c.lat*Math.PI/180)*Math.sin(ang)];
 L.polyline([[c.lat,c.lon],e2],{pane:"cpp",color:"#ff6b00",weight:3,dashArray:"2 6",interactive:false}).addTo(GNL);L.circle(e2,{pane:"cpp",radius:Math.max(3,c.r)*1000,color:"#ff6b00",weight:1,dashArray:"2 6",fill:false,interactive:false}).bindTooltip("+30′",{permanent:true,direction:"bottom",className:"nvl"}).addTo(GNL)}});
 parts.push(tr2("Radar: ","Radar: ")+(R.CL.length?R.CL.length+tr2(" zona/e di innesco"," initiation zone(s)"):tr2("nessuna zona ricorrente","no recurrent zone"))+(R.EV&&R.EV.length?" · "+R.EV.length+tr2(" nascite recenti"," recent births"):""))}
@@ -4354,7 +4355,16 @@ var TRF=!!(F&&D.tr&&D.tr.cols&&h>=FT.length);$("tl").textContent=tx((TRF?"TENDEN
 rad.forEach(function(l,k){l.setOpacity(!F&&k==i&&$("cr").checked?.7:0)});
 FG.forEach(function(g,k){if(F&&k==h&&!APM)g.addTo(map);else map.removeLayer(g)});AFG.forEach(function(g,k){if(F&&k==h)g.addTo(map);else map.removeLayer(g)});
 var k=$("cs").value,ts=D.s[k]||[],b=-1;ts.forEach(function(t,j){if(Date.parse(t)/1000<=T+300)b=j});if(b<0)b=0;
-sat.forEach(function(l,j){l.setOpacity(!F&&j==b?.6:0)});(APM?asecs:secs)(F,h);mlab(F,TRF);tinfo(TRF,h);swllUpd(T)}
+sat.forEach(function(l,j){l.setOpacity(!F&&j==b?.6:0)});(APM?asecs:secs)(F,h);mlab(F,TRF);tinfo(TRF,h);swllUpd(T);try{fswll(F,h)}catch(e){}}
+/* SWLL fittizia (dal modello) sui fotogrammi di previsione e tendenza */
+map.createPane("fsl").style.zIndex=258;var FSL=L.layerGroup().addTo(map);
+function fEll(c,a,b,br){var P=[],r=br*Math.PI/180;for(var i=0;i<28;i++){var t=i/28*2*Math.PI,x=a*Math.cos(t),y=b*Math.sin(t),dE=x*Math.sin(r)+y*Math.cos(r),dN=x*Math.cos(r)-y*Math.sin(r),la=c[0]+dN/60;P.push([la,c[1]+dE/(60*Math.cos(la*Math.PI/180))])}return P}
+function fswll(F,h){FSL.clearLayers();var bd=$("swlf");if(!F||APM||!D.cl||!D.cl.c||!D.cl.c.length){if(bd)bd.hidden=true;return}
+var cl=(D.cl.c[Math.min(h,D.cl.c.length-1)]||[]).filter(function(c){return c.k!=null&&c.k>=1&&c.c}).sort(function(a,b){return (b.k-a.k)||((b.L||0)*(b.W||0)-(a.L||0)*(a.W||0))}),tot=cl.length,n=0;cl=cl.slice(0,6);
+cl.forEach(function(c){n++;var a=Math.max(4,(c.L||10)/2),b=Math.max(4,(c.W||8)/2),col=c.k>=3?"#b71c1c":c.k==2?"#d84315":"#6d4c41";
+L.polygon(fEll(c.c,a,b,c.m!=null?c.m:90),{pane:"fsl",color:col,weight:2,dashArray:"7 5",fillColor:col,fillOpacity:.07,interactive:false}).addTo(FSL);
+L.marker(c.c,{pane:"fsl",interactive:false,icon:L.divIcon({className:"",iconSize:[0,0],html:'<div class="fsl-l">'+esc(c.x||"")+'</div>'})}).addTo(FSL)});
+if(bd){bd.hidden=false;bd.textContent=tr2("SWLL fittizia · "+(n?(tot>n?n+" di "+tot:n)+" area/e":"nessuna area significativa"),"Fictitious SWLL · "+(n?(tot>n?n+" of "+tot:n)+" area(s)":"no significant area"))}}
 function step(){if(!run)return;show((ix+1)%fr.length);tm=setTimeout(step,ix==fr.length-1?2500:({1:1500,2:900,3:450})[$("cv").value])}
 function go(){nr=fr.length;addF();$("sl").max=Math.max(fr.length-1,0);ix=Math.max(nr-1,0);mkSat();show(ix);tm=setTimeout(step,900)}
 /* striscia oraria: rischio VFR dell'aeroporto in vista, ora per ora */
@@ -6031,6 +6041,10 @@ CSS += r"""
 .dock:not(.open){display:none}
 """
 CSS += r"""
+#t-map>.mapcard>.swlf{position:absolute;z-index:520;top:96px;right:10px;padding:5px 10px;border-radius:999px;font-size:11px;font-weight:700;background:rgba(183,28,28,.88);color:#fff;box-shadow:0 3px 10px rgba(0,0,0,.35);pointer-events:none}
+.swlf[hidden]{display:none}.fsl-l{display:inline-block;width:max-content;transform:translate(-50%,-50%);background:#fff;color:#b71c1c;border:1.5px solid #b71c1c;border-radius:6px;padding:0 5px;font-size:11px;font-weight:800;white-space:nowrap}
+"""
+CSS += r"""
 .trnsw{display:flex;gap:8px;margin:10px 0}.trnsw[hidden]{display:none}.trnsw button{flex:1;padding:12px 6px;border-radius:14px;border:1.5px solid #c8102e;background:transparent;color:inherit;font-weight:700;font-size:14px;cursor:pointer}.trnsw button.on{background:#c8102e;color:#fff}
 .cb-c[data-t]{cursor:pointer}.cb-c.pk{outline:3px solid #1a0507;outline-offset:-2px}
 @media(max-width:999px){#trn-cols[data-v="l"] .trn-r{display:none}#trn-cols[data-v="r"] .trn-l{display:none}}
@@ -6265,7 +6279,7 @@ def render(points, metars, now, missing=(), sat=None, grid=None, apdata=None, da
 <title>Briefing meteo LIRU</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet"><style>{CSS}</style></head><body data-wx="{wx}">
 {GUARD_JS}{OMC_JS}{LANG_JS}{THEME_JS}
 {gate_html()}{tour_html()}
-<header class="appbar"><div class="ttl"><span class="sweep"></span><div><h1>Briefing meteo LIRU</h1><div class="mut sub">100 NM · {MODEL} · {now:%H:%M}Z · v11.02</div><div class="mut sub" id="eph-top"></div><div class="sub hnote">⚠ {T4("Solo indicativo · decide l'istruttore","Indicative only · instructor decides","Indicatif · décide l'instructeur","Indicativo · decide el instructor")}</div></div></div>
+<header class="appbar"><div class="ttl"><span class="sweep"></span><div><h1>Briefing meteo LIRU</h1><div class="mut sub">100 NM · {MODEL} · {now:%H:%M}Z · v11.03</div><div class="mut sub" id="eph-top"></div><div class="sub hnote">⚠ {T4("Solo indicativo · decide l'istruttore","Indicative only · instructor decides","Indicatif · décide l'instructeur","Indicativo · decide el instructor")}</div></div></div>
 <div class="rt">{age_js}<button id="rf" class="rf" aria-label="Aggiorna / Refresh" title="Aggiorna / Refresh">⟳</button><button id="thm" class="rf" type="button" aria-label="Schermo / Screen" title="Schermo / Screen">◐</button><div class="lang"><button data-l="it">IT</button><button data-l="en">EN</button><button data-l="fr">FR</button><button data-l="es">ES</button></div></div></header>
 {banner_html(points, now)}
 <main>
