@@ -16,7 +16,9 @@ for m in ('id="t-map"', 'id="dock"', "Content-Security-Policy", "Briefing meteo 
 # 2) solo indirizzi esterni dell'elenco autorizzato
 OK = {"cp96c.github.io", "github.com", "api.open-meteo.com", "api.rainviewer.com", "tilecache.rainviewer.com", "www.rainviewer.com",
       "view.eumetsat.int", "server.arcgisonline.com", "s3.amazonaws.com", "cdnjs.cloudflare.com", "fonts.googleapis.com", "fonts.gstatic.com",
-      "www.deskaeronautico.it", "basemaps.cartocdn.com", "www.w3.org", "leafletjs.com", "aviationweather.gov", "www.meteoam.it"}
+      "www.deskaeronautico.it", "basemaps.cartocdn.com", "www.w3.org", "leafletjs.com", "aviationweather.gov", "www.meteoam.it",
+      # collegamenti della scheda Risorse (si aprono in una nuova scheda, la pagina non li carica)
+      "weather.metoffice.gov.uk", "www.aopa.org", "www.boldmethod.com", "www.faa.gov", "www.geo-fs.com"}
 for host in sorted(set(re.findall(r"https?://([A-Za-z0-9.-]+)", h))):
     if host.endswith("-") or host in OK or host.endswith(".basemaps.cartocdn.com"):
         continue

@@ -77,6 +77,7 @@ jobs:
       # Controllo: la pagina deve esserci davvero prima di essere pubblicata.
       - name: Controlla la pagina prima di pubblicarla
         run: |
+          set -o pipefail
           ls -la docs
           python check_page.py docs/index.html | tee -a "$GITHUB_STEP_SUMMARY"
           if [ ! -s docs/index.html ]; then
