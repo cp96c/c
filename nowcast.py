@@ -4356,15 +4356,32 @@ rad.forEach(function(l,k){l.setOpacity(!F&&k==i&&$("cr").checked?.7:0)});
 FG.forEach(function(g,k){if(F&&k==h&&!APM)g.addTo(map);else map.removeLayer(g)});AFG.forEach(function(g,k){if(F&&k==h)g.addTo(map);else map.removeLayer(g)});
 var k=$("cs").value,ts=D.s[k]||[],b=-1;ts.forEach(function(t,j){if(Date.parse(t)/1000<=T+300)b=j});if(b<0)b=0;
 sat.forEach(function(l,j){l.setOpacity(!F&&j==b?.6:0)});(APM?asecs:secs)(F,h);mlab(F,TRF);tinfo(TRF,h);swllUpd(T);try{fswll(F,h)}catch(e){}}
-/* SWLL fittizia (dal modello) sui fotogrammi di previsione e tendenza */
-map.createPane("fsl").style.zIndex=258;var FSL=L.layerGroup().addTo(map);
-function fEll(c,a,b,br){var P=[],r=br*Math.PI/180;for(var i=0;i<28;i++){var t=i/28*2*Math.PI,x=a*Math.cos(t),y=b*Math.sin(t),dE=x*Math.sin(r)+y*Math.cos(r),dN=x*Math.cos(r)-y*Math.sin(r),la=c[0]+dN/60;P.push([la,c[1]+dE/(60*Math.cos(la*Math.PI/180))])}return P}
-function fswll(F,h){FSL.clearLayers();var bd=$("swlf");if(!F||APM||!D.cl||!D.cl.c||!D.cl.c.length){if(bd)bd.hidden=true;return}
-var cl=(D.cl.c[Math.min(h,D.cl.c.length-1)]||[]).filter(function(c){return c.k!=null&&c.k>=1&&c.c}).sort(function(a,b){return (b.k-a.k)||((b.L||0)*(b.W||0)-(a.L||0)*(a.W||0))}),tot=cl.length,n=0;cl=cl.slice(0,6);
-cl.forEach(function(c){n++;var a=Math.max(4,(c.L||10)/2),b=Math.max(4,(c.W||8)/2),col=c.k>=3?"#b71c1c":c.k==2?"#d84315":"#6d4c41";
-L.polygon(fEll(c.c,a,b,c.m!=null?c.m:90),{pane:"fsl",color:col,weight:2,dashArray:"7 5",fillColor:col,fillOpacity:.07,interactive:false}).addTo(FSL);
-L.marker(c.c,{pane:"fsl",interactive:false,icon:L.divIcon({className:"",iconSize:[0,0],html:'<div class="fsl-l">'+esc(c.x||"")+'</div>'})}).addTo(FSL)});
-if(bd){bd.hidden=false;bd.textContent=tr2("SWLL fittizia · "+(n?(tot>n?n+" di "+tot:n)+" area/e":"nessuna area significativa"),"Fictitious SWLL · "+(n?(tot>n?n+" of "+tot:n)+" area(s)":"no significant area"))}}
+/* SWLL fittizia: carta vera e propria disegnata dal modello, da sovrapporre alla mappa (previsioni e tendenze) */
+map.createPane("fsl").style.zIndex=258;var FSL=L.layerGroup().addTo(map),FSC={};
+function swField(f,N,Fz){var M=(N-1)*Fz+1,A=new Float32Array(M*M),B=new Float32Array(M*M),x,y,i,j,k,cs=function(t){return (1-Math.cos(t*Math.PI))/2};
+for(y=0;y<M;y++){var gy=(M-1-y)/Fz,j0=Math.min(N-2,Math.floor(gy)),ty=cs(gy-j0);for(x=0;x<M;x++){var gx=x/Fz,i0=Math.min(N-2,Math.floor(gx)),tx=cs(gx-i0),a=f[j0*N+i0]||0,b=f[j0*N+i0+1]||0,c=f[(j0+1)*N+i0]||0,d=f[(j0+1)*N+i0+1]||0;A[y*M+x]=(a*(1-tx)+b*tx)*(1-ty)+(c*(1-tx)+d*tx)*ty}}
+for(k=0;k<2;k++){for(y=0;y<M;y++)for(x=0;x<M;x++){var sm=0,n=0;for(j=-2;j<=2;j++)for(i=-2;i<=2;i++){var yy=y+j,xx=x+i;if(yy>=0&&yy<M&&xx>=0&&xx<M){sm+=A[yy*M+xx];n++}}B[y*M+x]=sm/n}var T=A;A=B;B=T}
+return {A:A,M:M}}
+function swChart(h){var N=D.cl.n,f=D.cl.pr[h];if(!f)return null;var S=900,Fz=6,R=swField(f,N,Fz),A=R.A,M=R.M,cv=document.createElement("canvas");cv.width=cv.height=S;var cx=cv.getContext("2d"),k=S/M;
+var LV=[[.15,"#2e7d32","rgba(46,125,50,.16)",3],[1,"#ef6c00","rgba(239,108,0,.22)",2],[5,"#c62828","rgba(198,40,40,.28)",1]];
+LV.forEach(function(lv){var mk=document.createElement("canvas");mk.width=mk.height=S;var mc=mk.getContext("2d"),im=mc.createImageData(M,M),sm=document.createElement("canvas");sm.width=sm.height=M;var sc=sm.getContext("2d"),ii=sc.createImageData(M,M),on=new Uint8Array(M*M),x,y;
+for(var q=0;q<M*M;q++){if(A[q]>=lv[0]){on[q]=1;ii.data[q*4]=0;ii.data[q*4+1]=0;ii.data[q*4+2]=0;ii.data[q*4+3]=255}}
+sc.putImageData(ii,0,0);mc.imageSmoothingEnabled=true;mc.drawImage(sm,0,0,S,S);
+/* tratteggio dentro l'area */
+var hc=document.createElement("canvas");hc.width=hc.height=S;var hx=hc.getContext("2d");hx.fillStyle=lv[2];hx.fillRect(0,0,S,S);hx.strokeStyle=lv[1];hx.globalAlpha=.55;hx.lineWidth=1.4;
+for(var t=-S;t<S;t+=lv[3]*7+5){hx.beginPath();hx.moveTo(t,0);hx.lineTo(t+S,S);hx.stroke()}
+hx.globalAlpha=1;hx.globalCompositeOperation="destination-in";hx.drawImage(mk,0,0);cx.drawImage(hc,0,0);
+/* contorno a festoni */
+cx.fillStyle=lv[1];for(y=1;y<M-1;y++)for(x=1;x<M-1;x++){var p=y*M+x;if(!on[p])continue;if(on[p-1]&&on[p+1]&&on[p-M]&&on[p+M])continue;if((x+y)%2)continue;cx.beginPath();cx.arc((x+.5)*k,(y+.5)*k,3.2,0,6.2832);cx.fill()}});
+/* riquadri con il fenomeno */
+var cl=(D.cl.c[Math.min(h,D.cl.c.length-1)]||[]).filter(function(c){return c.k!=null&&c.k>=1&&c.c}).sort(function(a,b){return (b.k-a.k)||((b.L||0)*(b.W||0)-(a.L||0)*(a.W||0))}).slice(0,6),la0=C[0],lo0=C[1],SP=D.cl.sp||50,cs2=Math.cos(la0*Math.PI/180);
+cx.font="bold 26px sans-serif";cx.textBaseline="middle";cx.textAlign="center";
+cl.forEach(function(c){var px=(c.c[1]-lo0)/(SP/(60*cs2))*S/2+S/2,py=S/2-(c.c[0]-la0)/(SP/60)*S/2,tx=String(c.x||""),w=cx.measureText(tx).width+16;
+cx.fillStyle="rgba(255,255,255,.94)";cx.strokeStyle=c.k>=3?"#b71c1c":c.k==2?"#d84315":"#2e7d32";cx.lineWidth=3;cx.beginPath();cx.rect(px-w/2,py-15,w,30);cx.fill();cx.stroke();cx.fillStyle=cx.strokeStyle;cx.fillText(tx,px,py+1)});
+return cv.toDataURL("image/png")}
+function fswll(F,h){var bd=$("swlf");if(!F||APM||!D.cl||!D.cl.pr||!D.cl.pr.length){FSL.clearLayers();FSC.k=null;if(bd)bd.hidden=true;return}
+var hh=Math.min(h,D.cl.pr.length-1);if(FSC.k!==hh){FSL.clearLayers();var u=swChart(hh);if(u){var SP=D.cl.sp||50,cs=Math.cos(C[0]*Math.PI/180);L.imageOverlay(u,[[C[0]-SP/60,C[1]-SP/(60*cs)],[C[0]+SP/60,C[1]+SP/(60*cs)]],{pane:"fsl",opacity:.95,interactive:false}).addTo(FSL)}FSC.k=hh}
+if(bd){bd.hidden=false;bd.textContent=tr2("SWLL fittizia · non ufficiale","Fictitious SWLL · unofficial")}}
 function step(){if(!run)return;show((ix+1)%fr.length);tm=setTimeout(step,ix==fr.length-1?2500:({1:1500,2:900,3:450})[$("cv").value])}
 function go(){nr=fr.length;addF();$("sl").max=Math.max(fr.length-1,0);ix=Math.max(nr-1,0);mkSat();show(ix);tm=setTimeout(step,900)}
 /* striscia oraria: rischio VFR dell'aeroporto in vista, ora per ora */
@@ -6279,7 +6296,7 @@ def render(points, metars, now, missing=(), sat=None, grid=None, apdata=None, da
 <title>Briefing meteo LIRU</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet"><style>{CSS}</style></head><body data-wx="{wx}">
 {GUARD_JS}{OMC_JS}{LANG_JS}{THEME_JS}
 {gate_html()}{tour_html()}
-<header class="appbar"><div class="ttl"><span class="sweep"></span><div><h1>Briefing meteo LIRU</h1><div class="mut sub">100 NM · {MODEL} · {now:%H:%M}Z · v11.03</div><div class="mut sub" id="eph-top"></div><div class="sub hnote">⚠ {T4("Solo indicativo · decide l'istruttore","Indicative only · instructor decides","Indicatif · décide l'instructeur","Indicativo · decide el instructor")}</div></div></div>
+<header class="appbar"><div class="ttl"><span class="sweep"></span><div><h1>Briefing meteo LIRU</h1><div class="mut sub">100 NM · {MODEL} · {now:%H:%M}Z · v11.04</div><div class="mut sub" id="eph-top"></div><div class="sub hnote">⚠ {T4("Solo indicativo · decide l'istruttore","Indicative only · instructor decides","Indicatif · décide l'instructeur","Indicativo · decide el instructor")}</div></div></div>
 <div class="rt">{age_js}<button id="rf" class="rf" aria-label="Aggiorna / Refresh" title="Aggiorna / Refresh">⟳</button><button id="thm" class="rf" type="button" aria-label="Schermo / Screen" title="Schermo / Screen">◐</button><div class="lang"><button data-l="it">IT</button><button data-l="en">EN</button><button data-l="fr">FR</button><button data-l="es">ES</button></div></div></header>
 {banner_html(points, now)}
 <main>
