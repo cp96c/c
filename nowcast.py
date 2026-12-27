@@ -3547,7 +3547,7 @@ MAP_HTML = """<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/lib
 <div class="mstrip" id="mstrip"></div>
 <div class="bar"><button id="pl" class="btn">⏸</button><input type="range" id="sl" min="0" max="0" value="0"><b id="tl" data-info="trend">…</b></div>
 <div class="s" id="lg"></div><div class="s" id="ti"></div>
-<details class="optd"><summary><span class="it">☰ Livelli</span><span class="en">☰ Layers</span></summary><div class="bar opts"><div class="optg"><b><span class="it">Livelli sulla mappa</span><span class="en">Map layers</span></b><label class="opt" data-ic="⛈"><input type="checkbox" id="cr" checked> Radar</label><label class="opt" data-ic="🔁"><input type="checkbox" id="czt"> <span class="it">Settori Touch And Go (0–12 NM)</span><span class="en">Touch And Go sectors (0–12 NM)</span></label><label class="opt" data-ic="🎯"><input type="checkbox" id="czc"> <span class="it">Settori Consolidation (12–25 NM)</span><span class="en">Consolidation sectors (12–25 NM)</span></label><label class="opt" data-ic="🧭"><input type="checkbox" id="czn" checked> <span class="it">Settori Navigation (25–100 NM)</span><span class="en">Navigation sectors (25–100 NM)</span></label><label class="opt" data-ic="📍"><input type="checkbox" id="ccp"> <span class="it">Punti Consolidation</span><span class="en">Consolidation points</span></label><label class="opt" data-ic="🛩"><input type="checkbox" id="cnp"> <span class="it">Punti Navigazione</span><span class="en">Navigation points</span></label><label class="opt" data-ic="⚡" hidden><input type="checkbox" id="cgn" checked> <span class="it">Genesi (innesco temporali)</span><span class="en">Genesis (storm initiation)</span></label>
+<details class="optd"><summary><span class="it">☰ Livelli</span><span class="en">☰ Layers</span></summary><div class="bar opts"><div class="optg"><b><span class="it">Livelli sulla mappa</span><span class="en">Map layers</span></b><label class="opt" data-ic="⛈"><input type="checkbox" id="cr" checked> Radar</label><label class="opt" data-ic="🔁"><input type="checkbox" id="czt"> <span class="it">Settori Touch And Go (0–12 NM)</span><span class="en">Touch And Go sectors (0–12 NM)</span></label><label class="opt" data-ic="🎯"><input type="checkbox" id="czc"> <span class="it">Settori Consolidation (12–25 NM)</span><span class="en">Consolidation sectors (12–25 NM)</span></label><label class="opt" data-ic="🧭"><input type="checkbox" id="czn" checked> <span class="it">Settori Navigation (25–100 NM)</span><span class="en">Navigation sectors (25–100 NM)</span></label><label class="opt" data-ic="📍"><input type="checkbox" id="ccp"> <span class="it">Punti Consolidation</span><span class="en">Consolidation points</span></label><label class="opt" data-ic="🛩"><input type="checkbox" id="cnp"> <span class="it">Punti Navigazione</span><span class="en">Navigation points</span></label><label class="opt" data-ic="💨"><input type="checkbox" id="cwd"> <span class="it">Vento (10 m)</span><span class="en">Wind (10 m)</span></label><label class="opt" data-ic="⚡" hidden><input type="checkbox" id="cgn" checked> <span class="it">Genesi Fenomeni</span><span class="en">Phenomena genesis</span></label>
 <b><span class="it">Mappa di base</span><span class="en">Base map</span></b><select id="cb"><option value="s" data-it="Mappa: satellite" data-en="Map: satellite">Mappa: satellite</option><option value="m" data-it="Mappa: cartina VFR" data-en="Map: VFR chart">Mappa: cartina VFR</option><option value="" data-it="Mappa: semplice" data-en="Map: simple">Mappa: semplice</option></select>
 <label class="opt" data-ic="🌦" id="swl" style="display:none"><input type="checkbox" id="cw"> <span class="it">Sovrapposizione SWLL</span><span class="en">SWLL overlay</span></label>
 </div><div class="optg"><b><span class="it">Nuvole satellite</span><span class="en">Satellite clouds</span></b><select id="cs"><option value="" data-it="Nuvole · no" data-en="Clouds · none">Nuvole · no</option><option value="ir" data-it="Nuvole · infrarosso" data-en="Clouds · infrared">Nuvole · infrarosso</option><option value="geocolour" data-it="Nuvole · colori" data-en="Clouds · colour">Nuvole · colori</option></select>
@@ -4257,7 +4257,7 @@ function cplSync(){var inMap=MC.parentNode&&MC.parentNode.id==="t-map",on=inMap&
 if(np&&!map.hasLayer(NPL))NPL.addTo(map);if(!np&&map.hasLayer(NPL))map.removeLayer(NPL);var ci=inMap&&!APM;if(ci&&!map.hasLayer(CIRC))CIRC.addTo(map);if(!ci&&map.hasLayer(CIRC))map.removeLayer(CIRC)}
 $("cnp").onchange=cplSync;
 var GNL=L.layerGroup(),GD=null,GDt=0,GRt=0,GBUSY=0,GERR="",GBASIC=0,GCHIP=document.createElement("div");
-GCHIP.className="gn-chip";GCHIP.hidden=true;GCHIP.onclick=function(e){e.stopPropagation();GCHIP.classList.toggle("open");var i=GCHIP.querySelector("i");if(i)i.textContent=GCHIP.classList.contains("open")?"▴":"▾"};map.getContainer().appendChild(GCHIP);
+GCHIP.className="gn-chip";GCHIP.hidden=true;GCHIP.onclick=function(e){e.stopPropagation();var mb=e.target.closest&&e.target.closest(".gn-m button");if(mb){GMODE=+mb.getAttribute("data-m");genDraw();return}GCHIP.classList.toggle("open");var i=GCHIP.querySelector("i");if(i)i.textContent=GCHIP.classList.contains("open")?"▴":"▾"};map.getContainer().appendChild(GCHIP);
 map.createPane("gnp");map.getPane("gnp").style.zIndex=412;map.getPane("gnp").style.pointerEvents="none";
 var GNTG=[{n:"a",lat:C[0]+.3,lon:C[1]-.4},{n:"b",lat:C[0]-.3,lon:C[1]+.4}],GN=7,GLA=.83,GLO=1.12;
 function gnOn(){return !!(MC.parentNode&&MC.parentNode.id==="t-map")}
@@ -4265,6 +4265,8 @@ function gnPts(){var P=[];for(var i=0;i<GN;i++)for(var j=0;j<GN;j++)P.push([+(C[
 function gnFetch(){if(GBUSY)return;GBUSY=1;var P=gnPts(),vs=GBASIC?"cape,precipitation,temperature_2m,dew_point_2m,wind_speed_10m,wind_direction_10m":"cape,convective_inhibition,lifted_index,precipitation,temperature_2m,dew_point_2m,wind_speed_10m,wind_direction_10m",
 u="https://api.open-meteo.com/v1/forecast?latitude="+P.map(function(p){return p[0]}).join(",")+"&longitude="+P.map(function(p){return p[1]}).join(",")+"&hourly="+vs+"&wind_speed_unit=ms&timezone=UTC&forecast_hours=30";
 fetch(u).then(function(r){if(!r.ok)throw new Error("HTTP "+r.status);return r.json()}).then(function(d){if(!Array.isArray(d))d=[d];if(d.length!==P.length||!d[0].hourly)throw new Error("griglia incompleta");GD={P:P,d:d,t:d[0].hourly.time};GDt=Date.now();GERR="";GBUSY=0;genDraw()}).catch(function(e){GBUSY=0;if(!GBASIC){GBASIC=1;gnFetch();return}GERR=String(e&&e.message||e);genDraw()})}
+var GMODE=0;
+function gnPers(k){var n=GN*GN,H=new Float32Array(n),best=0,alive=[],q,j;for(q=0;q<n;q++)alive[q]=1;for(j=k;j<GD.t.length;j++){var S=gnScore(j).S;var any=0;for(q=0;q<n;q++){if(alive[q]&&S[q]>=.2){H[q]++;any=1}else alive[q]=0}if(!any)break}return H}
 function gnClamp(x,a,b){return x<a?a:x>b?b:x}
 function gnScore(k){var P=GD.P,n=GN,N=n*n,U=[],V=[],E=[],T=[],Td=[],CA=[],CI=[],LI=[],PR=[],hr=+GD.t[k].slice(11,13),g=function(v,i){var a=GD.d[i].hourly[v];return a&&a[k]!=null?a[k]:null};
 for(var i=0;i<N;i++){var w=g("wind_speed_10m",i),dr=g("wind_direction_10m",i);U[i]=(w==null||dr==null)?0:-w*Math.sin(dr*Math.PI/180);V[i]=(w==null||dr==null)?0:-w*Math.cos(dr*Math.PI/180);E[i]=GD.d[i].elevation||0;T[i]=g("temperature_2m",i);Td[i]=g("dew_point_2m",i);CA[i]=g("cape",i)||0;CI[i]=Math.abs(g("convective_inhibition",i)||0);LI[i]=g("lifted_index",i);PR[i]=g("precipitation",i)||0}
@@ -4282,12 +4284,12 @@ function gnBrg(a,b){var dLa=b[0]-a[0],dLo=(b[1]-a[1])*Math.cos(a[0]*Math.PI/180)
 function gnCmp(b){return ["N","NE","E","SE","S","SW","W","NW"][Math.round(b/45)%8]}
 function genDraw(){GNL.clearLayers();if(!gnOn()){GCHIP.hidden=true;return}
 var parts=[],R=window.__genR,SH="",SL=0;
-if(GD){var k=gnKey(),sc=gnScore(k),n=GN,M=13,Sg=function(i,j){return sc.S[gnClamp(i,0,n-1)*n+gnClamp(j,0,n-1)]};
+if(GD){var k=gnKey(),sc=gnScore(k),n=GN,M=13,PH=gnPers(k),FLD=GMODE?PH:sc.S,Sg=function(i,j){return FLD[gnClamp(i,0,n-1)*n+gnClamp(j,0,n-1)]};
 for(var a=0;a<M;a++)for(var b=0;b<M;b++){var fi=a*(n-1)/(M-1),fj=b*(n-1)/(M-1),i0=Math.floor(fi),j0=Math.floor(fj),ti=fi-i0,tj=fj-j0,v=Sg(i0,j0)*(1-ti)*(1-tj)+Sg(i0+1,j0)*ti*(1-tj)+Sg(i0,j0+1)*(1-ti)*tj+Sg(i0+1,j0+1)*ti*tj;
-if(v<.2)continue;var la=C[0]+GLA*(1-2*a/(M-1)),lo=C[1]-GLO+2*GLO*b/(M-1),hl=GLA/(M-1),hw=GLO/(M-1),col=v<.4?"#ffd60a":v<.6?"#ff8c1a":"#e5202e";
-L.rectangle([[la-hl,lo-hw],[la+hl,lo+hw]],{pane:"gnp",stroke:false,fillColor:col,fillOpacity:v<.4?.30:v<.6?.40:.5,interactive:false}).addTo(GNL)}
-var P=GD.P[sc.mi],br=gnBrg(C,P);SL=sc.mx<.2?0:sc.mx<.4?1:sc.mx<.6?2:3;SH=sc.mx<.2?tr2("bassa","low"):gnLbl(sc.mx);
-parts.push(tr2("Modello ","Model ")+GD.t[k].slice(11,13)+"Z: "+(sc.mx<.2?tr2("propensione all'innesco bassa","initiation likelihood low"):tr2("propensione ","likelihood ")+gnLbl(sc.mx)+tr2(" · massima a "," · highest at ")+br.d+" NM "+gnCmp(br.b)+" LIRU"))
+if(v<(GMODE?.5:.2))continue;var la=C[0]+GLA*(1-2*a/(M-1)),lo=C[1]-GLO+2*GLO*b/(M-1),hl=GLA/(M-1),hw=GLO/(M-1),col=GMODE?(v<2?"#ffd60a":v<4?"#ff8c1a":"#e5202e"):(v<.4?"#ffd60a":v<.6?"#ff8c1a":"#e5202e");
+L.rectangle([[la-hl,lo-hw],[la+hl,lo+hw]],{pane:"gnp",stroke:false,fillColor:col,fillOpacity:GMODE?(v<2?.30:v<4?.40:.5):(v<.4?.30:v<.6?.40:.5),interactive:false}).addTo(GNL)}
+var P=GD.P[sc.mi],br=gnBrg(C,P);SL=sc.mx<.2?0:sc.mx<.4?1:sc.mx<.6?2:3;var HP=PH[sc.mi]||0;SH=sc.mx<.2?tr2("bassa","low"):gnLbl(sc.mx)+" · ~"+HP+" h";
+parts.push(tr2("Modello ","Model ")+GD.t[k].slice(11,13)+"Z: "+(sc.mx<.2?tr2("propensione all'innesco bassa","initiation likelihood low"):tr2("propensione ","likelihood ")+gnLbl(sc.mx)+tr2(" · massima a "," · highest at ")+br.d+" NM "+gnCmp(br.b)+" LIRU"+tr2(" · permanenza ~"+HP+" h"," · persistence ~"+HP+" h")))
 if(sc.mx>=.2){L.marker(P,{pane:"gnp",interactive:false,icon:L.divIcon({className:"",iconSize:[0,0],html:'<div class="gn-star">★</div>'})}).addTo(GNL)}}
 else parts.push(GERR?tr2("Modello non disponibile: ","Model not available: ")+GERR:tr2("Modello: carico…","Model: loading…"));
 if(R&&R.CL&&!TSEL){R.EV.forEach(function(e){if(e.age>130)return;L.circleMarker([e.lat,e.lon],{pane:"cpp",radius:6,color:"#fff",weight:1,fillColor:"#ff6b00",fillOpacity:Math.max(.25,1-e.age/130),bubblingMouseEvents:false}).bindTooltip(tr2("età ","age ")+Math.round(e.age)+" min",{direction:"top"}).addTo(GNL)});
@@ -4296,7 +4298,7 @@ if(R.dir!=null&&R.vk>=4){var bt=(R.dir+180)%360,dist=R.vk*1.852*.5,ang=bt*Math.P
 L.polyline([[c.lat,c.lon],e2],{pane:"cpp",color:"#ff6b00",weight:3,dashArray:"2 6",interactive:false}).addTo(GNL);L.circle(e2,{pane:"cpp",radius:Math.max(3,c.r)*1000,color:"#ff6b00",weight:1,dashArray:"2 6",fill:false,interactive:false}).bindTooltip("+30′",{permanent:true,direction:"bottom",className:"nvl"}).addTo(GNL)}});
 parts.push(tr2("Radar: ","Radar: ")+(R.CL.length?R.CL.length+tr2(" zona/e di innesco"," initiation zone(s)"):tr2("nessuna zona ricorrente","no recurrent zone"))+(R.EV&&R.EV.length?" · "+R.EV.length+tr2(" nascite recenti"," recent births"):""))}
 else parts.push(TSEL?tr2("Radar: solo per l'ora attuale","Radar: current time only"):window.__genRerr?tr2("Radar non disponibile","Radar not available"):tr2("Radar: analisi in corso…","Radar: analysing…"));
-var op=GCHIP.classList.contains("open");GCHIP.className="gn-chip g"+SL+(op?" open":"");GCHIP.innerHTML='<div class="gn-h"><span class="gn-d0"></span><b>'+tr2("Genesi temporali","Storm genesis")+'</b><span class="gn-l">'+(SH||"…")+'</span><i>'+(op?"▴":"▾")+'</i></div><div class="gn-b">'+parts.join("<br>")+'<span class="gn-s">'+tr2("Stima non ufficiale","Unofficial estimate")+'</span></div>';GCHIP.hidden=false}
+var op=GCHIP.classList.contains("open");GCHIP.className="gn-chip g"+SL+(op?" open":"");GCHIP.innerHTML='<div class="gn-h"><span class="gn-d0"></span><b>'+tr2("Genesi Fenomeni","Phenomena genesis")+'</b><span class="gn-l">'+(SH||"…")+'</span><i>'+(op?"▴":"▾")+'</i></div><div class="gn-b"><div class="gn-m"><button type="button" data-m="0" class="'+(GMODE?"":"on")+'">'+tr2("Intensità","Intensity")+'</button><button type="button" data-m="1" class="'+(GMODE?"on":"")+'">'+tr2("Permanenza","Persistence")+'</button></div>'+parts.join("<br>")+'<span class="gn-s">'+tr2("Stima non ufficiale","Unofficial estimate")+'</span></div>';GCHIP.hidden=false}
 function gnRadar(){if(Date.now()-GRt<240000)return;GRt=Date.now();window.__genRerr=0;try{rdrRun(GNTG,function(h){if(h&&h.indexOf("non disponibile")>=0&&h.indexOf("Radar not")<0&&!window.__genR)window.__genRerr=1;if(h&&/Radar (non disponibile|not available)/.test(h))window.__genRerr=1;genDraw()})}catch(e){window.__genRerr=1}}
 function genSync(){var on=gnOn();if(on&&!map.hasLayer(GNL))GNL.addTo(map);if(!on&&map.hasLayer(GNL))map.removeLayer(GNL);if(!on){GCHIP.hidden=true;return}
 if(!GD||Date.now()-GDt>1200000)gnFetch();gnRadar();genDraw()}
@@ -4355,33 +4357,31 @@ var TRF=!!(F&&D.tr&&D.tr.cols&&h>=FT.length);$("tl").textContent=tx((TRF?"TENDEN
 rad.forEach(function(l,k){l.setOpacity(!F&&k==i&&$("cr").checked?.7:0)});
 FG.forEach(function(g,k){if(F&&k==h&&!APM)g.addTo(map);else map.removeLayer(g)});AFG.forEach(function(g,k){if(F&&k==h)g.addTo(map);else map.removeLayer(g)});
 var k=$("cs").value,ts=D.s[k]||[],b=-1;ts.forEach(function(t,j){if(Date.parse(t)/1000<=T+300)b=j});if(b<0)b=0;
-sat.forEach(function(l,j){l.setOpacity(!F&&j==b?.6:0)});(APM?asecs:secs)(F,h);mlab(F,TRF);tinfo(TRF,h);swllUpd(T);try{fswll(F,h)}catch(e){}}
-/* SWLL fittizia: carta vera e propria disegnata dal modello, da sovrapporre alla mappa (previsioni e tendenze) */
-map.createPane("fsl").style.zIndex=258;var FSL=L.layerGroup().addTo(map),FSC={};
-function swField(f,N,Fz){var M=(N-1)*Fz+1,A=new Float32Array(M*M),B=new Float32Array(M*M),x,y,i,j,k,cs=function(t){return (1-Math.cos(t*Math.PI))/2};
-for(y=0;y<M;y++){var gy=(M-1-y)/Fz,j0=Math.min(N-2,Math.floor(gy)),ty=cs(gy-j0);for(x=0;x<M;x++){var gx=x/Fz,i0=Math.min(N-2,Math.floor(gx)),tx=cs(gx-i0),a=f[j0*N+i0]||0,b=f[j0*N+i0+1]||0,c=f[(j0+1)*N+i0]||0,d=f[(j0+1)*N+i0+1]||0;A[y*M+x]=(a*(1-tx)+b*tx)*(1-ty)+(c*(1-tx)+d*tx)*ty}}
-for(k=0;k<2;k++){for(y=0;y<M;y++)for(x=0;x<M;x++){var sm=0,n=0;for(j=-2;j<=2;j++)for(i=-2;i<=2;i++){var yy=y+j,xx=x+i;if(yy>=0&&yy<M&&xx>=0&&xx<M){sm+=A[yy*M+xx];n++}}B[y*M+x]=sm/n}var T=A;A=B;B=T}
-return {A:A,M:M}}
-function swChart(h){var N=D.cl.n,f=D.cl.pr[h];if(!f)return null;var S=900,Fz=6,R=swField(f,N,Fz),A=R.A,M=R.M,cv=document.createElement("canvas");cv.width=cv.height=S;var cx=cv.getContext("2d"),k=S/M;
-var LV=[[.15,"#2e7d32","rgba(46,125,50,.16)",3],[1,"#ef6c00","rgba(239,108,0,.22)",2],[5,"#c62828","rgba(198,40,40,.28)",1]];
-LV.forEach(function(lv){var mk=document.createElement("canvas");mk.width=mk.height=S;var mc=mk.getContext("2d"),im=mc.createImageData(M,M),sm=document.createElement("canvas");sm.width=sm.height=M;var sc=sm.getContext("2d"),ii=sc.createImageData(M,M),on=new Uint8Array(M*M),x,y;
-for(var q=0;q<M*M;q++){if(A[q]>=lv[0]){on[q]=1;ii.data[q*4]=0;ii.data[q*4+1]=0;ii.data[q*4+2]=0;ii.data[q*4+3]=255}}
-sc.putImageData(ii,0,0);mc.imageSmoothingEnabled=true;mc.drawImage(sm,0,0,S,S);
-/* tratteggio dentro l'area */
-var hc=document.createElement("canvas");hc.width=hc.height=S;var hx=hc.getContext("2d");hx.fillStyle=lv[2];hx.fillRect(0,0,S,S);hx.strokeStyle=lv[1];hx.globalAlpha=.55;hx.lineWidth=1.4;
-for(var t=-S;t<S;t+=lv[3]*7+5){hx.beginPath();hx.moveTo(t,0);hx.lineTo(t+S,S);hx.stroke()}
-hx.globalAlpha=1;hx.globalCompositeOperation="destination-in";hx.drawImage(mk,0,0);cx.drawImage(hc,0,0);
-/* contorno a festoni */
-cx.fillStyle=lv[1];for(y=1;y<M-1;y++)for(x=1;x<M-1;x++){var p=y*M+x;if(!on[p])continue;if(on[p-1]&&on[p+1]&&on[p-M]&&on[p+M])continue;if((x+y)%2)continue;cx.beginPath();cx.arc((x+.5)*k,(y+.5)*k,3.2,0,6.2832);cx.fill()}});
-/* riquadri con il fenomeno */
-var cl=(D.cl.c[Math.min(h,D.cl.c.length-1)]||[]).filter(function(c){return c.k!=null&&c.k>=1&&c.c}).sort(function(a,b){return (b.k-a.k)||((b.L||0)*(b.W||0)-(a.L||0)*(a.W||0))}).slice(0,6),la0=C[0],lo0=C[1],SP=D.cl.sp||50,cs2=Math.cos(la0*Math.PI/180);
-cx.font="bold 26px sans-serif";cx.textBaseline="middle";cx.textAlign="center";
-cl.forEach(function(c){var px=(c.c[1]-lo0)/(SP/(60*cs2))*S/2+S/2,py=S/2-(c.c[0]-la0)/(SP/60)*S/2,tx=String(c.x||""),w=cx.measureText(tx).width+16;
-cx.fillStyle="rgba(255,255,255,.94)";cx.strokeStyle=c.k>=3?"#b71c1c":c.k==2?"#d84315":"#2e7d32";cx.lineWidth=3;cx.beginPath();cx.rect(px-w/2,py-15,w,30);cx.fill();cx.stroke();cx.fillStyle=cx.strokeStyle;cx.fillText(tx,px,py+1)});
-return cv.toDataURL("image/png")}
-function fswll(F,h){var bd=$("swlf");if(!F||APM||!D.cl||!D.cl.pr||!D.cl.pr.length){FSL.clearLayers();FSC.k=null;if(bd)bd.hidden=true;return}
-var hh=Math.min(h,D.cl.pr.length-1);if(FSC.k!==hh){FSL.clearLayers();var u=swChart(hh);if(u){var SP=D.cl.sp||50,cs=Math.cos(C[0]*Math.PI/180);L.imageOverlay(u,[[C[0]-SP/60,C[1]-SP/(60*cs)],[C[0]+SP/60,C[1]+SP/(60*cs)]],{pane:"fsl",opacity:.95,interactive:false}).addTo(FSL)}FSC.k=hh}
-if(bd){bd.hidden=false;bd.textContent=tr2("SWLL fittizia · non ufficiale","Fictitious SWLL · unofficial")}}
+sat.forEach(function(l,j){l.setOpacity(!F&&j==b?.6:0)});(APM?asecs:secs)(F,h);mlab(F,TRF);tinfo(TRF,h);swllUpd(T);try{windSet(F,h)}catch(e){}}
+/* vento tipo Windy: particelle animate dal modello (10 m) */
+var WN={on:false,D:null,busy:0,t:0,k:-1,u:null,v:null,P:[],cv:null,cx:null,raf:0,key:"",err:""},WNN=9,WLA=1.7,WLO=2.3;
+function wnPts(){var P=[];for(var i=0;i<WNN;i++)for(var j=0;j<WNN;j++)P.push([+(C[0]+WLA*(1-2*i/(WNN-1))).toFixed(3),+(C[1]-WLO+2*WLO*j/(WNN-1)).toFixed(3)]);return P}
+function wnFetch(){if(WN.busy)return;WN.busy=1;var P=wnPts(),u="https://api.open-meteo.com/v1/forecast?latitude="+P.map(function(p){return p[0]}).join(",")+"&longitude="+P.map(function(p){return p[1]}).join(",")+"&hourly=wind_speed_10m,wind_direction_10m&wind_speed_unit=ms&timezone=UTC&forecast_hours=36";
+fetch(u).then(function(r){if(!r.ok)throw new Error("HTTP "+r.status);return r.json()}).then(function(d){if(!Array.isArray(d))d=[d];if(d.length!==P.length)throw new Error("griglia incompleta");WN.D=d;WN.t=Date.now();WN.busy=0;WN.err="";wnField()}).catch(function(e){WN.busy=0;WN.err=String(e&&e.message||e);wnLegend()})}
+function wnIdx(){if(!WN.D)return 0;var T=WN.D[0].hourly.time,key=(ix>=nr&&FT[ix-nr])?FT[ix-nr]:null,k=key?T.indexOf(key):-1;if(k<0){var nk=new Date().toISOString().slice(0,13)+":00";k=T.indexOf(nk);if(k<0)k=0}return k}
+function wnField(){if(!WN.D)return;var k=wnIdx(),n=WNN*WNN,u=new Float32Array(n),v=new Float32Array(n);for(var q=0;q<n;q++){var h=WN.D[q].hourly,w=h.wind_speed_10m[k]||0,d=(h.wind_direction_10m[k]||0)*Math.PI/180;u[q]=-w*Math.sin(d);v[q]=-w*Math.cos(d)}WN.u=u;WN.v=v;WN.k=k;wnLegend()}
+function wnSample(la,lo){var fi=(1-(la-C[0])/WLA)/2*(WNN-1),fj=((lo-C[1])/WLO+1)/2*(WNN-1);if(fi<0||fj<0||fi>WNN-1||fj>WNN-1)return null;var i0=Math.min(WNN-2,Math.floor(fi)),j0=Math.min(WNN-2,Math.floor(fj)),ti=fi-i0,tj=fj-j0,g=function(A,a,b){return A[a*WNN+b]},r=function(A){return (g(A,i0,j0)*(1-tj)+g(A,i0,j0+1)*tj)*(1-ti)+(g(A,i0+1,j0)*(1-tj)+g(A,i0+1,j0+1)*tj)*ti};return [r(WN.u),r(WN.v)]}
+function wnCol(kt){return kt<5?"#7fc4ff":kt<10?"#5be3a6":kt<15?"#c4ee5a":kt<20?"#ffd23d":kt<28?"#ff9a3a":"#ff4d4d"}
+function wnLegend(){var bd=$("swlf");if(!bd)return;if(!WN.on){bd.hidden=true;return}bd.hidden=false;
+bd.innerHTML=WN.err?tr2("Vento non disponibile","Wind not available"):WN.D?'💨 <span class="wl-g"></span><small>kt 0–20+</small>':tr2("Vento: carico…","Wind: loading…")}
+function wnSeed(p){p.x=Math.random()*WN.cv.width;p.y=Math.random()*WN.cv.height;p.a=Math.floor(Math.random()*80)}
+function wnSize(){var m=map.getContainer(),c=WN.cv;if(!c)return;c.width=m.clientWidth;c.height=m.clientHeight;WN.cx=c.getContext("2d");WN.P=[];var n=Math.min(2200,Math.round(c.width*c.height/420));for(var i=0;i<n;i++){var p={};wnSeed(p);WN.P.push(p)}}
+function wnTick(){WN.raf=0;if(!WN.on)return;var inMap=MC.parentNode&&MC.parentNode.id==="t-map";if(document.hidden||!inMap||document.body.classList.contains("noanim")){WN.raf=setTimeout(wnTick,400);return}
+var cx=WN.cx,c=WN.cv;if(!cx||!WN.u){WN.raf=setTimeout(wnTick,300);return}
+cx.globalCompositeOperation="destination-out";cx.fillStyle="rgba(0,0,0,.07)";cx.fillRect(0,0,c.width,c.height);cx.globalCompositeOperation="source-over";cx.lineWidth=1.6;cx.lineCap="round";
+var Z=Math.pow(2,map.getZoom()-7)*.5+.6;
+WN.P.forEach(function(p){if(p.a++>90){wnSeed(p);p.a=0}var ll=map.containerPointToLatLng([p.x,p.y]),w=wnSample(ll.lat,ll.lng);if(!w){wnSeed(p);return}
+var kt=Math.hypot(w[0],w[1])*1.944,dx=w[0]*.55*Z,dy=-w[1]*.55*Z,nx=p.x+dx,ny=p.y+dy;cx.strokeStyle=wnCol(kt);cx.globalAlpha=.85;cx.beginPath();cx.moveTo(p.x,p.y);cx.lineTo(nx,ny);cx.stroke();p.x=nx;p.y=ny;if(nx<0||ny<0||nx>c.width||ny>c.height)wnSeed(p)});
+cx.globalAlpha=1;WN.raf=requestAnimationFrame(wnTick)}
+function wnInit(){if(WN.cv)return;var c=document.createElement("canvas");c.className="wn-cv";map.getContainer().appendChild(c);WN.cv=c;wnSize();map.on("movestart zoomstart",function(){if(WN.cx)WN.cx.clearRect(0,0,WN.cv.width,WN.cv.height)});map.on("resize",function(){wnSize()});map.on("moveend zoomend",function(){if(WN.cx)WN.cx.clearRect(0,0,WN.cv.width,WN.cv.height)})}
+function windSet(F,h){if(!WN.on)return;if(WN.D&&Date.now()-WN.t>1500000)wnFetch();if(WN.D){var k=wnIdx();if(k!==WN.k)wnField()}}
+function wnSync(){var on=!!($("cwd")&&$("cwd").checked);WN.on=on;if(on){wnInit();WN.cv.style.display="";if(!WN.D)wnFetch();else wnField();wnLegend();if(!WN.raf)WN.raf=requestAnimationFrame(wnTick)}else{if(WN.cv){WN.cv.style.display="none";WN.cx&&WN.cx.clearRect(0,0,WN.cv.width,WN.cv.height)}clearTimeout(WN.raf);WN.raf=0;wnLegend()}}
+if($("cwd"))$("cwd").onchange=wnSync;
 function step(){if(!run)return;show((ix+1)%fr.length);tm=setTimeout(step,ix==fr.length-1?2500:({1:1500,2:900,3:450})[$("cv").value])}
 function go(){nr=fr.length;addF();$("sl").max=Math.max(fr.length-1,0);ix=Math.max(nr-1,0);mkSat();show(ix);tm=setTimeout(step,900)}
 /* striscia oraria: rischio VFR dell'aeroporto in vista, ora per ora */
@@ -6058,8 +6058,8 @@ CSS += r"""
 .dock:not(.open){display:none}
 """
 CSS += r"""
-#t-map>.mapcard>.swlf{position:absolute;z-index:520;top:96px;right:10px;padding:5px 10px;border-radius:999px;font-size:11px;font-weight:700;background:rgba(183,28,28,.88);color:#fff;box-shadow:0 3px 10px rgba(0,0,0,.35);pointer-events:none}
-.swlf[hidden]{display:none}.fsl-l{display:inline-block;width:max-content;transform:translate(-50%,-50%);background:#fff;color:#b71c1c;border:1.5px solid #b71c1c;border-radius:6px;padding:0 5px;font-size:11px;font-weight:800;white-space:nowrap}
+#t-map>.mapcard>.swlf{position:absolute;z-index:520;top:96px;right:10px;padding:5px 10px;border-radius:999px;font-size:11px;font-weight:700;background:rgba(18,24,34,.86);color:#fff;box-shadow:0 3px 10px rgba(0,0,0,.35);pointer-events:none;white-space:nowrap}
+.swlf[hidden]{display:none}.wl-g{display:inline-block;width:60px;height:6px;border-radius:3px;vertical-align:middle;margin:0 4px;background:linear-gradient(90deg,#7fc4ff,#5be3a6,#c4ee5a,#ffd23d,#ff9a3a,#ff4d4d)}.swlf small{font-weight:600;opacity:.85}.wn-cv{position:absolute;left:0;top:0;width:100%;height:100%;z-index:410;pointer-events:none}.fsl-l{display:inline-block;width:max-content;transform:translate(-50%,-50%);background:#fff;color:#b71c1c;border:1.5px solid #b71c1c;border-radius:6px;padding:0 5px;font-size:11px;font-weight:800;white-space:nowrap}
 """
 CSS += r"""
 .trnsw{display:flex;gap:8px;margin:10px 0}.trnsw[hidden]{display:none}.trnsw button{flex:1;padding:12px 6px;border-radius:14px;border:1.5px solid #c8102e;background:transparent;color:inherit;font-weight:700;font-size:14px;cursor:pointer}.trnsw button.on{background:#c8102e;color:#fff}
@@ -6108,7 +6108,7 @@ CSS += r"""
 .gn-chip{position:absolute;left:10px;top:96px;max-width:min(300px,78%);z-index:900;background:rgba(18,24,34,.86);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);color:#fff;border-radius:14px;padding:6px 11px;font-size:12px;line-height:1.35;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.4)}
 .gn-h{display:flex;align-items:center;gap:7px;white-space:nowrap}.gn-h b{font-size:12px}.gn-h i{font-style:normal;opacity:.7;margin-left:2px}.gn-l{font-weight:700;opacity:.9}
 .gn-d0{width:9px;height:9px;border-radius:50%;background:#43a047;flex:none;box-shadow:0 0 0 2px rgba(255,255,255,.25)}.g1 .gn-d0{background:#ffd60a}.g2 .gn-d0{background:#ff8c1a}.g3 .gn-d0{background:#e5202e}
-.gn-b{display:none;margin-top:6px;padding-top:6px;border-top:1px solid rgba(255,255,255,.18);font-size:11.5px}.gn-chip.open .gn-b{display:block}
+.gn-b{display:none;margin-top:6px;padding-top:6px;border-top:1px solid rgba(255,255,255,.18);font-size:11.5px}.gn-chip.open .gn-b{display:block}.gn-m{display:flex;gap:6px;margin-bottom:6px}.gn-m button{flex:1;border:0;border-radius:999px;padding:4px 8px;font:inherit;font-size:11px;font-weight:700;background:rgba(255,255,255,.16);color:#fff;cursor:pointer}.gn-m button.on{background:#d71920}
 .gn-chip .gn-s{display:block;opacity:.7;font-size:10.5px}.gn-star{color:#fff;font-size:20px;text-shadow:0 0 3px #000,0 0 6px #e5202e;transform:translate(-9px,-12px)}
 """
 
@@ -6296,7 +6296,7 @@ def render(points, metars, now, missing=(), sat=None, grid=None, apdata=None, da
 <title>Briefing meteo LIRU</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet"><style>{CSS}</style></head><body data-wx="{wx}">
 {GUARD_JS}{OMC_JS}{LANG_JS}{THEME_JS}
 {gate_html()}{tour_html()}
-<header class="appbar"><div class="ttl"><span class="sweep"></span><div><h1>Briefing meteo LIRU</h1><div class="mut sub">100 NM · {MODEL} · {now:%H:%M}Z · v11.04</div><div class="mut sub" id="eph-top"></div><div class="sub hnote">⚠ {T4("Solo indicativo · decide l'istruttore","Indicative only · instructor decides","Indicatif · décide l'instructeur","Indicativo · decide el instructor")}</div></div></div>
+<header class="appbar"><div class="ttl"><span class="sweep"></span><div><h1>Briefing meteo LIRU</h1><div class="mut sub">100 NM · {MODEL} · {now:%H:%M}Z · v11.05</div><div class="mut sub" id="eph-top"></div><div class="sub hnote">⚠ {T4("Solo indicativo · decide l'istruttore","Indicative only · instructor decides","Indicatif · décide l'instructeur","Indicativo · decide el instructor")}</div></div></div>
 <div class="rt">{age_js}<button id="rf" class="rf" aria-label="Aggiorna / Refresh" title="Aggiorna / Refresh">⟳</button><button id="thm" class="rf" type="button" aria-label="Schermo / Screen" title="Schermo / Screen">◐</button><div class="lang"><button data-l="it">IT</button><button data-l="en">EN</button><button data-l="fr">FR</button><button data-l="es">ES</button></div></div></header>
 {banner_html(points, now)}
 <main>
