@@ -5222,20 +5222,17 @@ o.innerHTML=cell(Q(["Tempo al PNR","Time to PNR","Temps au PNR","Tiempo al PNR"]
 })();
 """+"</script>"
 
-THEME_JS = r"""<script>(function(){var K="thm",O=[],CR=null;
-function rules(f){var L=[];function w(rs){for(var i=0;i<rs.length;i++){var r=rs[i];if(r.media&&r.conditionText!==undefined&&/prefers-color-scheme/.test(r.media.mediaText)){L.push(r)}if(r.cssRules&&!r.media)w(r.cssRules);else if(r.cssRules&&r.media)w(r.cssRules)}}
-for(var j=0;j<document.styleSheets.length;j++){try{w(document.styleSheets[j].cssRules)}catch(e){}}return L}
+THEME_JS = r"""<script>(function(){var K="thm",O=null,ST=null;
 function mode(){var v="a";try{v=localStorage.getItem(K)||"a"}catch(e){}return v==="n"||v==="d"?v:"a"}
-window.__isDark=function(){var m=mode();if(m==="n")return true;if(m==="d")return false;try{return matchMedia("(prefers-color-scheme:dark)").matches}catch(e){return false}};
-function apply(){var m=mode(),R=CR||(CR=rules());R.forEach(function(r,i){if(O[i]===undefined)O[i]=r.media.mediaText;var t=O[i];
-if(m==="a"){r.media.mediaText=t}else if(m==="n"){r.media.mediaText=t.replace(/\(\s*prefers-color-scheme\s*:\s*dark\s*\)/g,"(min-width:0px)").replace(/\(\s*prefers-color-scheme\s*:\s*light\s*\)/g,"(max-width:0px)")}
-else{r.media.mediaText=t.replace(/\(\s*prefers-color-scheme\s*:\s*dark\s*\)/g,"(max-width:0px)").replace(/\(\s*prefers-color-scheme\s*:\s*light\s*\)/g,"(min-width:0px)")}});
-document.documentElement.style.colorScheme=m==="n"?"dark":m==="d"?"light":"";
+window.__isDark=function(){var m=mode();if(m==="n")return false;if(m==="d")return false;try{return matchMedia("(prefers-color-scheme:dark)").matches}catch(e){return false}};
+function apply(){var m=mode();if(!ST){ST=[].slice.call(document.querySelectorAll("style"));O=ST.map(function(e){return e.textContent})}
+ST.forEach(function(e,i){var t=O[i];if(m!=="a")t=t.replace(/\(\s*prefers-color-scheme\s*:\s*dark\s*\)/g,"(max-width:0px)").replace(/\(\s*prefers-color-scheme\s*:\s*light\s*\)/g,"(min-width:0px)");if(e.textContent!==t)e.textContent=t});
+var h=document.documentElement;if(m==="n")h.setAttribute("data-th","n");else h.removeAttribute("data-th");h.style.colorScheme=m==="n"?"dark":m==="d"?"light":"";
 var b=document.getElementById("thm");if(b){b.textContent=m==="n"?"☾":m==="d"?"☀":"◐";b.title=m==="n"?"Schermo: notte":m==="d"?"Schermo: giorno":"Schermo: automatico";b.setAttribute("aria-label",b.title)}
 try{if(window.__swlTh)window.__swlTh()}catch(e){}}
 window.__thmApply=apply;
 document.addEventListener("click",function(e){var b=e.target.closest&&e.target.closest("#thm");if(!b)return;var m=mode(),n=m==="a"?"n":m==="n"?"d":"a";try{localStorage.setItem(K,n)}catch(x){}apply()});
-if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",apply);else apply();window.addEventListener("load",apply)})();</script>"""
+if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",apply);else apply()})();</script>"""
 
 OMC_JS = r"""<script>(function(){var f=window.fetch,C={},P={},TTL=900000,H={"Content-Type":"application/json"};
 try{C=JSON.parse(localStorage.getItem("omc2")||"{}");var n0=Date.now();Object.keys(C).forEach(function(k){if(n0-C[k].t>3600000)delete C[k]})}catch(e){C={}}
@@ -5803,6 +5800,12 @@ CSS += r"""
 @media (min-width:1000px){#t-res{display:none}#t-res.on{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 16px;align-items:start}#t-res>.card:first-child,#t-res>.foot,#t-res>.s{grid-column:1/-1}}
 """
 CSS += r"""
+html[data-th=n]{filter:invert(1) hue-rotate(180deg);background:#fff}
+html[data-th=n] #map,html[data-th=n] img,html[data-th=n] video,html[data-th=n] canvas{filter:invert(1) hue-rotate(180deg) brightness(.72)}
+html[data-th=n] .appbar{filter:invert(1) hue-rotate(180deg) brightness(.62)}
+html[data-th=n] .leaflet-container{background:#d8d8d8}
+"""
+CSS += r"""
 .trnsw{display:flex;gap:8px;margin:10px 0}.trnsw[hidden]{display:none}.trnsw button{flex:1;padding:12px 6px;border-radius:14px;border:1.5px solid #c8102e;background:transparent;color:inherit;font-weight:700;font-size:14px;cursor:pointer}.trnsw button.on{background:#c8102e;color:#fff}
 .cb-c[data-t]{cursor:pointer}.cb-c.pk{outline:3px solid #1a0507;outline-offset:-2px}
 @media(max-width:999px){#trn-cols[data-v="l"] .trn-r{display:none}#trn-cols[data-v="r"] .trn-l{display:none}}
@@ -6034,7 +6037,7 @@ def render(points, metars, now, missing=(), sat=None, grid=None, apdata=None, da
 <title>Briefing meteo LIRU</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet"><style>{CSS}</style></head><body data-wx="{wx}">
 {GUARD_JS}{OMC_JS}{LANG_JS}{THEME_JS}
 {gate_html()}{tour_html()}
-<header class="appbar"><div class="ttl"><span class="sweep"></span><div><h1>Briefing meteo LIRU</h1><div class="mut sub">50 NM · {MODEL} · {now:%H:%M}Z · v10.93</div><div class="mut sub" id="eph-top"></div><div class="sub hnote">⚠ {T4("Solo indicativo · decide l'istruttore","Indicative only · instructor decides","Indicatif · décide l'instructeur","Indicativo · decide el instructor")}</div></div></div>
+<header class="appbar"><div class="ttl"><span class="sweep"></span><div><h1>Briefing meteo LIRU</h1><div class="mut sub">50 NM · {MODEL} · {now:%H:%M}Z · v10.94</div><div class="mut sub" id="eph-top"></div><div class="sub hnote">⚠ {T4("Solo indicativo · decide l'istruttore","Indicative only · instructor decides","Indicatif · décide l'instructeur","Indicativo · decide el instructor")}</div></div></div>
 <div class="rt">{age_js}<button id="rf" class="rf" aria-label="Aggiorna / Refresh" title="Aggiorna / Refresh">⟳</button><button id="thm" class="rf" type="button" aria-label="Schermo / Screen" title="Schermo / Screen">◐</button><div class="lang"><button data-l="it">IT</button><button data-l="en">EN</button><button data-l="fr">FR</button><button data-l="es">ES</button></div></div></header>
 {banner_html(points, now)}
 <main>
