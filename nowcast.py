@@ -4157,7 +4157,7 @@ else{var nb=document.getElementById("nv-b");if(nb.selectedIndex===0&&!NWP.length
 document.addEventListener("click",function(e){var c=e.target.closest&&e.target.closest(".bhc");if(!c)return;TSEL=c.dataset.t;fillTimes();openBr(c.dataset.k)});
 document.addEventListener("click",function(e){var c=e.target.closest&&e.target.closest(".cb-c[data-t]");if(!c||!BRK)return;e.stopPropagation();var k=c.getAttribute("data-k"),t=c.getAttribute("data-t"),loc=null,nm=k;
 if(BRK==="nav"){var R=navRoute();if(!R)return;if(k==="DEP"){loc={lat:R.v[0].ll[0],lon:R.v[0].ll[1],n:R.v[0].n}}else if(k==="ARR"){var q=R.v[R.v.length-1];loc={lat:q.ll[0],lon:q.ll[1],n:q.n}}else{var pp=R.pts.filter(function(p){return p.k!=="dep"&&p.k!=="arr"}),bi=null,bl=-1;(window.__navMs||[]).forEach(function(m,i){var p=R.pts[i];if(!p||p.k==="dep"||p.k==="arr"||!m)return;var l=vfrRisk("nav",m).lvl||0;if(l>bl){bl=l;bi=p}});var q2=bi||pp[Math.floor(pp.length/2)];if(!q2)return;loc={lat:q2.lat,lon:q2.lon,n:"ENR "+(q2.n||q2.name||q2.id||(q2.lat.toFixed(1)+"N "+q2.lon.toFixed(1)+"E"))}}}
-else if(BRK==="cons"){var cq=(D.cpt||[]).filter(function(x){return x.id===k})[0];if(!cq)return;loc={lat:cq.lat,lon:cq.lon,n:cq.n}}
+else if(BRK==="cons"){var cq=(D.cpt||[]).filter(function(x){return x.id===k})[0];if(!cq)return;CSEL=k;loc={lat:cq.lat,lon:cq.lon,n:cq.n}}
 else{loc={lat:C[0],lon:C[1],n:"LIRU"}}
 document.querySelectorAll(".cb-c.pk").forEach(function(x){x.classList.remove("pk")});c.classList.add("pk");window.__tilesFor(loc,t);var sw=document.getElementById("trn-cols");if(sw)sw.setAttribute("data-v","r");var sb=document.getElementById("trn-sw");if(sb)sb.querySelectorAll("button").forEach(function(b){b.classList.toggle("on",b.dataset.v==="r")});var z=document.getElementById("trn-sw");if(z&&z.offsetParent&&z.scrollIntoView)setTimeout(function(){z.scrollIntoView({behavior:"smooth",block:"start"})},80)},true);
 function initBr(){var tsw2=document.getElementById("trn-sw");if(tsw2)tsw2.querySelectorAll("button").forEach(function(b){b.onclick=function(){document.getElementById("trn-cols").setAttribute("data-v",b.dataset.v);tsw2.querySelectorAll("button").forEach(function(x){x.classList.toggle("on",x===b)})}});var tg0=document.getElementById("br-tg");if(tg0)tg0.onclick=function(){tg0.parentNode.classList.toggle("brcol");brBtns()};document.querySelectorAll(".tr").forEach(function(b){b.onclick=function(){if(BRK===b.dataset.k)closeBr();else openBr(b.dataset.k)}});fillTimes();var bt=document.getElementById("br-t");if(bt)bt.onchange=function(){TSEL=this.value;if(BRK)openBr(BRK)};
@@ -4258,7 +4258,7 @@ window.__dockOpen=function(p){if(p)setP(p);dk.classList.add("open");setTimeout(f
 dk.querySelectorAll(".dk-t").forEach(function(b){b.onclick=function(){var p=b.getAttribute("data-p");if(dk.classList.contains("open")&&dk.getAttribute("data-p")===p){dk.classList.remove("open")}else{setP(p);dk.classList.add("open")}setTimeout(fitMap,60)}});dk.setAttribute("data-p","m");if(window.ResizeObserver)new ResizeObserver(fitMap).observe(dk);
 var al=document.getElementById("aptl"),da=document.getElementById("dk-a");if(al&&da&&window.MutationObserver){var f=function(){da.textContent=al.textContent};f();new MutationObserver(f).observe(al,{childList:true,characterData:true,subtree:true})}}
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",dockInit);else dockInit();
-var NWP=[],NDEST=null,NPL=L.layerGroup(),CIRC=null;
+var NWP=[],NDEST=null,NPL=L.layerGroup(),CIRC=null,NSEL=false,NVM={},NSL=L.layerGroup();
 function navRoute(){var a=$("nv-a").value,b=$("nv-b").value,A=D.aps[a],B=D.aps[b];if(!A)return null;var end=NDEST?{n:NDEST.n,ll:[NDEST.lat,NDEST.lon]}:(B?{n:b,ll:B}:null);if(!end)return null;
 var v=[{n:a,ll:A}].concat(NWP.map(function(w){return {n:w.n,ll:[w.lat,w.lon]}})).concat([end]);
 if(v.length===2&&nmD(v[0].ll[0],v[0].ll[1],v[1].ll[0],v[1].ll[1])<1)return null;
@@ -4266,12 +4266,12 @@ var pts=[];v.forEach(function(q,i){pts.push({lat:+q.ll[0].toFixed(3),lon:+q.ll[1
 if(i<v.length-1){var nx=v[i+1],Ld=nmD(q.ll[0],q.ll[1],nx.ll[0],nx.ll[1]),mm=Math.max(1,Math.min(3,Math.round(Ld/35)));for(var t=1;t<=mm;t++){var f=t/(mm+1);pts.push({lat:+(q.ll[0]+(nx.ll[0]-q.ll[0])*f).toFixed(3),lon:+(q.ll[1]+(nx.ll[1]-q.ll[1])*f).toFixed(3),n:"",k:"mid"})}}});
 return {a:a,b:end.n,v:v,pts:pts,bAp:!NDEST&&!!B}}
 function navWUpd(){var el=$("nv-w");if(!el)return;var h="";NWP.forEach(function(w,i){h+='<span class="nwc" data-i="'+i+'">'+(i+1)+". "+esc(w.n)+' ✕</span>'});if(NDEST)h+='<span class="nwc d" data-i="d">🏁 '+esc(NDEST.n)+' ✕</span>';
-el.innerHTML=(h?'<b>'+tr2("Punti: ","Points: ")+'</b>'+h+'<span class="nwc c" data-i="c">'+tr2("svuota","clear")+'</span>':"")+'<div class="s">'+tr2("Tocca un Punto Navigazione sulla mappa per aggiungerlo come punto intermedio o destinazione. Con partenza e arrivo sullo stesso aeroporto aggiungi almeno un punto.","Tap a Navigation point on the map to add it as a waypoint or destination. With the same departure and arrival airport add at least one point.")+'</div>';
+el.innerHTML=(h?'<b>'+tr2("Punti: ","Points: ")+'</b>'+h+'<span class="nwc c" data-i="c">'+tr2("svuota","clear")+'</span>':"")+'<div class="s">'+tr2("Usa «Scegli punti intermedi» per sceglierli sulla mappa. Con partenza e arrivo sullo stesso aeroporto aggiungi almeno un punto.","Use “Choose intermediate points” to pick them on the map. With the same departure and arrival airport add at least one point.")+'</div>';
 el.querySelectorAll(".nwc").forEach(function(c){c.onclick=function(){var i=c.getAttribute("data-i");if(i==="c"){NWP=[];NDEST=null}else if(i==="d")NDEST=null;else NWP.splice(+i,1);navWUpd();if(BRK==="nav")navGo()}})}
 function navAdd(id,act){var q=(D.nwp||[]).filter(function(x){return x.id===id})[0];if(!q)return;if(act==="x"){NWP=NWP.filter(function(w){return w.id!==id});if(NDEST&&NDEST.id===id)NDEST=null}
 else if(act==="d"){NDEST=q;NWP=NWP.filter(function(w){return w.id!==id})}else if(!NWP.some(function(w){return w.id===id})){if(NDEST&&NDEST.id===id)NDEST=null;NWP.push(q)}
 navWUpd();window.__stay=1;try{if(BRK!=="nav")openBr("nav");else navGo()}finally{window.__stay=0}}
-(D.nwp||[]).forEach(function(q){var m=L.marker([q.lat,q.lon],{pane:"cpp",bubblingMouseEvents:false,icon:L.divIcon({className:"nvp",iconSize:[16,16],html:"<i></i>"})}).addTo(NPL);m.bindTooltip(q.n,{permanent:true,direction:"right",offset:[8,0],className:"nvl"});m.on("click",function(){probe(q.lat,q.lon,q.n,q.id,"nav")})});
+(D.nwp||[]).forEach(function(q){var m=L.marker([q.lat,q.lon],{pane:"cpp",bubblingMouseEvents:false,icon:L.divIcon({className:"nvp",iconSize:[16,16],html:"<i></i>"})}).addTo(NPL);m.bindTooltip(q.n,{permanent:true,direction:"right",offset:[8,0],className:"nvl"});NVM[q.id]=m;m.on("click",function(){if(NSEL){navTog(q.id);return}probe(q.lat,q.lon,q.n,q.id,"nav")})});
 var RC=RM;CIRC=L.circle(RC,{pane:"cpp",radius:2.5*1852,color:"#ffd166",weight:3,dashArray:"5 5",fillColor:"#ffd166",fillOpacity:.06,bubblingMouseEvents:false});
 CIRC.bindTooltip(tr2("Circuiti","Circuits"),{permanent:false,direction:"top",className:"nvl"});
 CIRC.on("click",function(){var p=L.popup({className:"prb",closeOnClick:false,maxWidth:240}).setLatLng(RC).setContent('<div class="prh"><b>'+tr2("Training Circuiti","Circuits training")+'</b></div><div class="s">'+tr2("Area del circuito di traffico di LIRU (~2,5 NM): touch and go.","LIRU traffic circuit area (~2.5 NM): touch and go.")+'</div><div class="pbac"><button type="button" class="pbtn" data-act="tg" data-id="">'+tr2("Apri briefing Touch and go","Open Touch and go briefing")+'</button></div>').openOn(map);bindPop(p)});
@@ -4420,9 +4420,31 @@ function wnDomSync(){var it=!!((($("ccp")&&$("ccp").checked)||($("cnp")&&$("cnp"
 function wnSync(){var on=!!($("cwd")&&$("cwd").checked);WN.on=on;if(on){wnInit();WN.cv.style.display="";var d=WD();if(!d.D)wnFetch(d);else wnField(d);wnLegend();if(!WN.raf)WN.raf=requestAnimationFrame(wnTick)}else{WNM.clearLayers();if(WN.cv){WN.cv.style.display="none";WN.cx&&WN.cx.clearRect(0,0,WN.cv.width,WN.cv.height)}clearTimeout(WN.raf);WN.raf=0;wnLegend()}}
 if($("cwd"))$("cwd").onchange=wnSync;
 /* mini mappa nella scheda Briefing: satellite + radar + circuiti, con la pista in uso illuminata */
+var CMX=null,CMK="";
+var NSB=document.createElement("div");NSB.id="nsel-bar";NSB.hidden=true;NSB.innerHTML='<b>'+tr2("Seleziona punti intermedi","Select intermediate points")+'</b><span class="nsc">'+tr2("scelti: ","chosen: ")+'<span id="nsel-n">0</span></span><button type="button" id="nsel-ok">'+tr2("Completa","Done")+'</button>';document.body.appendChild(NSB);
+function nselUp(){Object.keys(NVM).forEach(function(id){var sl=NWP.some(function(w){return w.id===id});NVM[id].setIcon(L.divIcon({className:"nvp"+(sl?" sel":""),iconSize:[16,16],html:"<i></i>"}))});var c=document.getElementById("nsel-n");if(c)c.textContent=NWP.length;NSL.clearLayers();var R=navRoute();if(R)L.polyline(R.v.map(function(v){return v.ll}),{color:"#ff9f1c",weight:3,dashArray:"6 6",interactive:false}).addTo(NSL)}
+function navTog(id){var q=(D.nwp||[]).filter(function(x){return x.id===id})[0];if(!q)return;if(NWP.some(function(w){return w.id===id}))NWP=NWP.filter(function(w){return w.id!==id});else{if(NDEST&&NDEST.id===id)NDEST=null;NWP.push(q)}navWUpd();nselUp()}
+function nselStart(){NSEL=true;if(window.__mount)window.__mount();var c=$("cnp");if(c&&!c.checked){c.checked=true;ptsChg.call(c)}NSL.addTo(map);NSB.hidden=false;map.closePopup();if(window.__openTab)window.__openTab("map");nselUp();setTimeout(function(){map.invalidateSize();cplSync();fitTo(L.latLng(C).toBounds(190000))},120)}
+function nselEnd(){NSEL=false;NSB.hidden=true;NSL.clearLayers();if(window.__openTab)window.__openTab("office");navWUpd();if(BRK==="nav")navGo();CMK=""}
+document.addEventListener("click",function(e){var t=e.target.closest&&e.target.closest("#nv-pick,#nsel-ok");if(!t)return;e.stopPropagation();e.preventDefault();if(t.id==="nv-pick")nselStart();else nselEnd()},true);
+function cmSync(){if(!RWM)return;var w=document.getElementById("t-office");if(!w||!w.classList.contains("on"))return;var mode=BRK==="cons"?"cons":BRK==="nav"?"nav":"tg",key=mode,R=null;
+if(mode==="cons")key+=":"+CSEL;if(mode==="nav"){R=navRoute();if(!R)mode="tg";key="nav:"+(R?R.v.map(function(v){return v.n+v.ll[0].toFixed(2)+v.ll[1].toFixed(2)}).join("|"):"")}
+if(mode==="tg")key="tg";if(key===CMK)return;CMK=key;RWM.invalidateSize();if(CMX){RWM.removeLayer(CMX);CMX=null}
+var lb=document.getElementById("cm-use"),hh=document.getElementById("cm-h");
+if(mode==="tg"){RWG.addTo(RWM);if(hh)hh.textContent=tr2("Circuiti · radar e pista in uso","Circuits · radar and runway in use");RWM.setView(RM,12.5);rwHi();return}
+RWM.removeLayer(RWG);if(RWH){RWM.removeLayer(RWH);RWH=null}CMX=L.layerGroup().addTo(RWM);
+function lab(ll,t,on){L.marker(ll,{interactive:false,icon:L.divIcon({className:"",iconSize:[0,0],html:'<div class="rw-n'+(on?" on":"")+'">'+esc(t)+'</div>'})}).addTo(CMX)}
+var b=L.latLngBounds([RM]);
+if(mode==="cons"){var pts=(D.cpt||[]).filter(function(x){return CSEL&&CSEL!=="ALL"?x.id===CSEL:true});if(hh)hh.textContent=tr2("Consolidation · radar e posizione","Consolidation · radar and position");
+pts.forEach(function(q){L.polyline([RM,[q.lat,q.lon]],{color:"#ff9f1c",weight:2,dashArray:"5 5",interactive:false}).addTo(CMX);lab([q.lat,q.lon],q.n,true);b.extend([q.lat,q.lon])});lab(RM,"LIRU",false);
+if(lb)lb.textContent=pts.length===1?pts[0].n+" · "+pts[0].d+" NM "+pts[0].b:tr2("Tutte le posizioni","All positions");RWM.fitBounds(b,{padding:[40,40],maxZoom:11})}
+else{if(hh)hh.textContent=tr2("Navigation · radar e rotta","Navigation · radar and route");var ll=R.v.map(function(v){return v.ll}),tot=0;
+L.polyline(ll,{color:"#ff9f1c",weight:4,opacity:.95,interactive:false}).addTo(CMX);
+R.v.forEach(function(v,i){b.extend(v.ll);if(i>0)tot+=nmD(R.v[i-1].ll[0],R.v[i-1].ll[1],v.ll[0],v.ll[1]);lab(v.ll,(i>0&&i<R.v.length-1?i+". ":"")+v.n,i===0||i===R.v.length-1)});
+if(lb)lb.textContent=R.v.map(function(v){return v.n}).join(" → ")+" · "+Math.round(tot)+" NM";RWM.fitBounds(b,{padding:[40,40],maxZoom:11})}}
 var RWM=null,RWU=null,RWG=null,RWH=null,TH16=[41.9570,12.5000],TH34=[41.9478,12.5044];
 window.__rwUse=function(n){RWU=n;rwHi()};
-function rwHi(){if(!RWM)return;if(RWH){RWM.removeLayer(RWH);RWH=null}var u=RWU==null?null:String(RWU).replace(/[^0-9]/g,""),a=TH16,b=TH34;RWH=L.layerGroup().addTo(RWM);
+function rwHi(){if(!RWM||(CMK&&CMK!=="tg"))return;if(RWH){RWM.removeLayer(RWH);RWH=null}var u=RWU==null?null:String(RWU).replace(/[^0-9]/g,""),a=TH16,b=TH34;RWH=L.layerGroup().addTo(RWM);
 L.polyline([a,b],{color:"#ffd54f",weight:u?18:10,opacity:u?.45:.25,lineCap:"butt",interactive:false}).addTo(RWH);L.polyline([a,b],{color:u?"#fff176":"#ddd",weight:u?7:4,opacity:1,lineCap:"butt",interactive:false}).addTo(RWH);
 [["16",a],["34",b]].forEach(function(q){var on=u===q[0];L.marker(q[1],{interactive:false,icon:L.divIcon({className:"",iconSize:[0,0],html:'<div class="rw-n'+(on?" on":"")+'">'+q[0]+(on?" ★":"")+'</div>'})}).addTo(RWH)});
 if(u){var th=u==="16"?a:b,lp=[RM[0]+.017,RM[1]+.024];L.polyline([th,lp],{color:"#e53935",weight:3,opacity:.95,interactive:false}).addTo(RWH);L.marker(lp,{interactive:false,icon:L.divIcon({className:"",iconSize:[0,0],html:'<div class="rw-big">'+u+'</div>'})}).addTo(RWH)}
@@ -4432,7 +4454,7 @@ RWM=L.map(box,{zoomControl:false,attributionControl:false,zoomSnap:.5,scrollWhee
 L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",{maxZoom:18}).addTo(RWM);
 RWG=L.layerGroup().addTo(RWM);circuit(340,1,"#ffd54f",0,"RWY 34 · LH",RWG,RM);circuit(160,-1,"#4dd0e1",.12,"RWY 16 · RH",RWG,RM);rwHi();
 fetch("https://api.rainviewer.com/public/weather-maps.json").then(function(r){return r.json()}).then(function(j){var pa=(j.radar&&j.radar.past)||[],p=pa[pa.length-1];if(!p||!RWM)return;L.tileLayer((j.host||"https://tilecache.rainviewer.com")+p.path+"/256/{z}/{x}/{y}/2/1_1.png",{opacity:.75,maxNativeZoom:7,maxZoom:18}).addTo(RWM)}).catch(function(){})}
-setInterval(function(){if(!RWM)rwMiniInit();else{var w=document.getElementById("t-office");if(w&&w.classList.contains("on"))RWM.invalidateSize()}},1200);
+setInterval(function(){if(!RWM)rwMiniInit();else{try{cmSync()}catch(e){}var w=document.getElementById("t-office");if(w&&w.classList.contains("on"))RWM.invalidateSize()}},1200);
 function step(){if(!run)return;show((ix+1)%fr.length);tm=setTimeout(step,ix==fr.length-1?2500:({1:1500,2:900,3:450})[$("cv").value])}
 function go(){nr=fr.length;addF();$("sl").max=Math.max(fr.length-1,0);ix=Math.max(nr-1,0);mkSat();show(ix);tm=setTimeout(step,900)}
 /* striscia oraria: rischio VFR dell'aeroporto in vista, ora per ora */
@@ -4843,7 +4865,7 @@ def briefing_html(extra="", right=""):
             f'<select id="br-t" hidden></select><div class="s" id="br-night"></div>'
             '<div id="bh-b" hidden></div>'
             f'<div id="nav-sel" class="navsel" hidden><div class="stp" style="width:100%;margin:6px 0 0"><i>2</i>{T("Scegli la rotta", "Choose the route")}</div><label>{T("Partenza", "Departure")}<select id="nv-a">{opts}</select></label>'
-            f'<label>{T("Destinazione", "Destination")}<select id="nv-b">{opts}</select></label><div id="nv-w" class="nvw"></div></div>'
+            f'<label>{T("Destinazione", "Destination")}<select id="nv-b">{opts}</select></label><div id="nv-w" class="nvw"></div><button type="button" id="nv-pick" class="nvpick">📍 ' + T4("Scegli punti intermedi", "Choose intermediate points", "Choisir des points intermédiaires", "Elegir puntos intermedios") + '</button></div>'
             + extra +
             '<div class="trnsw" id="trn-sw" hidden><button type="button" data-v="l" class="on">📋 ' + T4("Rischi e briefing", "Risks and briefing", "Risques et briefing", "Riesgos y briefing") + '</button><button type="button" data-v="r">🌦️ ' + T4("Tessere meteo", "Weather tiles", "Tuiles météo", "Teselas meteo") + '</button></div><div class="trn-cols" id="trn-cols" data-v="l"><div class="trn-r">' + right + '</div><div class="trn-l"><button type="button" id="br-tg" class="brtg" hidden></button><div id="brief-txt" class="brx" hidden></div></div></div></div><div id="brief-host"></div>')
 
@@ -6117,7 +6139,7 @@ CSS += r"""
 .swlf[hidden]{display:none}.wl-g{display:inline-block;width:60px;height:6px;border-radius:3px;vertical-align:middle;margin:0 4px;background:linear-gradient(90deg,#7fc4ff,#5be3a6,#c4ee5a,#ffd23d,#ff9a3a,#ff4d4d)}.swlf small{font-weight:600;opacity:.85}.wn-mx{transform:translate(-50%,-50%);background:rgba(18,24,34,.9);color:#fff;border:1.5px solid #ffd23d;border-radius:999px;padding:2px 8px;font-size:11px;font-weight:800;white-space:nowrap}.wn-cv{position:absolute;left:0;top:0;width:100%;height:100%;z-index:410;pointer-events:none}.fsl-l{display:inline-block;width:max-content;transform:translate(-50%,-50%);background:#fff;color:#b71c1c;border:1.5px solid #b71c1c;border-radius:6px;padding:0 5px;font-size:11px;font-weight:800;white-space:nowrap}
 """
 CSS += r"""
-#cm-card{padding:10px 12px}#cm-card h2{margin:0 0 6px}.cm-wrap{position:relative;height:300px;border-radius:14px;overflow:hidden;background:#1b2a3a}#cm-map{position:absolute;inset:0}
+#nsel-bar{white-space:nowrap;position:fixed;top:128px;left:50%;transform:translateX(-50%);z-index:2500;display:flex;gap:12px;align-items:center;background:#e53935;color:#fff;padding:6px 8px 6px 14px;border-radius:999px;box-shadow:0 4px 16px #0006;font-size:13px}#nsel-bar[hidden]{display:none}#nsel-bar button{background:#fff;color:#e53935;border:0;border-radius:999px;padding:6px 16px;font-weight:800;font-size:14px}.nvp.sel i{outline:3px solid #e53935;transform:scale(1.5)}.nvpick{margin-top:8px;padding:8px 14px;border-radius:999px;border:2px solid #ff9f1c;background:#fff8ec;color:#222;font-weight:800;cursor:pointer}#cm-card{padding:10px 12px}#cm-card h2{margin:0 0 6px}.cm-wrap{position:relative;height:300px;border-radius:14px;overflow:hidden;background:#1b2a3a}#cm-map{position:absolute;inset:0}
 .cm-use{margin-top:6px;font-weight:800;font-size:13px}.rw-n{transform:translate(-50%,-50%);background:#fff;color:#222;border:2px solid #666;border-radius:8px;padding:0 6px;font-weight:800;font-size:12px}.rw-n.on{background:#ffd54f;border-color:#b88700}.rw-big{transform:translate(-50%,-50%);min-width:54px;text-align:center;background:#fff;color:#e53935;border:3px solid #e53935;border-radius:14px;padding:2px 10px;font-weight:900;font-size:34px;line-height:1.1;box-shadow:0 2px 8px #0006}#rw-wrap{display:none!important}
 .card[data-info=brief]{display:flow-root}#cm-card{margin:12px 0}@media (min-width:1000px){#cm-card{float:right;width:440px;margin:0 0 12px 18px}.cm-wrap{height:420px}}
 """
@@ -6293,7 +6315,7 @@ def render(points, metars, now, missing=(), sat=None, grid=None, apdata=None, da
     tom = now + dt.timedelta(days=1)
     _hall = (h_today + h_tom) if (h_today or h_tom) else center["hrs"]
     rwblk = rw_html(mm.get("LIRU", ""), h_today + h_tom, now)
-    cm_card = ('<div class="card" id="cm-card"><h2>' + T4("Circuiti · radar e pista in uso", "Circuits · radar and runway in use", "Circuits · radar et piste en service", "Circuitos · radar y pista en uso")
+    cm_card = ('<div class="card" id="cm-card"><h2 id="cm-h">' + T4("Circuiti · radar e pista in uso", "Circuits · radar and runway in use", "Circuits · radar et piste en service", "Circuitos · radar y pista en uso")
                + '</h2><div class="cm-wrap"><div id="cm-map"></div></div><div class="cm-use" id="cm-use"></div><div class="s">'
                + T4("Circuiti indicativi ~1000 ft AGL, non carta ufficiale. La pista in uso è quella con il miglior vento in prua.", "Indicative circuits ~1000 ft AGL, not an official chart. The runway in use is the one with the best headwind.", "Circuits indicatifs ~1000 ft AGL, pas une carte officielle. La piste en service est celle avec le meilleur vent de face.", "Circuitos indicativos ~1000 ft AGL, no es una carta oficial. La pista en uso es la de mejor viento en cara.") + '</div></div>')
     sigblk = ""
@@ -6359,7 +6381,7 @@ def render(points, metars, now, missing=(), sat=None, grid=None, apdata=None, da
 <title>Briefing meteo LIRU</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet"><style>{CSS}</style></head><body data-wx="{wx}">
 {GUARD_JS}{OMC_JS}{LANG_JS}{THEME_JS}
 {gate_html()}{tour_html()}
-<header class="appbar"><div class="ttl"><span class="sweep"></span><div><h1>Briefing meteo LIRU</h1><div class="mut sub">100 NM · {MODEL} · {now:%H:%M}Z · v11.12</div><div class="mut sub" id="eph-top"></div><div class="sub hnote">⚠ {T4("Solo indicativo · decide l'istruttore","Indicative only · instructor decides","Indicatif · décide l'instructeur","Indicativo · decide el instructor")}</div></div></div>
+<header class="appbar"><div class="ttl"><span class="sweep"></span><div><h1>Briefing meteo LIRU</h1><div class="mut sub">100 NM · {MODEL} · {now:%H:%M}Z · v11.13</div><div class="mut sub" id="eph-top"></div><div class="sub hnote">⚠ {T4("Solo indicativo · decide l'istruttore","Indicative only · instructor decides","Indicatif · décide l'instructeur","Indicativo · decide el instructor")}</div></div></div>
 <div class="rt">{age_js}<button id="rf" class="rf" aria-label="Aggiorna / Refresh" title="Aggiorna / Refresh">⟳</button><button id="thm" class="rf" type="button" aria-label="Schermo / Screen" title="Schermo / Screen">◐</button><div class="lang"><button data-l="it">IT</button><button data-l="en">EN</button><button data-l="fr">FR</button><button data-l="es">ES</button></div></div></header>
 {banner_html(points, now)}
 <main>

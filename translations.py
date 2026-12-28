@@ -542,6 +542,17 @@ TR.update({
 "Estimate from recent precipitation and temperature: dry, damp, wet or contaminated (snow/ice). It does not replace the NOTAM or direct observation.": ("Estimation à partir des précipitations récentes et de la température : sèche, humide, mouillée ou contaminée (neige/glace). Ne remplace ni le NOTAM ni l'observation directe.", "Estimación a partir de precipitaciones recientes y temperatura: seca, húmeda, mojada o contaminada (nieve/hielo). No sustituye al NOTAM ni a la observación directa."),
 })
 TR.update({
+"Select intermediate points": ("Sélectionnez les points intermédiaires", "Seleccione los puntos intermedios"),
+"chosen: ": ("choisis : ", "elegidos: "),
+"Done": ("Terminé", "Listo"),
+"Choose intermediate points": ("Choisir des points intermédiaires", "Elegir puntos intermedios"),
+"Use “Choose intermediate points” to pick them on the map. With the same departure and arrival airport add at least one point.": ("Utilisez « Choisir des points intermédiaires » pour les choisir sur la carte. Avec le même aéroport de départ et d'arrivée, ajoutez au moins un point.", "Use «Elegir puntos intermedios» para elegirlos en el mapa. Con el mismo aeropuerto de salida y llegada añada al menos un punto."),
+"Consolidation · radar and position": ("Consolidation · radar et position", "Consolidation · radar y posición"),
+"Navigation · radar and route": ("Navigation · radar et route", "Navigation · radar y ruta"),
+"Circuits · radar and runway in use": ("Circuits · radar et piste en service", "Circuitos · radar y pista en uso"),
+"All positions": ("Toutes les positions", "Todas las posiciones"),
+})
+TR.update({
 "Three activities: Touch and go (circuit at LIRU), Consolidation (work areas between 12 and 25 NM) and Navigation (from one airport to another). Each button is coloured by the estimated risk. Tap it to see the map and a short briefing with CAPE, wind, gusts, temperature, clouds and rain. In Navigation you choose departure and destination and the briefing uses the prevailing model. In Consolidation only sectors N, NE and E light up: green if the activity is possible between 2000 and 4000 ft, yellow if limited, red if not.": (
  "Trois activités : Touch and go (circuit à LIRU), Consolidation (zones de travail entre 12 et 25 NM) et Navigation (d'un aéroport à un autre). Chaque bouton est coloré selon le risque estimé. Touchez-le pour voir la carte et un court briefing avec CAPE, vent, rafales, température, nuages et pluie. En Navigation vous choisissez le départ et la destination et le briefing utilise le modèle prédominant. En Consolidation seuls les secteurs N, NE et E s'allument : vert si l'activité est possible entre 2000 et 4000 ft, jaune si limitée, rouge sinon.",
  "Tres actividades: Touch and go (circuito en LIRU), Consolidation (zonas de trabajo entre 12 y 25 NM) y Navigation (de un aeropuerto a otro). Cada botón se colorea según el riesgo estimado. Tóquelo para ver el mapa y un breve briefing con CAPE, viento, rachas, temperatura, nubes y lluvia. En Navigation se elige salida y destino y el briefing usa el modelo predominante. En Consolidation solo se iluminan los sectores N, NE y E: verde si la actividad es posible entre 2000 y 4000 ft, amarillo si es limitada, rojo si no."),
