@@ -790,6 +790,14 @@ def sigmets_state(now):
     return [x for x in old.get("l", []) if (x.get("to") or 0) >= now.timestamp()], old.get("ts")
 
 
+def _isole():
+    """Anelli delle isole (Sicilia, Sardegna, Corsica, isole minori): tutti i poligoni di terra tranne la terraferma."""
+    try:
+        return json.loads((DOCS / "italia2.json").read_text())["data"].get("land", [])[1:]
+    except (OSError, ValueError, KeyError):
+        return []
+
+
 def draw_sigmet_map(sigs, now, airs=()):
     """Mappa dei SIGMET della FIR di Roma con LIRU e il cerchio di 50 NM. Ritorna il nome del file o None."""
     try:
@@ -798,6 +806,7 @@ def draw_sigmet_map(sigs, now, airs=()):
         matplotlib.use("Agg")
         import matplotlib.pyplot as plt
         coast = json.loads((DOCS / "italia.json").read_text())["data"]["coast"]
+        isole = _isole()
     except Exception as e:  # noqa: BLE001
         print("Mappa SIGMET non disegnabile:", str(e)[:80])
         return None
@@ -805,6 +814,8 @@ def draw_sigmet_map(sigs, now, airs=()):
     ax = fig.add_axes([0.01, 0.01, 0.98, 0.91])
     for ln in coast:
         ax.plot([p[0] for p in ln], [p[1] for p in ln], color="#444", lw=0.8)
+    for rg in isole:
+        ax.add_patch(plt.Polygon([(p[0], p[1]) for p in rg], closed=True, fill=False, ec="#444", lw=0.8))
     th = np.linspace(0, 2 * math.pi, 120)
     ax.plot(CENTER[1] + 50 / 60 / math.cos(math.radians(CENTER[0])) * np.cos(th), CENTER[0] + 50 / 60 * np.sin(th), color="#c8102e", lw=1.3, ls="--")
     ax.plot([CENTER[1]], [CENTER[0]], "o", color="#c8102e", ms=5)
@@ -871,6 +882,9 @@ def mini_map_svg(co, near=False, blue=False):
                 seg = []
         if len(seg) > 1:
             out.append(f'<polyline points="{" ".join(seg)}" fill="none" stroke="#555" stroke-width="1"/>')
+    for rg in _isole():
+        if any(x0 - 0.5 <= p[0] <= x1 + 0.5 and y0 - 0.5 <= p[1] <= y1 + 0.5 for p in rg):
+            out.append(f'<polygon points="{" ".join(f"{px(p[0]):.1f},{py(p[1]):.1f}" for p in rg)}" fill="none" stroke="#555" stroke-width="1"/>')
     col, ec = ("#2f6fd0", "#1f4e9c") if blue else (("#e8302a", "#8a0f1c") if near else ("#f0a030", "#8a5a00"))
     out.append(f'<polygon points="{" ".join(f"{px(c[1]):.1f},{py(c[0]):.1f}" for c in co)}" fill="{col}" fill-opacity="0.4" stroke="{ec}" stroke-width="1.6"/>')
     if x0 < CENTER[1] < x1 and y0 < CENTER[0] < y1:
@@ -6398,7 +6412,7 @@ def render(points, metars, now, missing=(), sat=None, grid=None, apdata=None, da
 <title>Briefing meteo LIRU</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet"><style>{CSS}</style></head><body data-wx="{wx}">
 {GUARD_JS}{OMC_JS}{LANG_JS}{THEME_JS}
 {gate_html()}{tour_html()}
-<header class="appbar"><div class="ttl"><span class="sweep"></span><div><h1>Briefing meteo LIRU</h1><div class="mut sub">100 NM · {MODEL} · {now:%H:%M}Z · v11.15</div><div class="mut sub" id="eph-top"></div><div class="sub hnote">⚠ {T4("Solo indicativo · decide l'istruttore","Indicative only · instructor decides","Indicatif · décide l'instructeur","Indicativo · decide el instructor")}</div></div></div>
+<header class="appbar"><div class="ttl"><span class="sweep"></span><div><h1>Briefing meteo LIRU</h1><div class="mut sub">100 NM · {MODEL} · {now:%H:%M}Z · v11.16</div><div class="mut sub" id="eph-top"></div><div class="sub hnote">⚠ {T4("Solo indicativo · decide l'istruttore","Indicative only · instructor decides","Indicatif · décide l'instructeur","Indicativo · decide el instructor")}</div></div></div>
 <div class="rt">{age_js}<button id="rf" class="rf" aria-label="Aggiorna / Refresh" title="Aggiorna / Refresh">⟳</button><button id="thm" class="rf" type="button" aria-label="Schermo / Screen" title="Schermo / Screen">◐</button><div class="lang"><button data-l="it">IT</button><button data-l="en">EN</button><button data-l="fr">FR</button><button data-l="es">ES</button></div></div></header>
 {banner_html(points, now)}
 <main>
