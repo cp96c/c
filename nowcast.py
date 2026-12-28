@@ -4425,6 +4425,7 @@ window.__rwUse=function(n){RWU=n;rwHi()};
 function rwHi(){if(!RWM)return;if(RWH){RWM.removeLayer(RWH);RWH=null}var u=RWU==null?null:String(RWU).replace(/[^0-9]/g,""),a=TH16,b=TH34;RWH=L.layerGroup().addTo(RWM);
 L.polyline([a,b],{color:"#ffd54f",weight:u?18:10,opacity:u?.45:.25,lineCap:"butt",interactive:false}).addTo(RWH);L.polyline([a,b],{color:u?"#fff176":"#ddd",weight:u?7:4,opacity:1,lineCap:"butt",interactive:false}).addTo(RWH);
 [["16",a],["34",b]].forEach(function(q){var on=u===q[0];L.marker(q[1],{interactive:false,icon:L.divIcon({className:"",iconSize:[0,0],html:'<div class="rw-n'+(on?" on":"")+'">'+q[0]+(on?" ★":"")+'</div>'})}).addTo(RWH)});
+if(u){var th=u==="16"?a:b,lp=[RM[0]+.017,RM[1]+.024];L.polyline([th,lp],{color:"#e53935",weight:3,opacity:.95,interactive:false}).addTo(RWH);L.marker(lp,{interactive:false,icon:L.divIcon({className:"",iconSize:[0,0],html:'<div class="rw-big">'+u+'</div>'})}).addTo(RWH)}
 var lb=document.getElementById("cm-use");if(lb)lb.textContent=u?(tr2("Pista in uso: ","Runway in use: ")+u):tr2("Pista in uso: vento calmo/variabile","Runway in use: calm/variable wind")}
 function rwMiniInit(){var w=document.getElementById("t-office"),box=document.getElementById("cm-map");if(RWM||!w||!w.classList.contains("on")||!box||!box.offsetWidth)return;
 RWM=L.map(box,{zoomControl:false,attributionControl:false,zoomSnap:.5,scrollWheelZoom:false}).setView(RM,12.5);
@@ -6117,7 +6118,7 @@ CSS += r"""
 """
 CSS += r"""
 #cm-card{padding:10px 12px}#cm-card h2{margin:0 0 6px}.cm-wrap{position:relative;height:300px;border-radius:14px;overflow:hidden;background:#1b2a3a}#cm-map{position:absolute;inset:0}
-.cm-use{margin-top:6px;font-weight:800;font-size:13px}.rw-n{transform:translate(-50%,-50%);background:#fff;color:#222;border:2px solid #666;border-radius:8px;padding:0 6px;font-weight:800;font-size:12px}.rw-n.on{background:#ffd54f;border-color:#b88700}
+.cm-use{margin-top:6px;font-weight:800;font-size:13px}.rw-n{transform:translate(-50%,-50%);background:#fff;color:#222;border:2px solid #666;border-radius:8px;padding:0 6px;font-weight:800;font-size:12px}.rw-n.on{background:#ffd54f;border-color:#b88700}.rw-big{transform:translate(-50%,-50%);min-width:54px;text-align:center;background:#fff;color:#e53935;border:3px solid #e53935;border-radius:14px;padding:2px 10px;font-weight:900;font-size:34px;line-height:1.1;box-shadow:0 2px 8px #0006}#rw-wrap{display:none!important}
 @media (min-width:1000px){.brtop{display:grid;grid-template-columns:minmax(0,1fr) 440px;gap:14px;align-items:start}.brtop>*{grid-column:1}.brtop>#cm-card{grid-column:2;grid-row:1 / span 8;position:sticky;top:84px}.cm-wrap{height:420px}}
 """
 CSS += r"""
@@ -6358,7 +6359,7 @@ def render(points, metars, now, missing=(), sat=None, grid=None, apdata=None, da
 <title>Briefing meteo LIRU</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet"><style>{CSS}</style></head><body data-wx="{wx}">
 {GUARD_JS}{OMC_JS}{LANG_JS}{THEME_JS}
 {gate_html()}{tour_html()}
-<header class="appbar"><div class="ttl"><span class="sweep"></span><div><h1>Briefing meteo LIRU</h1><div class="mut sub">100 NM · {MODEL} · {now:%H:%M}Z · v11.10</div><div class="mut sub" id="eph-top"></div><div class="sub hnote">⚠ {T4("Solo indicativo · decide l'istruttore","Indicative only · instructor decides","Indicatif · décide l'instructeur","Indicativo · decide el instructor")}</div></div></div>
+<header class="appbar"><div class="ttl"><span class="sweep"></span><div><h1>Briefing meteo LIRU</h1><div class="mut sub">100 NM · {MODEL} · {now:%H:%M}Z · v11.11</div><div class="mut sub" id="eph-top"></div><div class="sub hnote">⚠ {T4("Solo indicativo · decide l'istruttore","Indicative only · instructor decides","Indicatif · décide l'instructeur","Indicativo · decide el instructor")}</div></div></div>
 <div class="rt">{age_js}<button id="rf" class="rf" aria-label="Aggiorna / Refresh" title="Aggiorna / Refresh">⟳</button><button id="thm" class="rf" type="button" aria-label="Schermo / Screen" title="Schermo / Screen">◐</button><div class="lang"><button data-l="it">IT</button><button data-l="en">EN</button><button data-l="fr">FR</button><button data-l="es">ES</button></div></div></header>
 {banner_html(points, now)}
 <main>
