@@ -6119,7 +6119,7 @@ CSS += r"""
 CSS += r"""
 #cm-card{padding:10px 12px}#cm-card h2{margin:0 0 6px}.cm-wrap{position:relative;height:300px;border-radius:14px;overflow:hidden;background:#1b2a3a}#cm-map{position:absolute;inset:0}
 .cm-use{margin-top:6px;font-weight:800;font-size:13px}.rw-n{transform:translate(-50%,-50%);background:#fff;color:#222;border:2px solid #666;border-radius:8px;padding:0 6px;font-weight:800;font-size:12px}.rw-n.on{background:#ffd54f;border-color:#b88700}.rw-big{transform:translate(-50%,-50%);min-width:54px;text-align:center;background:#fff;color:#e53935;border:3px solid #e53935;border-radius:14px;padding:2px 10px;font-weight:900;font-size:34px;line-height:1.1;box-shadow:0 2px 8px #0006}#rw-wrap{display:none!important}
-@media (min-width:1000px){.brtop{display:grid;grid-template-columns:minmax(0,1fr) 440px;gap:14px;align-items:start}.brtop>*{grid-column:1}.brtop>#cm-card{grid-column:2;grid-row:1 / span 8;position:sticky;top:84px}.cm-wrap{height:420px}}
+.card[data-info=brief]{display:flow-root}#cm-card{margin:12px 0}@media (min-width:1000px){#cm-card{float:right;width:440px;margin:0 0 12px 18px}.cm-wrap{height:420px}}
 """
 CSS += r"""
 .trnsw{display:flex;gap:8px;margin:10px 0}.trnsw[hidden]{display:none}.trnsw button{flex:1;padding:12px 6px;border-radius:14px;border:1.5px solid #c8102e;background:transparent;color:inherit;font-weight:700;font-size:14px;cursor:pointer}.trnsw button.on{background:#c8102e;color:#fff}
@@ -6359,7 +6359,7 @@ def render(points, metars, now, missing=(), sat=None, grid=None, apdata=None, da
 <title>Briefing meteo LIRU</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet"><style>{CSS}</style></head><body data-wx="{wx}">
 {GUARD_JS}{OMC_JS}{LANG_JS}{THEME_JS}
 {gate_html()}{tour_html()}
-<header class="appbar"><div class="ttl"><span class="sweep"></span><div><h1>Briefing meteo LIRU</h1><div class="mut sub">100 NM · {MODEL} · {now:%H:%M}Z · v11.11</div><div class="mut sub" id="eph-top"></div><div class="sub hnote">⚠ {T4("Solo indicativo · decide l'istruttore","Indicative only · instructor decides","Indicatif · décide l'instructeur","Indicativo · decide el instructor")}</div></div></div>
+<header class="appbar"><div class="ttl"><span class="sweep"></span><div><h1>Briefing meteo LIRU</h1><div class="mut sub">100 NM · {MODEL} · {now:%H:%M}Z · v11.12</div><div class="mut sub" id="eph-top"></div><div class="sub hnote">⚠ {T4("Solo indicativo · decide l'istruttore","Indicative only · instructor decides","Indicatif · décide l'instructeur","Indicativo · decide el instructor")}</div></div></div>
 <div class="rt">{age_js}<button id="rf" class="rf" aria-label="Aggiorna / Refresh" title="Aggiorna / Refresh">⟳</button><button id="thm" class="rf" type="button" aria-label="Schermo / Screen" title="Schermo / Screen">◐</button><div class="lang"><button data-l="it">IT</button><button data-l="en">EN</button><button data-l="fr">FR</button><button data-l="es">ES</button></div></div></header>
 {banner_html(points, now)}
 <main>
@@ -6369,7 +6369,7 @@ def render(points, metars, now, missing=(), sat=None, grid=None, apdata=None, da
 
 <div class="card" id="notam-card" hidden><h2>NOTAM · <span id="nt-ap">LIRU</span></h2><div id="nt-b"></div><div class="s">{T("Indicativi, da servizio esterno: fa fede solo il NOTAM ufficiale.", "Indicative, from an external service: only the official NOTAM is authoritative.")}</div></div>
 <div class="mut hint">{T("Tocca un settore sulla mappa per METAR/TAF fittizi e immagine prevista.", "Tap a sector on the map for fictitious METAR/TAF and the forecast image.")}</div>{foot}</div><div class="dk-p" id="dk-ps" hidden><button type="button" class="dk-back" id="dk-back">← {T("Indietro", "Back")}</button>{zone_table_card()}{cards}</div></div></div></section>
-<section id="t-office" class="tab">{subbar("office")}<div class="brtop">{cm_card}{briefing_html(of_extra, of_right)}</div><div id="rw-wrap" hidden>{rwblk}</div>{foot_s}</section>
+<section id="t-office" class="tab">{subbar("office")}<div class="brtop">{briefing_html(cm_card + of_extra, of_right)}</div><div id="rw-wrap" hidden>{rwblk}</div>{foot_s}</section>
 <section id="t-risk" class="tab">{subbar("risk")}{risk_html()}{foot_s}</section>
 <section id="t-util" class="tab">{util_html()}{foot_s}</section>
 <section id="t-res" class="tab">{res_html()}{foot_s}</section>
