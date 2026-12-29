@@ -542,6 +542,14 @@ TR.update({
 "Estimate from recent precipitation and temperature: dry, damp, wet or contaminated (snow/ice). It does not replace the NOTAM or direct observation.": ("Estimation à partir des précipitations récentes et de la température : sèche, humide, mouillée ou contaminée (neige/glace). Ne remplace ni le NOTAM ni l'observation directe.", "Estimación a partir de precipitaciones recientes y temperatura: seca, húmeda, mojada o contaminada (nieve/hielo). No sustituye al NOTAM ni a la observación directa."),
 })
 TR.update({
+"Isobars": ("Isobares", "Isobaras"),
+"Genesis forecast": ("Prévision de genèse", "Previsión de génesis"),
+"peak ": ("pic ", "pico "),
+"no genesis expected in the next hours": ("aucune genèse prévue dans les prochaines heures", "ninguna génesis prevista en las próximas horas"),
+"H": ("A", "A"),
+"L": ("D", "B"),
+})
+TR.update({
 "Select intermediate points": ("Sélectionnez les points intermédiaires", "Seleccione los puntos intermedios"),
 "chosen: ": ("choisis : ", "elegidos: "),
 "Done": ("Terminé", "Listo"),
