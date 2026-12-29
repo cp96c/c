@@ -590,7 +590,7 @@ NAV_POINTS = [("viterbo", "Viterbo", 42.4207, 12.1077), ("tarquinia", "Tarquinia
               ("rieti", "Rieti", 42.4044, 12.8620), ("laquila", "L'Aquila", 42.3498, 13.3995), ("pescara", "Pescara", 42.4618, 14.2161),
               ("capua", "Capua", 41.1060, 14.2090), ("gaeta", "Gaeta", 41.2140, 13.5710), ("terracina", "Terracina", 41.2900, 13.2480),
               ("jesi", "Jesi", 43.5230, 13.2420), ("bevagna", "Bevagna", 42.9330, 12.6110), ("teano", "Teano", 41.2500, 14.0720),
-              ("chieti", "Chieti", 42.3510, 14.1670), ("popoli", "Popoli", 42.1720, 13.8300)]
+              ("chieti", "Chieti", 42.3510, 14.1670), ("popoli", "Popoli", 42.1720, 13.8300), ("frosinone", "Frosinone", 41.6400, 13.3400)]
 AIRPORT_MENU = {"LIRZ": (43.096, 12.513), "LIBP": (42.432, 14.181), "LIPY": (43.616, 13.362), "LIRA": (41.799, 12.595),
                 "LIRF": (41.800, 12.239), "LIQL": (43.825, 10.578), "LIPE": (44.535, 11.289), "LIAP": (42.370, 13.309), "LIRL": (41.542, 12.909), "LIRE": (41.654, 12.445),
                 "LIRV": (42.430, 12.064), "LIAU": (41.116, 14.178), "LIRS": (42.760, 11.072), "LIDF": (43.824, 13.026), "LIRN": (40.886, 14.291), "LIQB": (43.468, 11.847)}
@@ -6413,7 +6413,7 @@ def render(points, metars, now, missing=(), sat=None, grid=None, apdata=None, da
 <title>Briefing meteo LIRU</title><link rel="icon" type="image/png" href="favicon.png"><link rel="apple-touch-icon" href="icon-180.png"><link rel="manifest" href="manifest.webmanifest"><meta name="apple-mobile-web-app-title" content="Meteo LIRU"><meta name="application-name" content="Meteo LIRU"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="theme-color" content="#b00d26"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet"><style>{CSS}</style></head><body data-wx="{wx}">
 {GUARD_JS}{OMC_JS}{LANG_JS}{THEME_JS}
 {gate_html()}{tour_html()}
-<header class="appbar"><div class="ttl"><span class="sweep"></span><div><h1>Briefing meteo LIRU</h1><div class="mut sub">100 NM · {MODEL} · {now:%H:%M}Z · v11.17</div><div class="mut sub" id="eph-top"></div><div class="sub hnote">⚠ {T4("Solo indicativo · decide l'istruttore","Indicative only · instructor decides","Indicatif · décide l'instructeur","Indicativo · decide el instructor")}</div></div></div>
+<header class="appbar"><div class="ttl"><span class="sweep"></span><div><h1>Briefing meteo LIRU</h1><div class="mut sub">100 NM · {MODEL} · {now:%H:%M}Z · v11.18</div><div class="mut sub" id="eph-top"></div><div class="sub hnote">⚠ {T4("Solo indicativo · decide l'istruttore","Indicative only · instructor decides","Indicatif · décide l'instructeur","Indicativo · decide el instructor")}</div></div></div>
 <div class="rt">{age_js}<button id="rf" class="rf" aria-label="Aggiorna / Refresh" title="Aggiorna / Refresh">⟳</button><button id="thm" class="rf" type="button" aria-label="Schermo / Screen" title="Schermo / Screen">◐</button><div class="lang"><button data-l="it">IT</button><button data-l="en">EN</button><button data-l="fr">FR</button><button data-l="es">ES</button></div></div></header>
 {banner_html(points, now)}
 <main>
