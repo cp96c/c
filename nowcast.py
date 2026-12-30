@@ -4098,6 +4098,7 @@ function rdrBlock(tg,key){if(TSEL)return "";
 var sig=key+"|"+tg.map(function(p){return p.lat.toFixed(2)+","+p.lon.toFixed(2)}).join(";"),c=RDC[sig],ph='<div class="s">'+tr2("Radar: analisi in corso…","Radar: analysing…")+'</div>';
 if(c&&c.busy)return c.h||ph;if(c&&Date.now()-c.t<240000)return c.h;
 RDC[sig]={t:0,busy:1,h:c?c.h:""};rdrRun(tg,function(h){RDC[sig]={t:Date.now(),h:h};try{if(BRR)BRR()}catch(e){}});return c&&c.h?c.h:ph}
+window.__ubDbz=function(r,g,b){var A=[[81,197,232,15],[0,105,156,27],[255,210,0,37],[255,149,0,42],[205,13,0,50],[255,129,255,60]],bi=0,bd=1e9;for(var i=0;i<6;i++){var dr=r-A[i][0],dg=g-A[i][1],db=b-A[i][2],q=dr*dr+dg*dg+db*db;if(q<bd){bd=q;bi=i}}return A[bi][3]+bi*.001};
 window.__rdrRun=rdrRun;function rdrRun(tg,done){var fail=function(m){done('<div class="s">'+tr2("Radar non disponibile: ","Radar not available: ")+esc(m)+'</div>')};
 fetch("https://api.rainviewer.com/public/weather-maps.json").then(function(r){if(!r.ok)throw new Error("HTTP "+r.status);return r.json()}).then(function(j){
 var pa=(j.radar&&j.radar.past)||[];if(pa.length<3)throw new Error("poche immagini");var host=j.host||"https://tilecache.rainviewer.com",FR=pa.slice(-6),
@@ -4107,8 +4108,8 @@ for(;Z>=5;Z--){X0=Math.floor(gx(o0,Z));X1=Math.floor(gx(o1,Z));Y0=Math.floor(gy(
 var W=(X1-X0+1)*256,H=(Y1-Y0+1)*256,gw=W/2,gh=H/2;
 function load(fr){return new Promise(function(res,rej){var cv=document.createElement("canvas");cv.width=W;cv.height=H;var cx=cv.getContext("2d"),n=0,tot=(X1-X0+1)*(Y1-Y0+1),bad=0;
 function fin(){if(++n<tot)return;if(bad>=tot){rej(new Error("immagini non scaricabili"));return}try{var d=cx.getImageData(0,0,W,H).data,g=new Float32Array(gw*gh);for(var i=0;i<gw*gh;i++)g[i]=-99;
-for(var y=0;y<H;y++)for(var x=0;x<W;x++){var k=(y*W+x)*4;if(d[k+3]>0){var v=d[k]-32,q=(y>>1)*gw+(x>>1);if(v>g[q])g[q]=v}}res({g:g,t:fr.time})}catch(e){rej(new Error("immagini non leggibili dal browser"))}}
-for(var X=X0;X<=X1;X++)for(var Y=Y0;Y<=Y1;Y++)(function(X,Y){var im=new Image();im.crossOrigin="anonymous";im.onload=function(){cx.drawImage(im,(X-X0)*256,(Y-Y0)*256);fin()};im.onerror=function(){bad++;fin()};im.src=host+fr.path+"/256/"+Z+"/"+X+"/"+Y+"/0/1_1.png"})(X,Y)})}
+for(var y=0;y<H;y++)for(var x=0;x<W;x++){var k=(y*W+x)*4;if(d[k+3]>0){var v=window.__ubDbz(d[k],d[k+1],d[k+2]),q=(y>>1)*gw+(x>>1);if(v>g[q])g[q]=v}}res({g:g,t:fr.time})}catch(e){rej(new Error("immagini non leggibili dal browser"))}}
+for(var X=X0;X<=X1;X++)for(var Y=Y0;Y<=Y1;Y++)(function(X,Y){var im=new Image();im.crossOrigin="anonymous";im.onload=function(){cx.drawImage(im,(X-X0)*256,(Y-Y0)*256);fin()};im.onerror=function(){bad++;fin()};im.src=host+fr.path+"/256/"+Z+"/"+X+"/"+Y+"/2/1_1.png"})(X,Y)})}
 return Promise.all(FR.map(load)).then(function(F){var A=F[F.length-3],B=F[F.length-1],kmpx=156.543*Math.cos((a0+a1)/2*Math.PI/180)/Math.pow(2,Z)*2*1.0,dtH=Math.max((B.t-A.t)/3600,.05),maxS=Math.min(22,Math.ceil(45/kmpx)),TH=25,mxB=-99;
 for(var i=0;i<B.g.length;i++)if(B.g[i]>mxB)mxB=B.g[i];
 var LB=[],LA=[];for(var i2=0;i2<B.g.length;i2++){if(B.g[i2]>=15)LB.push(i2);if(A.g[i2]>=15)LA.push(i2)}
@@ -4618,10 +4619,10 @@ for(;Z>=3;Z--){X0=Math.floor(r3Gx(lo0,Z));X1=Math.floor(r3Gx(lo1,Z));Y0=Math.flo
 var W=(X1-X0+1)*256,H=(Y1-Y0+1)*256,cv=document.createElement("canvas");cv.width=W;cv.height=H;var cx=cv.getContext("2d"),n=0,tot=(X1-X0+1)*(Y1-Y0+1),bad=0,base=url.split("/256/")[0]+"/256/";
 function fin(){if(++n<tot)return;if(tk!==R3E||!R3||bad>=tot)return;var d;try{d=cx.getImageData(0,0,W,H).data}catch(e){return}
 var B=Math.max(2,Math.ceil(Math.sqrt(W*H/20000))),F=[],N=Math.pow(2,Z)*256,px=function(x,y){var xx=X0*256+x,yy=Y0*256+y;return [xx/N*360-180,Math.atan(Math.sinh(Math.PI*(1-2*yy/N)))*180/Math.PI]};
-for(var y=0;y<H;y+=B)for(var x=0;x<W;x+=B){var m=-99;for(var yy=y;yy<Math.min(H,y+B);yy++)for(var xx=x;xx<Math.min(W,x+B);xx++){var k=(yy*W+xx)*4;if(d[k+3]>0){var v=d[k]-32;if(v>m)m=v}}
-if(m<18)continue;var col=m<25?"#3fbf5f":m<35?"#e8e03a":m<45?"#f59e1b":m<52?"#e53935":"#b01fd6",a=px(x,y),b=px(x+B,y+B);F.push({type:"Feature",properties:{c:col,b:300,h:300+(m-15)*190},geometry:{type:"Polygon",coordinates:[[[a[0],a[1]],[b[0],a[1]],[b[0],b[1]],[a[0],b[1]],[a[0],a[1]]]]}})}
+for(var y=0;y<H;y+=B)for(var x=0;x<W;x+=B){var m=-99;for(var yy=y;yy<Math.min(H,y+B);yy++)for(var xx=x;xx<Math.min(W,x+B);xx++){var k=(yy*W+xx)*4;if(d[k+3]>0){var v=window.__ubDbz(d[k],d[k+1],d[k+2]);if(v>m)m=v}}
+if(m<14)continue;var col=m<20?"#51c5e8":m<30?"#1f7fc0":m<40?"#ffd200":m<45?"#ff9500":m<55?"#cd0d00":"#ff81ff",a=px(x,y),b=px(x+B,y+B);F.push({type:"Feature",properties:{c:col,b:300,h:300+(m-15)*190},geometry:{type:"Polygon",coordinates:[[[a[0],a[1]],[b[0],a[1]],[b[0],b[1]],[a[0],b[1]],[a[0],a[1]]]]}})}
 try{R3.getSource("ec").setData({type:"FeatureCollection",features:F})}catch(e){}}
-for(var X=X0;X<=X1;X++)for(var Y=Y0;Y<=Y1;Y++)(function(X,Y){var im=new Image();im.crossOrigin="anonymous";im.onload=function(){cx.drawImage(im,(X-X0)*256,(Y-Y0)*256);fin()};im.onerror=function(){bad++;fin()};im.src=base+Z+"/"+X+"/"+Y+"/0/1_1.png"})(X,Y)}
+for(var X=X0;X<=X1;X++)for(var Y=Y0;Y<=Y1;Y++)(function(X,Y){var im=new Image();im.crossOrigin="anonymous";im.onload=function(){cx.drawImage(im,(X-X0)*256,(Y-Y0)*256);fin()};im.onerror=function(){bad++;fin()};im.src=base+Z+"/"+X+"/"+Y+"/2/1_1.png"})(X,Y)}
 function r3Sig(){var sc=r3Secs(),T=Math.floor(wnIdx()/3600);return ix+"|"+($("cr").checked?1:0)+"|"+T+"|"+sc.map(function(x){return x.key+x.col+x.t+x.fo}).join(";")}
 function r3Draw(){if(!R3||!R3.__ok)return;var sc=r3Secs(),F=ix>=nr,fill=[],W=[],tsC=[],i,ph={type:"FeatureCollection",features:[]};
 R3K.forEach(function(m){m.remove()});R3K=[];
@@ -6626,7 +6627,7 @@ def render(points, metars, now, missing=(), sat=None, grid=None, apdata=None, da
 <title>Briefing meteo LIRU</title><link rel="icon" type="image/png" href="favicon.png"><link rel="apple-touch-icon" href="icon-180.png"><link rel="manifest" href="manifest.webmanifest"><meta name="apple-mobile-web-app-title" content="Meteo LIRU"><meta name="application-name" content="Meteo LIRU"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="theme-color" content="#b00d26"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet"><style>{CSS}</style></head><body data-wx="{wx}">
 {GUARD_JS}{OMC_JS}{LANG_JS}{THEME_JS}
 {gate_html()}{tour_html()}
-<header class="appbar"><div class="ttl"><span class="sweep"></span><div><h1>Briefing meteo LIRU</h1><div class="mut sub">100 NM · {MODEL} · {now:%H:%M}Z · v11.34</div><div class="mut sub" id="eph-top"></div><div class="sub hnote">⚠ {T4("Solo indicativo · decide l'istruttore","Indicative only · instructor decides","Indicatif · décide l'instructeur","Indicativo · decide el instructor")}</div></div></div>
+<header class="appbar"><div class="ttl"><span class="sweep"></span><div><h1>Briefing meteo LIRU</h1><div class="mut sub">100 NM · {MODEL} · {now:%H:%M}Z · v11.35</div><div class="mut sub" id="eph-top"></div><div class="sub hnote">⚠ {T4("Solo indicativo · decide l'istruttore","Indicative only · instructor decides","Indicatif · décide l'instructeur","Indicativo · decide el instructor")}</div></div></div>
 <div class="rt">{age_js}<button id="rf" class="rf" aria-label="Aggiorna / Refresh" title="Aggiorna / Refresh">⟳</button><button id="thm" class="rf" type="button" aria-label="Schermo / Screen" title="Schermo / Screen">◐</button><div class="lang"><button data-l="it">IT</button><button data-l="en">EN</button><button data-l="fr">FR</button><button data-l="es">ES</button></div></div></header>
 {banner_html(points, now)}
 <main>
