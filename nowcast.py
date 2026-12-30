@@ -4583,7 +4583,7 @@ cx.globalCompositeOperation="destination-in";var g2=cx.createLinearGradient(0,0,
 if(kk!=="rain"){cx.globalCompositeOperation="destination-in";cx.save();cx.translate(W/2,H/2);cx.scale(W/2,H/2);var mg=cx.createRadialGradient(0,0,0,0,0,1);mg.addColorStop(0,"#000");mg.addColorStop(.68,"#000");mg.addColorStop(1,"rgba(0,0,0,0)");cx.fillStyle=mg;cx.fillRect(-1,-1,2,2);cx.restore()}
 return TEXC[key]=cv.toDataURL()}
 function m3SprSet(mp,list){var st=mp.__spr||(mp.__spr={arr:[]});st.arr.forEach(function(x){x.mk.remove()});st.arr=[];
-list.slice(0,160).forEach(function(o){var el=document.createElement("div");el.className="spr";var im=document.createElement("img");im.src=m3Tex(o.k,o.v);im.draggable=false;im.style.opacity=o.al;el.appendChild(im);st.arr.push({o:o,im:im,el:el,mk:new maplibregl.Marker({element:el,anchor:"center"}).setLngLat(o.ll).addTo(mp)})});
+list.slice(0,300).forEach(function(o){var el=document.createElement("div");el.className="spr";var im=document.createElement("img");im.src=m3Tex(o.k,o.v);im.draggable=false;im.style.opacity=o.al;el.appendChild(im);st.arr.push({o:o,im:im,el:el,mk:new maplibregl.Marker({element:el,anchor:"center"}).setLngLat(o.ll).addTo(mp)})});
 if(!st.on){st.on=1;mp.on("move",function(){m3SprPos(mp)})}m3SprPos(mp)}
 function m3SprPos(mp){var st=mp.__spr;if(!st)return;var z=mp.getZoom(),sp=Math.sin(mp.getPitch()*Math.PI/180);
 st.arr.forEach(function(x){var o=x.o,mpp=40075016*Math.cos(o.ll[1]*Math.PI/180)/(512*Math.pow(2,z)),w=o.w/mpp,h=o.h/mpp*sp,lf=o.a/mpp*sp,im=x.im;if(w<2){im.style.display="none";return}im.style.display="block";
@@ -4640,28 +4640,30 @@ Object.keys(D.sec||{}).forEach(function(k){var s=D.sec[k],t=null;if(!trf){var j=
 Object.keys(TWD||{}).forEach(function(k){var w=TWD[k],t="",hh=w.l&&w.l.options.icon&&w.l.options.icon.options.html||"",a=hh.indexOf("<span>"),b=hh.indexOf("</span>");if(a>=0&&b>a)t=hh.slice(a+6,b);add(w.w,t,"t"+k)});
 return out}
 function r3Ph(t){t=String(t||"");var o={};if(/TS|CB/.test(t)){o.cb=1;o.ts=1}else if(/TCU/.test(t)||/SH/.test(t))o.tcu=1;if(!o.cb&&!o.tcu&&/RA|DZ|SN|SG|GR/.test(t))o.ns=1;if(/FG/.test(t))o.fog=2;else if(/BR/.test(t))o.mist=1;if((o.ns||o.cb||o.tcu)&&/RA|SH|DZ/.test(t))o.rain=1;return o}
+function r3Spr(){if(R3)m3SprSet(R3,(R3.__sec||[]).concat(R3.__ech||[]))}
 function r3Gx(l,z){return (l+180)/360*Math.pow(2,z)}
 function r3Gy(l,z){var r=l*Math.PI/180;return (1-Math.log(Math.tan(r)+1/Math.cos(r))/Math.PI)/2*Math.pow(2,z)}
 function r3Echo(i){var url=rad[i]&&rad[i]._url;if(!url||!R3)return;var tk=++R3E,c=R3.getCenter(),z=R3.getZoom(),bx=document.getElementById("m3r"),dp=360/(512*Math.pow(2,z)),hw=dp*(bx?bx.offsetWidth:400)/2*1.4,hl=dp*Math.cos(c.lat*Math.PI/180)*(bx?bx.offsetHeight:600)/2*1.9,la0=c.lat-hl,la1=c.lat+hl,lo0=c.lng-hw,lo1=c.lng+hw,Z=7,X0,X1,Y0,Y1;
 for(;Z>=3;Z--){X0=Math.floor(r3Gx(lo0,Z));X1=Math.floor(r3Gx(lo1,Z));Y0=Math.floor(r3Gy(la1,Z));Y1=Math.floor(r3Gy(la0,Z));if((X1-X0+1)*(Y1-Y0+1)<=12)break}
 var W=(X1-X0+1)*256,H=(Y1-Y0+1)*256,cv=document.createElement("canvas");cv.width=W;cv.height=H;var cx=cv.getContext("2d"),n=0,tot=(X1-X0+1)*(Y1-Y0+1),bad=0,base=url.split("/256/")[0]+"/256/";
 function fin(){if(++n<tot)return;if(tk!==R3E||!R3||bad>=tot)return;var d;try{d=cx.getImageData(0,0,W,H).data}catch(e){return}
-var B=Math.max(2,Math.ceil(Math.sqrt(W*H/20000))),F=[],N=Math.pow(2,Z)*256,px=function(x,y){var xx=X0*256+x,yy=Y0*256+y;return [xx/N*360-180,Math.atan(Math.sinh(Math.PI*(1-2*yy/N)))*180/Math.PI]};
-for(var y=0;y<H;y+=B)for(var x=0;x<W;x+=B){var m=-99;for(var yy=y;yy<Math.min(H,y+B);yy++)for(var xx=x;xx<Math.min(W,x+B);xx++){var k=(yy*W+xx)*4;if(d[k+3]>0){var v=window.__ubDbz(d[k],d[k+1],d[k+2]);if(v>m)m=v}}
-if(m<14)continue;var col=m<20?"#51c5e8":m<30?"#1f7fc0":m<40?"#ffd200":m<45?"#ff9500":m<55?"#cd0d00":"#ff81ff",a=px(x,y),b=px(x+B,y+B);F.push({type:"Feature",properties:{c:col,b:300,h:300+(m-15)*190},geometry:{type:"Polygon",coordinates:[[[a[0],a[1]],[b[0],a[1]],[b[0],b[1]],[a[0],b[1]],[a[0],a[1]]]]}})}
-try{R3.getSource("ec").setData({type:"FeatureCollection",features:F})}catch(e){}}
+var N=Math.pow(2,Z)*256,mpp=40075016*Math.cos(c.lat*Math.PI/180)/N,bm=Math.max(6000,Math.min(30000,hl*2*111320/6)),bp=Math.max(4,Math.round(bm/mpp)),E=[],px=function(x,y){var xx=X0*256+x,yy=Y0*256+y;return [xx/N*360-180,Math.atan(Math.sinh(Math.PI*(1-2*yy/N)))*180/Math.PI]};
+for(var y=0;y<H;y+=bp)for(var x=0;x<W;x+=bp){var m=-99,n=0,t=0;for(var yy=y;yy<Math.min(H,y+bp);yy+=2)for(var xx=x;xx<Math.min(W,x+bp);xx+=2){t++;var k=(yy*W+xx)*4;if(d[k+3]>0){var v=window.__ubDbz(d[k],d[k+1],d[k+2]);if(v>=14){n++;if(v>m)m=v}}}
+if(!t||n/t<.12)continue;var ce=px(x+bp/2,y+bp/2),rnd=Math.floor(Math.abs(ce[0]*1000+ce[1]*777)),o=function(kk,w,h,a,al){return {k:kk,ll:ce,w:w,h:h,a:a,al:al,v:rnd}};
+if(m>=40){E.push(o("cb",bm*1.6,bm*2,1200,1),o("rain",bm*.8,1200,0,.55))}else if(m>=25){E.push(o("ns",bm*2.2,bm*.9,1800,.9),o("rain",bm*.8,1800,0,.5))}else{E.push(o("ns",bm*1.8,bm*.7,2200,.6),o("rain",bm*.5,2200,0,.35))}}
+R3.__ech=E.slice(0,200);r3Spr();try{R3.getSource("ec").setData({type:"FeatureCollection",features:[]})}catch(e){}}
 for(var X=X0;X<=X1;X++)for(var Y=Y0;Y<=Y1;Y++)(function(X,Y){var im=new Image();im.crossOrigin="anonymous";im.onload=function(){cx.drawImage(im,(X-X0)*256,(Y-Y0)*256);fin()};im.onerror=function(){bad++;fin()};im.src=base+Z+"/"+X+"/"+Y+"/2/1_1.png"})(X,Y)}
 function r3Sig(){var sc=r3Secs(),T=Math.floor(wnIdx()/3600);return ix+"|"+($("cr").checked?1:0)+"|"+T+"|"+sc.map(function(x){return x.key+x.col+x.t+x.fo}).join(";")}
 function r3Draw(){if(!R3||!R3.__ok)return;var sc=r3Secs(),F=ix>=nr,fill=[],W=[],tsC=[],i,ph={type:"FeatureCollection",features:[]};
 R3K.forEach(function(m){m.remove()});R3K=[];
 if(R3.getLayer("rdr"))R3.removeLayer("rdr");if(R3.getSource("rdr"))R3.removeSource("rdr");
 var on=!F&&$("cr").checked&&rad[ix]&&rad[ix]._url;
-if(on){R3.addSource("rdr",{type:"raster",tiles:[rad[ix]._url],tileSize:256,maxzoom:7});R3.addLayer({id:"rdr",type:"raster",source:"rdr",paint:{"raster-opacity":.6}},"zfill");r3Echo(ix)}else{try{R3.getSource("ec").setData({type:"FeatureCollection",features:[]})}catch(e){}}
+if(on){R3.addSource("rdr",{type:"raster",tiles:[rad[ix]._url],tileSize:256,maxzoom:7});R3.addLayer({id:"rdr",type:"raster",source:"rdr",paint:{"raster-opacity":.6}},"zfill");r3Echo(ix)}else{R3.__ech=[];try{R3.getSource("ec").setData({type:"FeatureCollection",features:[]})}catch(e){}}
 sc.forEach(function(x,si){var q=x.r.slice();if(q[0][0]!==q[q.length-1][0]||q[0][1]!==q[q.length-1][1])q.push(q[0]);fill.push({type:"Feature",properties:{c:x.col,o:x.fo>.05?.3:.1},geometry:{type:"Polygon",coordinates:[q]}});
 var o=r3Ph(x.t);if(!(o.cb||o.tcu||o.ns||o.fog||o.mist))return;var lo=1e9,la=1e9,hi=-1e9,ha=-1e9,sx=0,sy=0;q.forEach(function(p){lo=Math.min(lo,p[0]);hi=Math.max(hi,p[0]);la=Math.min(la,p[1]);ha=Math.max(ha,p[1]);sx+=p[0];sy+=p[1]});
 var c=[sx/q.length,sy/q.length],w=(hi-lo)*111320*Math.cos(c[1]*Math.PI/180),hh=(ha-la)*111320,r=Math.min(60000,.3*Math.min(w,hh));M3S=Math.max(1.5,Math.min(5,r/4000));m3WxF(ph.features,o,c,r,0,11+si*7,tsC);M3S=1;
 var p0=x.t?x.t.replace(/[^A-Za-z+-]/g,""):"";});
-R3.getSource("zf").setData({type:"FeatureCollection",features:fill});m3SprSet(R3,ph.features);R3.__ts=tsC;R3.__on=0;m3BoltClr(R3);
+R3.getSource("zf").setData({type:"FeatureCollection",features:fill});R3.__sec=ph.features;r3Spr();R3.__ts=tsC;R3.__on=0;m3BoltClr(R3);
 var T=wnIdx(),sg=[];(D.sg||[]).forEach(function(g){if(!(g.f<=T&&T<=g.to)||!g.co||g.co.length<3)return;var q=g.co.map(function(p){return [p[1],p[0]]});q.push(q[0]);var col=g.k==="SIGMET"?"#e8302a":"#2f6fd0";sg.push({type:"Feature",properties:{c:col},geometry:{type:"Polygon",coordinates:[q]}});
 var e=document.createElement("div");e.className="sg-l "+(g.k==="SIGMET"?"sig":"air");e.textContent=g.k+" "+g.hz+" "+g.q;var mx=-90,mn=0;g.co.forEach(function(p){mx=Math.max(mx,p[0]);mn+=p[1]});R3K.push(new maplibregl.Marker({element:e}).setLngLat([mn/g.co.length,mx]).addTo(R3))});
 R3.getSource("sgs").setData({type:"FeatureCollection",features:sg});
@@ -6655,7 +6657,7 @@ def render(points, metars, now, missing=(), sat=None, grid=None, apdata=None, da
 <title>Briefing meteo LIRU</title><link rel="icon" type="image/png" href="favicon.png"><link rel="apple-touch-icon" href="icon-180.png"><link rel="manifest" href="manifest.webmanifest"><meta name="apple-mobile-web-app-title" content="Meteo LIRU"><meta name="application-name" content="Meteo LIRU"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="theme-color" content="#b00d26"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet"><style>{CSS}</style></head><body data-wx="{wx}">
 {GUARD_JS}{OMC_JS}{LANG_JS}{THEME_JS}
 {gate_html()}{tour_html()}
-<header class="appbar"><div class="ttl"><span class="sweep"></span><div><h1>Briefing meteo LIRU</h1><div class="mut sub">100 NM · {MODEL} · {now:%H:%M}Z · v11.36</div><div class="mut sub" id="eph-top"></div><div class="sub hnote">⚠ {T4("Solo indicativo · decide l'istruttore","Indicative only · instructor decides","Indicatif · décide l'instructeur","Indicativo · decide el instructor")}</div></div></div>
+<header class="appbar"><div class="ttl"><span class="sweep"></span><div><h1>Briefing meteo LIRU</h1><div class="mut sub">100 NM · {MODEL} · {now:%H:%M}Z · v11.37</div><div class="mut sub" id="eph-top"></div><div class="sub hnote">⚠ {T4("Solo indicativo · decide l'istruttore","Indicative only · instructor decides","Indicatif · décide l'instructeur","Indicativo · decide el instructor")}</div></div></div>
 <div class="rt">{age_js}<button id="rf" class="rf" aria-label="Aggiorna / Refresh" title="Aggiorna / Refresh">⟳</button><button id="thm" class="rf" type="button" aria-label="Schermo / Screen" title="Schermo / Screen">◐</button><div class="lang"><button data-l="it">IT</button><button data-l="en">EN</button><button data-l="fr">FR</button><button data-l="es">ES</button></div></div></header>
 {banner_html(points, now)}
 <main>
