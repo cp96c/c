@@ -332,6 +332,27 @@ def grid_analysis(g, now):
                          "d": max(1, round(sum(dur[t][q] for q in comp) / len(comp))), "o": int(any(t + dur[t][q] >= T for q in comp)),
                          "lb": int(RANK[code] >= 3 or len(comp) >= 3)})
         clusters.append(hour)
+    # moto osservato: spostamento del baricentro tra ore consecutive (segue davvero le chiazze); il vento a 700 hPa resta come ripiego
+    def _ll_xy(c):
+        return ((c[1] - CENTER[1]) * cs * 60, (c[0] - CENTER[0]) * 60)
+    for t in range(T):
+        for cl in clusters[t]:
+            t2 = t + 1 if t + 1 < T else t - 1
+            if t2 < 0 or t2 == t:
+                continue
+            x0, y0 = _ll_xy(cl["c"])
+            best, bd = None, 1e9
+            for o in clusters[t2]:
+                if o["k"] != cl["k"] and abs(o["k"] - cl["k"]) > 1:
+                    continue
+                x1, y1 = _ll_xy(o["c"])
+                d_ = math.hypot(x1 - x0, y1 - y0)
+                if d_ < bd:
+                    bd, best = d_, (x1 - x0, y1 - y0)
+            if best and 3 <= bd <= 45:
+                dx, dy = best if t2 > t else (-best[0], -best[1])
+                cl["m"] = round(math.degrees(math.atan2(dx, dy)) % 360)
+                cl["v"] = round(bd)
     sec = {}
     for name, b in SECTORS.items():
         sec[name] = []
@@ -4364,14 +4385,14 @@ var cs=function(t){return (1-Math.cos(t*Math.PI))/2};
 for(y=0;y<M;y++){var gy=(M-1-y)/F,j0=Math.min(N-2,Math.floor(gy)),ty=cs(gy-j0);for(x=0;x<M;x++){var gx=x/F,i0=Math.min(N-2,Math.floor(gx)),tx=cs(gx-i0),
 a=f[j0*N+i0]||0,b=f[j0*N+i0+1]||0,c=f[(j0+1)*N+i0]||0,d=f[(j0+1)*N+i0+1]||0;A[y*M+x]=(a*(1-tx)+b*tx)*(1-ty)+(c*(1-tx)+d*tx)*ty}}
 for(k=0;k<2;k++){for(y=0;y<M;y++)for(x=0;x<M;x++){var s=0,n=0;for(j=-2;j<=2;j++)for(i=-2;i<=2;i++){var yy=y+j,xx=x+i;if(yy>=0&&yy<M&&xx>=0&&xx<M){s+=A[yy*M+xx];n++}}B[y*M+x]=s/n}var T=A;A=B;B=T}
-var ST=[[.1,110,185,255],[.5,40,130,255],[1,60,200,90],[2.5,240,220,40],[5,250,150,30],[10,235,50,40],[20,200,40,200]],out=new Uint8ClampedArray(M*M*4);
-for(i=0;i<M*M;i++){var v=A[i];if(v<.06)continue;var r,g,bb,q=0;while(q<ST.length-1&&v>ST[q+1][0])q++;
+var ST=[[.1,60,150,255],[.5,20,100,240],[1,60,200,90],[2.5,240,220,40],[5,250,150,30],[10,235,50,40],[20,200,40,200]],out=new Uint8ClampedArray(M*M*4);
+for(i=0;i<M*M;i++){var v=A[i];if(v<.03)continue;var r,g,bb,q=0;while(q<ST.length-1&&v>ST[q+1][0])q++;
 if(v<=ST[0][0]){r=ST[0][1];g=ST[0][2];bb=ST[0][3]}else if(q>=ST.length-1){r=ST[q][1];g=ST[q][2];bb=ST[q][3]}else{var u=(v-ST[q][0])/(ST[q+1][0]-ST[q][0]);r=ST[q][1]+(ST[q+1][1]-ST[q][1])*u;g=ST[q][2]+(ST[q+1][2]-ST[q][2])*u;bb=ST[q][3]+(ST[q+1][3]-ST[q][3])*u}
 var px=(i%M)/(M-1)*2-1,py=Math.floor(i/M)/(M-1)*2-1,rr=Math.hypot(px,py)*50,fd=Math.max(0,Math.min(1,(53-rr)/7));
-out[4*i]=r;out[4*i+1]=g;out[4*i+2]=bb;out[4*i+3]=Math.min(1,(v-.06)/.35)*215*fd}
+out[4*i]=r;out[4*i+1]=g;out[4*i+2]=bb;out[4*i+3]=Math.min(1,(v-.03)/.12)*235*fd}
 return {m:M,d:out}}
 function rasterOv(f,N,la,lo){var SP=(D.cl&&D.cl.sp)||50;var R=precipRGBA(f,N,10),cv=document.createElement("canvas");cv.width=cv.height=R.m;var cx=cv.getContext("2d"),im=cx.createImageData(R.m,R.m);im.data.set(R.d);cx.putImageData(im,0,0);
-var cs=Math.cos(la*Math.PI/180);return L.imageOverlay(cv.toDataURL("image/png"),[[la-SP/60,lo-SP/(60*cs)],[la+SP/60,lo+SP/(60*cs)]],{pane:"rad",opacity:.85,interactive:false})}
+var cs=Math.cos(la*Math.PI/180);return L.imageOverlay(cv.toDataURL("image/png"),[[la-SP/60,lo-SP/(60*cs)],[la+SP/60,lo+SP/(60*cs)]],{pane:"rad",opacity:1,interactive:false})}
 function mkC(h){var g=mkCl(D.cl.c[h]||[]);if(D.cl.pr&&D.cl.pr[h]&&D.cl.n)g.addLayer(rasterOv(D.cl.pr[h],D.cl.n,C[0],C[1]));return g}
 function mkCl(list){var g=[],kept=[];list=list.slice().sort(function(a,b){return (b.k-a.k)||((b.L||0)*(b.W||0)-(a.L||0)*(a.W||0))});
 list.forEach(function(c){var col=SC[c.k],show=false;
@@ -6670,7 +6691,7 @@ def render(points, metars, now, missing=(), sat=None, grid=None, apdata=None, da
 <title>Briefing meteo LIRU</title><link rel="icon" type="image/png" href="favicon.png"><link rel="apple-touch-icon" href="icon-180.png"><link rel="manifest" href="manifest.webmanifest"><meta name="apple-mobile-web-app-title" content="Meteo LIRU"><meta name="application-name" content="Meteo LIRU"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="theme-color" content="#b00d26"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet"><style>{CSS}</style></head><body data-wx="{wx}">
 {GUARD_JS}{OMC_JS}{LANG_JS}{THEME_JS}
 {gate_html()}{tour_html()}
-<header class="appbar"><div class="ttl"><span class="sweep"></span><div><h1>Briefing meteo LIRU</h1><div class="mut sub">100 NM · {MODEL} · {now:%H:%M}Z · v11.43</div><div class="mut sub" id="eph-top"></div><div class="sub hnote">⚠ {T4("Solo indicativo · decide l'istruttore","Indicative only · instructor decides","Indicatif · décide l'instructeur","Indicativo · decide el instructor")}</div></div></div>
+<header class="appbar"><div class="ttl"><span class="sweep"></span><div><h1>Briefing meteo LIRU</h1><div class="mut sub">100 NM · {MODEL} · {now:%H:%M}Z · v11.44</div><div class="mut sub" id="eph-top"></div><div class="sub hnote">⚠ {T4("Solo indicativo · decide l'istruttore","Indicative only · instructor decides","Indicatif · décide l'instructeur","Indicativo · decide el instructor")}</div></div></div>
 <div class="rt">{age_js}<button id="rf" class="rf" aria-label="Aggiorna / Refresh" title="Aggiorna / Refresh">⟳</button><button id="thm" class="rf" type="button" aria-label="Schermo / Screen" title="Schermo / Screen">◐</button><div class="lang"><button data-l="it">IT</button><button data-l="en">EN</button><button data-l="fr">FR</button><button data-l="es">ES</button></div></div></header>
 {banner_html(points, now)}
 <main>
