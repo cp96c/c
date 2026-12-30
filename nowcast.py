@@ -4393,11 +4393,20 @@ out[4*i]=r;out[4*i+1]=g;out[4*i+2]=bb;out[4*i+3]=Math.min(1,(v-.03)/.12)*235*fd}
 return {m:M,d:out}}
 function rasterOv(f,N,la,lo){var SP=(D.cl&&D.cl.sp)||50;var R=precipRGBA(f,N,10),cv=document.createElement("canvas");cv.width=cv.height=R.m;var cx=cv.getContext("2d"),im=cx.createImageData(R.m,R.m);im.data.set(R.d);cx.putImageData(im,0,0);
 var cs=Math.cos(la*Math.PI/180);return L.imageOverlay(cv.toDataURL("image/png"),[[la-SP/60,lo-SP/(60*cs)],[la+SP/60,lo+SP/(60*cs)]],{pane:"rad",opacity:1,interactive:false})}
-function mkC(h){var g=mkCl(D.cl.c[h]||[]);if(D.cl.pr&&D.cl.pr[h]&&D.cl.n)g.addLayer(rasterOv(D.cl.pr[h],D.cl.n,C[0],C[1]));return g}
+function prBlobs(f,N){var SP=(D.cl&&D.cl.sp)||50,cs=Math.cos(C[0]*Math.PI/180),seen={},out=[];if(!f)return out;
+for(var q0=0;q0<N*N;q0++){if(seen[q0]||!(f[q0]>=.15))continue;var st=[q0],m=0,sj=0,si=0,n=0;seen[q0]=1;
+while(st.length){var q=st.pop(),j=Math.floor(q/N),i=q%N,w=f[q];m+=w;sj+=w*j;si+=w*i;n++;for(var dj=-1;dj<=1;dj++)for(var di=-1;di<=1;di++){var jj=j+dj,ii=i+di,qq=jj*N+ii;if(jj>=0&&jj<N&&ii>=0&&ii<N&&!seen[qq]&&f[qq]>=.15){seen[qq]=1;st.push(qq)}}}
+if(n<2)continue;var cj=sj/m,ci=si/m;out.push({la:C[0]+(cj/(N-1)*2-1)*SP/60,lo:C[1]+(ci/(N-1)*2-1)*SP/(60*cs),m:m,n:n})}
+return out}
+function prArrows(g,h){var N=D.cl.n,A=prBlobs(D.cl.pr[h],N),h2=(D.cl.pr[h+1]?h+1:(D.cl.pr[h-1]?h-1:-1));if(h2<0)return;var Bn=prBlobs(D.cl.pr[h2],N),sgn=h2>h?1:-1,cs=Math.cos(C[0]*Math.PI/180),k=0;
+A.sort(function(a,b){return b.m-a.m});
+A.forEach(function(a){if(k>=10)return;var best=null,bd=1e9;Bn.forEach(function(b){var r=b.m/a.m;if(r<.35||r>2.9)return;var dy=(b.la-a.la)*60,dx=(b.lo-a.lo)*60*cs,d=Math.hypot(dx,dy);if(d<bd){bd=d;best=[dx,dy]}});
+if(!best||bd<2.5||bd>45)return;var dx=best[0]*sgn,dy=best[1]*sgn,m=(Math.atan2(dx,dy)*180/Math.PI+360)%360;arrow(g,a.la,a.lo,m,Math.round(bd));k++})}
+function mkC(h){var g=mkCl(D.cl.c[h]||[]);if(D.cl.pr&&D.cl.pr[h]&&D.cl.n){g.addLayer(rasterOv(D.cl.pr[h],D.cl.n,C[0],C[1]));var ag=[];try{prArrows(ag,h)}catch(e){}ag.forEach(function(l){g.addLayer(l)})}return g}
 function mkCl(list){var g=[],kept=[];list=list.slice().sort(function(a,b){return (b.k-a.k)||((b.L||0)*(b.W||0)-(a.L||0)*(a.W||0))});
 list.forEach(function(c){var col=SC[c.k],show=false;
 if(c.lb){var dm=0.22*Math.max(.5,Math.min(1.6,(map.getMaxZoom?1:1)*Math.pow(2,8-map.getZoom())));show=kept.length<3&&kept.every(function(q){return Math.hypot(q[0]-c.c[0],(q[1]-c.c[1])*.75)>dm});if(show)kept.push(c.c)}
-if(c.m!=null&&c.v&&(show||!c.lb))arrow(g,c.c[0],c.c[1],c.m,c.v);
+
 if(show){var sz=(c.L-c.W<5)?"ø~"+c.L+" NM":"~"+c.L+"×"+c.W+" NM";
 g.push(L.marker(c.c,{interactive:false,icon:L.divIcon({className:"cl",iconSize:[0,0],html:'<div class="clb k'+c.k+'"><b>'+c.x+'</b><span>'+(c.v!=null?c.v+" kt":"")+"</span></div>"})}))}});
 return L.layerGroup(g)}
@@ -6691,7 +6700,7 @@ def render(points, metars, now, missing=(), sat=None, grid=None, apdata=None, da
 <title>Briefing meteo LIRU</title><link rel="icon" type="image/png" href="favicon.png"><link rel="apple-touch-icon" href="icon-180.png"><link rel="manifest" href="manifest.webmanifest"><meta name="apple-mobile-web-app-title" content="Meteo LIRU"><meta name="application-name" content="Meteo LIRU"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="theme-color" content="#b00d26"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet"><style>{CSS}</style></head><body data-wx="{wx}">
 {GUARD_JS}{OMC_JS}{LANG_JS}{THEME_JS}
 {gate_html()}{tour_html()}
-<header class="appbar"><div class="ttl"><span class="sweep"></span><div><h1>Briefing meteo LIRU</h1><div class="mut sub">100 NM · {MODEL} · {now:%H:%M}Z · v11.44</div><div class="mut sub" id="eph-top"></div><div class="sub hnote">⚠ {T4("Solo indicativo · decide l'istruttore","Indicative only · instructor decides","Indicatif · décide l'instructeur","Indicativo · decide el instructor")}</div></div></div>
+<header class="appbar"><div class="ttl"><span class="sweep"></span><div><h1>Briefing meteo LIRU</h1><div class="mut sub">100 NM · {MODEL} · {now:%H:%M}Z · v11.45</div><div class="mut sub" id="eph-top"></div><div class="sub hnote">⚠ {T4("Solo indicativo · decide l'istruttore","Indicative only · instructor decides","Indicatif · décide l'instructeur","Indicativo · decide el instructor")}</div></div></div>
 <div class="rt">{age_js}<button id="rf" class="rf" aria-label="Aggiorna / Refresh" title="Aggiorna / Refresh">⟳</button><button id="thm" class="rf" type="button" aria-label="Schermo / Screen" title="Schermo / Screen">◐</button><div class="lang"><button data-l="it">IT</button><button data-l="en">EN</button><button data-l="fr">FR</button><button data-l="es">ES</button></div></div></header>
 {banner_html(points, now)}
 <main>
