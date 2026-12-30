@@ -2543,7 +2543,7 @@ CSS += """
 
 CSS += """
 #tl.tr3{color:#b388ff;animation:soft 1.8s ease-in-out infinite}#ti{min-height:16px;color:#b388ff}
-.pill small{opacity:.85;font-size:9px;margin-left:1px}.pl small{font-size:9px;opacity:.85}
+.pill small{opacity:.85;font-size:9px;margin-left:1px}.pill span{font-size:13px;font-weight:800}.pill b{opacity:.8}.pl small{font-size:9px;opacity:.85}
 """
 
 
@@ -3638,7 +3638,7 @@ ZL[k]=L.marker(s.lab,{interactive:false,icon:L.divIcon({className:"sl",iconSize:
 function zsecs(F,h){Object.keys(D.zs||{}).forEach(function(k){var s=D.zs[k],c=null,t=null,on=ZON[s.z]&&!TG&&!CONS;
 if(!on){ZW[k].setStyle({fillOpacity:0,opacity:0});ZL[k].setIcon(L.divIcon({className:"sl",iconSize:[0,0],html:""}));return}
 if(!(F&&D.tr&&h>=FT.length)){var j=F?s.t.indexOf(FT[h]):0;if(j<0)j=Math.min(h,s.t.length-1);c=s.k[j];t=s.c[j]}
-ZW[k].setStyle({fillColor:c==null?"#888":SC[c],fillOpacity:c==null?0:.30,color:c==null?"#b8c7d9":SC[c],opacity:c==null?0:.85,weight:c==null?1:1.6});
+ZW[k].setStyle({fillColor:c==null?"#888":SC[c],fillOpacity:c==null?0:.07,color:c==null?"#b8c7d9":SC[c],opacity:c==null?0:.9,weight:c==null?1:2});
 ZL[k].setIcon(t&&s.z==="nv"?pillIcon(s.s,c,t,null):L.divIcon({className:"sl",iconSize:[0,0],html:""}))})}
 var DIMS={S:1,SW:1,W:1};
 function secs(F,h){zsecs(F,h);Object.keys(D.sec).forEach(function(k){var s=D.sec[k],c,t,ag=null;if(!TG){SW[k].setStyle({fillOpacity:0,opacity:0});SL[k].setIcon(L.divIcon({className:"sl",iconSize:[0,0],html:""}));return}
@@ -3685,7 +3685,8 @@ try{if(localStorage.getItem("an")==="0"){$("an").checked=false;setAnim(false)}}c
 $("an").onchange=function(){setAnim(this.checked);try{localStorage.setItem("an",this.checked?"1":"0")}catch(e){}};
 var APM=null,APW={},AFG=[],AN=null,NG=9;
 function destp(la,lo,b,r){var a=b*Math.PI/180;return [la+r*Math.cos(a)/60,lo+r*Math.sin(a)/(60*Math.cos(la*Math.PI/180))]}
-function pillIcon(k,c,t,ag){return L.divIcon({className:"sl",iconSize:[0,0],html:'<div class="pill k'+(c==null?"n":c)+'"><b>'+k+'</b>'+(t?'<span>'+t+'</span>':'')+(t&&ag?'<small>'+ag[0]+'/'+ag[1]+'</small>':'')+'</div>'})}
+function phIc(t){t=String(t||"");return /TS|CB|TCU/.test(t)?"⛈ ":/SH/.test(t)?"🌦 ":/RA|DZ/.test(t)?"🌧 ":/FG|BR/.test(t)?"🌫 ":/SN|SG|GR/.test(t)?"❄ ":/FZ|ICE/.test(t)?"🧊 ":""}
+function pillIcon(k,c,t,ag){return L.divIcon({className:"sl",iconSize:[0,0],html:'<div class="pill k'+(c==null?"n":c)+'"><b>'+k+'</b>'+(t?'<span>'+phIc(t)+t+'</span>':'')+(t&&ag?'<small>'+ag[0]+'/'+ag[1]+'</small>':'')+'</div>'})}
 function cls(c){var r=D.rk[c];return r>=9?3:r>=6?2:r>=3?1:0}
 function inten(x){return x<2.5?"-":x<7.5?"":"+"}
 function phen(P,S,wc,cape,t2){if(P==null&&wc==null)return null;P=P||0;var tsw=wc===95||wc===96||wc===99,
@@ -6442,7 +6443,7 @@ def render(points, metars, now, missing=(), sat=None, grid=None, apdata=None, da
 <title>Briefing meteo LIRU</title><link rel="icon" type="image/png" href="favicon.png"><link rel="apple-touch-icon" href="icon-180.png"><link rel="manifest" href="manifest.webmanifest"><meta name="apple-mobile-web-app-title" content="Meteo LIRU"><meta name="application-name" content="Meteo LIRU"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="theme-color" content="#b00d26"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet"><style>{CSS}</style></head><body data-wx="{wx}">
 {GUARD_JS}{OMC_JS}{LANG_JS}{THEME_JS}
 {gate_html()}{tour_html()}
-<header class="appbar"><div class="ttl"><span class="sweep"></span><div><h1>Briefing meteo LIRU</h1><div class="mut sub">100 NM · {MODEL} · {now:%H:%M}Z · v11.21</div><div class="mut sub" id="eph-top"></div><div class="sub hnote">⚠ {T4("Solo indicativo · decide l'istruttore","Indicative only · instructor decides","Indicatif · décide l'instructeur","Indicativo · decide el instructor")}</div></div></div>
+<header class="appbar"><div class="ttl"><span class="sweep"></span><div><h1>Briefing meteo LIRU</h1><div class="mut sub">100 NM · {MODEL} · {now:%H:%M}Z · v11.22</div><div class="mut sub" id="eph-top"></div><div class="sub hnote">⚠ {T4("Solo indicativo · decide l'istruttore","Indicative only · instructor decides","Indicatif · décide l'instructeur","Indicativo · decide el instructor")}</div></div></div>
 <div class="rt">{age_js}<button id="rf" class="rf" aria-label="Aggiorna / Refresh" title="Aggiorna / Refresh">⟳</button><button id="thm" class="rf" type="button" aria-label="Schermo / Screen" title="Schermo / Screen">◐</button><div class="lang"><button data-l="it">IT</button><button data-l="en">EN</button><button data-l="fr">FR</button><button data-l="es">ES</button></div></div></header>
 {banner_html(points, now)}
 <main>
