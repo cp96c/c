@@ -394,7 +394,17 @@ def grid_analysis(g, now):
                 zst[key].append({"n": len(cells), "w": len(wet),
                                  "p": max([pr[t][c] for c in cells], default=0),
                                  "c": max([(V["cape"][ti[t]][c] or 0) for c in cells], default=0)})
-    return {"t": [g["t"][i] for i in ti], "cl": clusters, "sec": sec, "pr": pr, "n": N, "zs": zs, "zst": zst}
+    wd = []
+    for t in range(T):
+        row = []
+        for c in range(N * N):
+            d_, k_ = V["wind_direction_700hPa"][ti[t]][c], V["wind_speed_700hPa"][ti[t]][c]
+            if d_ is None or k_ is None:
+                row += [0, 0]
+            else:
+                row += [round(k_ * math.sin(math.radians(d_ + 180))), round(k_ * math.cos(math.radians(d_ + 180)))]
+        wd.append(row)
+    return {"t": [g["t"][i] for i in ti], "cl": clusters, "sec": sec, "pr": pr, "n": N, "zs": zs, "zst": zst, "wd": wd}
 
 
 def apply_grid(points, ga):
@@ -4396,12 +4406,11 @@ var cs=Math.cos(la*Math.PI/180);return L.imageOverlay(cv.toDataURL("image/png"),
 function prBlobs(f,N){var SP=(D.cl&&D.cl.sp)||50,cs=Math.cos(C[0]*Math.PI/180),seen={},out=[];if(!f)return out;
 for(var q0=0;q0<N*N;q0++){if(seen[q0]||!(f[q0]>=.15))continue;var st=[q0],m=0,sj=0,si=0,n=0;seen[q0]=1;
 while(st.length){var q=st.pop(),j=Math.floor(q/N),i=q%N,w=f[q];m+=w;sj+=w*j;si+=w*i;n++;for(var dj=-1;dj<=1;dj++)for(var di=-1;di<=1;di++){var jj=j+dj,ii=i+di,qq=jj*N+ii;if(jj>=0&&jj<N&&ii>=0&&ii<N&&!seen[qq]&&f[qq]>=.15){seen[qq]=1;st.push(qq)}}}
-if(n<2)continue;var cj=sj/m,ci=si/m;out.push({la:C[0]+(cj/(N-1)*2-1)*SP/60,lo:C[1]+(ci/(N-1)*2-1)*SP/(60*cs),m:m,n:n})}
+if(n<2)continue;var cj=sj/m,ci=si/m;out.push({cj:cj,ci:ci,la:C[0]+(cj/(N-1)*2-1)*SP/60,lo:C[1]+(ci/(N-1)*2-1)*SP/(60*cs),m:m,n:n})}
 return out}
-function prArrows(g,h){var N=D.cl.n,A=prBlobs(D.cl.pr[h],N),h2=(D.cl.pr[h+1]?h+1:(D.cl.pr[h-1]?h-1:-1));if(h2<0)return;var Bn=prBlobs(D.cl.pr[h2],N),sgn=h2>h?1:-1,cs=Math.cos(C[0]*Math.PI/180),k=0;
+function prArrows(g,h){var N=D.cl.n,A=prBlobs(D.cl.pr[h],N),W=D.cl.wd&&D.cl.wd[h];if(!W)return;var k=0;
 A.sort(function(a,b){return b.m-a.m});
-A.forEach(function(a){if(k>=10)return;var best=null,bd=1e9;Bn.forEach(function(b){var r=b.m/a.m;if(r<.35||r>2.9)return;var dy=(b.la-a.la)*60,dx=(b.lo-a.lo)*60*cs,d=Math.hypot(dx,dy);if(d<bd){bd=d;best=[dx,dy]}});
-if(!best||bd<2.5||bd>45)return;var dx=best[0]*sgn,dy=best[1]*sgn,m=(Math.atan2(dx,dy)*180/Math.PI+360)%360;arrow(g,a.la,a.lo,m,Math.round(bd));k++})}
+A.forEach(function(a){if(k>=10)return;var q=Math.round(a.cj)*N+Math.round(a.ci),u=W[2*q],v=W[2*q+1],sp=Math.hypot(u||0,v||0);if(sp<4)return;arrow(g,a.la,a.lo,(Math.atan2(u,v)*180/Math.PI+360)%360,Math.round(sp));k++})}
 function mkC(h){var g=mkCl(D.cl.c[h]||[]);if(D.cl.pr&&D.cl.pr[h]&&D.cl.n){g.addLayer(rasterOv(D.cl.pr[h],D.cl.n,C[0],C[1]));var ag=[];try{prArrows(ag,h)}catch(e){}ag.forEach(function(l){g.addLayer(l)})}return g}
 function mkCl(list){var g=[],kept=[];list=list.slice().sort(function(a,b){return (b.k-a.k)||((b.L||0)*(b.W||0)-(a.L||0)*(a.W||0))});
 list.forEach(function(c){var col=SC[c.k],show=false;
@@ -5418,7 +5427,7 @@ def _map_data0(points, sat, grid=None, apdata=None):
     lines = [[list(destination(CENTER[0], CENTER[1], b + 22.5, 12)), list(destination(CENTER[0], CENTER[1], b + 22.5, 100))] for b in SECTORS.values()]
     return {"c": list(CENTER), "p": points_data(points), "ft": [h["t"] for h in points[1]["hrs"]] if len(points) > 1 else [], "l": lines, "s": sat or {}, "a": [[k, v[0], v[1], 0 if k in AIRPORT_MENU else 1] for k, v in {**AIRPORTS, **AIRPORT_MENU}.items()],
             "ap": apdata or {},
-            "cl": ({"t": grid["t"], "c": grid["cl"], "pr": grid.get("pr"), "n": grid.get("n"), "sp": GRID_SPAN} if grid else None), "geo": GEO, "sec": sector_data(points), "zs": zone_sector_data(), "rk": RANK, "sb": SECTORS}
+            "cl": ({"t": grid["t"], "c": grid["cl"], "pr": grid.get("pr"), "n": grid.get("n"), "wd": grid.get("wd"), "sp": GRID_SPAN} if grid else None), "geo": GEO, "sec": sector_data(points), "zs": zone_sector_data(), "rk": RANK, "sb": SECTORS}
 
 
 def compass_box(sec, by, now):
@@ -6700,7 +6709,7 @@ def render(points, metars, now, missing=(), sat=None, grid=None, apdata=None, da
 <title>Briefing meteo LIRU</title><link rel="icon" type="image/png" href="favicon.png"><link rel="apple-touch-icon" href="icon-180.png"><link rel="manifest" href="manifest.webmanifest"><meta name="apple-mobile-web-app-title" content="Meteo LIRU"><meta name="application-name" content="Meteo LIRU"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="theme-color" content="#b00d26"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet"><style>{CSS}</style></head><body data-wx="{wx}">
 {GUARD_JS}{OMC_JS}{LANG_JS}{THEME_JS}
 {gate_html()}{tour_html()}
-<header class="appbar"><div class="ttl"><span class="sweep"></span><div><h1>Briefing meteo LIRU</h1><div class="mut sub">100 NM · {MODEL} · {now:%H:%M}Z · v11.45</div><div class="mut sub" id="eph-top"></div><div class="sub hnote">⚠ {T4("Solo indicativo · decide l'istruttore","Indicative only · instructor decides","Indicatif · décide l'instructeur","Indicativo · decide el instructor")}</div></div></div>
+<header class="appbar"><div class="ttl"><span class="sweep"></span><div><h1>Briefing meteo LIRU</h1><div class="mut sub">100 NM · {MODEL} · {now:%H:%M}Z · v11.46</div><div class="mut sub" id="eph-top"></div><div class="sub hnote">⚠ {T4("Solo indicativo · decide l'istruttore","Indicative only · instructor decides","Indicatif · décide l'instructeur","Indicativo · decide el instructor")}</div></div></div>
 <div class="rt">{age_js}<button id="rf" class="rf" aria-label="Aggiorna / Refresh" title="Aggiorna / Refresh">⟳</button><button id="thm" class="rf" type="button" aria-label="Schermo / Screen" title="Schermo / Screen">◐</button><div class="lang"><button data-l="it">IT</button><button data-l="en">EN</button><button data-l="fr">FR</button><button data-l="es">ES</button></div></div></header>
 {banner_html(points, now)}
 <main>
