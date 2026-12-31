@@ -4957,12 +4957,16 @@ def trend_data(points, multi, weights, now):
         return None
     mt = {t: i for i, t in enumerate(multi["t"])}
     cols, idxs = [], []
-    for lead in TREND_LEADS:
-        t = (now + dt.timedelta(hours=lead)).replace(minute=0, second=0, microsecond=0) + dt.timedelta(hours=1)
+    n0 = now.replace(tzinfo=None, minute=0, second=0, microsecond=0)
+    start = n0 + dt.timedelta(hours=HORIZON_H + 1)        # subito dopo l'ultima ora di previsione
+    t, seen = start, set()
+    while (t - n0).total_seconds() / 3600 <= TREND_LEADS[-1] + 1:
         ts = t.strftime("%Y-%m-%dT%H:00")
-        if ts in mt:
-            cols.append({"lead": lead, "t": ts[11:13], "ts": ts})
+        if ts in mt and ts not in seen:
+            seen.add(ts)
+            cols.append({"lead": max(1, int(round((t - n0).total_seconds() / 3600)) - 1), "t": ts[11:13], "ts": ts})
             idxs.append(mt[ts])
+        t += dt.timedelta(hours=3)
     if not cols:
         return None
     pidx = {(p["sector"], p["ring"]): i for i, p in enumerate(points[1:], 1)}
@@ -6786,7 +6790,7 @@ def render(points, metars, now, missing=(), sat=None, grid=None, apdata=None, da
 <title>Briefing meteo LIRU</title><link rel="icon" type="image/png" href="favicon.png"><link rel="apple-touch-icon" href="icon-180.png"><link rel="manifest" href="manifest.webmanifest"><meta name="apple-mobile-web-app-title" content="Meteo LIRU"><meta name="application-name" content="Meteo LIRU"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="theme-color" content="#b00d26"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet"><style>{CSS}</style></head><body data-wx="{wx}">
 {GUARD_JS}{OMC_JS}{LANG_JS}{THEME_JS}
 {gate_html()}{tour_html()}
-<header class="appbar"><div class="ttl"><span class="sweep"></span><div><h1>Briefing meteo LIRU</h1><div class="mut sub">100 NM · {MODEL} · {now:%H:%M}Z · v11.53</div><div class="mut sub" id="eph-top"></div><div class="sub hnote">⚠ {T4("Solo indicativo · decide l'istruttore","Indicative only · instructor decides","Indicatif · décide l'instructeur","Indicativo · decide el instructor")}</div></div></div>
+<header class="appbar"><div class="ttl"><span class="sweep"></span><div><h1>Briefing meteo LIRU</h1><div class="mut sub">100 NM · {MODEL} · {now:%H:%M}Z · v11.54</div><div class="mut sub" id="eph-top"></div><div class="sub hnote">⚠ {T4("Solo indicativo · decide l'istruttore","Indicative only · instructor decides","Indicatif · décide l'instructeur","Indicativo · decide el instructor")}</div></div></div>
 <div class="rt">{age_js}<button id="rf" class="rf" aria-label="Aggiorna / Refresh" title="Aggiorna / Refresh">⟳</button><button id="thm" class="rf" type="button" aria-label="Schermo / Screen" title="Schermo / Screen">◐</button><div class="lang"><button data-l="it">IT</button><button data-l="en">EN</button><button data-l="fr">FR</button><button data-l="es">ES</button></div></div></header>
 {banner_html(points, now)}
 <main>
