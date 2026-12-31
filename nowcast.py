@@ -2379,15 +2379,18 @@ body{font-size:16px;max-width:780px}h1{font-size:23px;margin:2px 0}h2{font-size:
 .bar.rv{gap:0!important;padding:0!important;border-radius:14px;background:#2f2f31!important;overflow:visible;flex-wrap:nowrap!important;align-items:stretch}
 .bar.rv .btn{background:transparent!important;border:0!important;box-shadow:none!important;color:#fff!important;border-radius:14px 0 0 14px;width:56px;height:52px;flex:none;font-size:26px;padding:0!important;display:flex;align-items:center;justify-content:center}
 .bar.rv #tl{display:none}
-.rvt{position:relative;flex:1;height:52px;min-width:0;border-radius:0 14px 14px 0;overflow:visible;touch-action:none}
-.rvp,.rvf{position:absolute;top:0;bottom:0;display:flex;align-items:center;color:#fff;font:600 15px system-ui,sans-serif;white-space:nowrap;overflow:hidden;padding:0 10px}
-.rvp{left:0;background:#4b4b4e;justify-content:center}.rvf{right:0;background:#363638;justify-content:center;border-radius:0 14px 14px 0}
-.rvk{position:absolute;top:0;bottom:0;width:3px;margin-left:-1.5px;background:#ffd166;pointer-events:none;z-index:2}
-.rvtip{position:absolute;bottom:calc(100% + 9px);transform:translateX(-50%);background:#c8962e;color:#fff;font:600 15px system-ui,sans-serif;padding:7px 12px;border-radius:10px;white-space:nowrap;pointer-events:none;z-index:3;box-shadow:0 2px 8px rgba(0,0,0,.35)}
+.rvt{position:relative;flex:1;height:52px;min-width:0;border-radius:0 14px 14px 0;touch-action:none;cursor:grab}
+.rvt{overflow:visible}.rvc{position:absolute;inset:0;overflow:hidden;border-radius:0 14px 14px 0}.rvs{position:absolute;left:0;top:0;bottom:0;transition:transform .22s ease-out;will-change:transform}.rvs.dr{transition:none}
+.rvr{position:absolute;top:0;bottom:0;display:flex;align-items:flex-start;padding-top:5px;box-sizing:border-box;color:#fff;font:600 14px system-ui,sans-serif;white-space:nowrap;padding-left:10px}
+.rvr.p{background:#4b4b4e}.rvr.f{background:#363638}.rvr.t{background:#2b2750}
+.rvx{position:absolute;bottom:0;width:1px;height:10px;background:rgba(255,255,255,.35)}.rvx.h{height:18px;background:rgba(255,255,255,.6)}
+.rvl{position:absolute;bottom:20px;transform:translateX(-50%);font:600 11px system-ui,sans-serif;color:rgba(255,255,255,.75)}
+.rvk{left:50%}
+.rvtip{position:absolute;left:50%;bottom:calc(100% + 9px);transform:translateX(-50%);background:#c8962e;color:#fff;font:600 15px system-ui,sans-serif;padding:7px 12px;border-radius:10px;white-space:nowrap;pointer-events:none;z-index:3;box-shadow:0 2px 8px rgba(0,0,0,.35)}
 .rvtip.fc{background:#e07b1f}.rvtip.tr3{background:#5b3fd0}
-.rvtip::after{content:"";position:absolute;top:100%;left:var(--ar,50%);margin-left:-7px;border:7px solid transparent;border-top-color:inherit;border-top-color:currentColor;color:#c8962e}
+.rvtip::after{content:"";position:absolute;top:100%;left:50%;margin-left:-7px;border:7px solid transparent;border-top-color:inherit;border-top-color:currentColor;color:#c8962e}
 .rvtip.fc::after{color:#e07b1f}.rvtip.tr3::after{color:#5b3fd0}
-.rvt input[type=range]{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;z-index:4;cursor:pointer}
+.rvt input[type=range]{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
 .bar{display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap}.bar input[type=range]{flex:1;min-width:110px}
 .btn{font-size:18px;padding:3px 14px;border-radius:999px;border:1px solid var(--bd);background:var(--card);color:var(--fg)}
 .opt{display:flex;align-items:center;gap:4px;font-size:14px}
@@ -3622,7 +3625,7 @@ MAP_HTML = """<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/lib
 <div id="map"></div>
 <div class="swlf" id="swlf" hidden></div>
 <div class="mstrip" id="mstrip"></div>
-<div class="bar rv"><button id="pl" class="btn">▶</button><div class="rvt" id="rvt"><span class="rvp" id="rvp"></span><span class="rvf" id="rvf"></span><i class="rvk" id="rvk"></i><span class="rvtip" id="rvtip"></span><input type="range" id="sl" min="0" max="0" value="0" aria-label="Orario"></div><b id="tl" data-info="trend">…</b></div>
+<div class="bar rv"><button id="pl" class="btn">▶</button><div class="rvt" id="rvt"><div class="rvc"><div class="rvs" id="rvs"></div></div><i class="rvk" id="rvk"></i><span class="rvtip" id="rvtip"></span><input type="range" id="sl" min="0" max="0" value="0" aria-label="Orario"></div><b id="tl" data-info="trend">…</b></div>
 <div class="s" id="lg"></div><div class="s" id="ti"></div>
 <details class="optd"><summary><span class="it">☰ Livelli</span><span class="en">☰ Layers</span></summary><div class="bar opts"><div class="optg"><b><span class="it">Livelli sulla mappa</span><span class="en">Map layers</span></b><label class="opt" data-ic="⛈"><input type="checkbox" id="cr" checked> Radar</label><label class="opt" data-ic="🔁"><input type="checkbox" id="czt"> <span class="it">Settori Touch And Go (0–12 NM)</span><span class="en">Touch And Go sectors (0–12 NM)</span></label><label class="opt" data-ic="🎯"><input type="checkbox" id="czc"> <span class="it">Settori Consolidation (12–25 NM)</span><span class="en">Consolidation sectors (12–25 NM)</span></label><label class="opt" data-ic="🧭"><input type="checkbox" id="czn"> <span class="it">Settori Navigation (25–100 NM)</span><span class="en">Navigation sectors (25–100 NM)</span></label><label class="opt" data-ic="📍"><input type="checkbox" id="ccp"> <span class="it">Punti Consolidation</span><span class="en">Consolidation points</span></label><label class="opt" data-ic="🛩"><input type="checkbox" id="cnp"> <span class="it">Punti Navigazione</span><span class="en">Navigation points</span></label><label class="opt" data-ic="💨"><input type="checkbox" id="cwd"> <span class="it">Vento (10 m)</span><span class="en">Wind (10 m)</span></label><label class="opt" data-ic="⚠️"><input type="checkbox" id="csg" checked> <span class="it">SIGMET/AIRMET</span><span class="en">SIGMET/AIRMET</span></label><label class="opt" data-ic="🌀"><input type="checkbox" id="cisb"> <span class="it">Isobare</span><span class="en">Isobars</span></label><label class="opt" data-ic="🛩️"><input type="checkbox" id="cas"> <span class="it">Spazi aerei</span><span class="en">Airspaces</span></label><label class="opt" data-ic="⚡"><input type="checkbox" id="cgn" checked> <span class="it">Genesi Fenomeni</span><span class="en">Phenomena genesis</span></label>
 <b><span class="it">Mappa di base</span><span class="en">Base map</span></b><select id="cb"><option value="s" data-it="Mappa: satellite" data-en="Map: satellite">Mappa: satellite</option><option value="m" data-it="Mappa: cartina VFR" data-en="Map: VFR chart">Mappa: cartina VFR</option><option value="" data-it="Mappa: semplice" data-en="Map: simple">Mappa: semplice</option></select>
@@ -4448,13 +4451,29 @@ if(D.tr&&D.tr.cols&&D.tr.cols.length)D.tr.cols.forEach(function(c,j){fr.push(Dat
 addSt(" · Previsione: "+FT.length+" ore"+(D.cl?" (griglia)":" (solo punti)")+(D.tr&&D.tr.cols&&D.tr.cols.length?" · Tendenza: "+D.tr.cols.length+" fotogrammi":""))}
 function mkSat(){sat.forEach(function(l){map.removeLayer(l)});sat=[];var k=$("cs").value;if(!k)return;
 (D.s[k]||[]).forEach(function(t){sat.push(L.tileLayer.wms("https://view.eumetsat.int/geoserver/wms",{layers:LAY[k],format:"image/png",version:"1.3.0",time:t,pane:"sat",opacity:0}).addTo(map))});show(ix)}
-function rvUpd(i){var kk=$("rvk"),tp=$("rvtip"),P=$("rvp"),Fq=$("rvf");if(!kk||!fr.length)return;var mx=Math.max(fr.length-1,1),sp=Math.max(0,nr-1)/mx*100,pc=i/mx*100,now=fr[Math.max(0,nr-1)]||fr[0],T=fr[i],dm=Math.round((T-now)/60),F=i>=nr,TRF=!!(F&&D.tr&&D.tr.cols&&(i-nr)>=FT.length);
-P.style.width=sp+"%";Fq.style.left=sp+"%";kk.style.left=pc+"%";
-var hp=Math.max(1,Math.round((now-fr[0])/3600)),hf=Math.max(1,Math.round((fr[fr.length-1]-now)/3600));
-P.textContent=sp>14?(hp===1?tr2("1 ora fa","1 h ago"):hp+tr2(" ore fa"," h ago")):"";Fq.textContent=(100-sp)>22?tr2("Prossime ","Next ")+hf+"h":"";
+var RVX=[],RVN=-1,RVD=0,RVP=0;
+function rvBuild(){var S=$("rvs");if(!S||!fr.length)return;var now=fr[Math.max(0,nr-1)],x=0,h="",rg=[],ty=function(i){return i<nr?"p":(i-nr<FT.length?"f":"t")},wd=function(t){return t==="p"?26:t==="f"?72:34};RVX=[];
+for(var i=0;i<fr.length;i++){var t=ty(i),w=wd(t);RVX.push(x+w/2);var tm2=new Date(fr[i]*1000),mm=tm2.getUTCMinutes();
+h+='<i class="rvx'+(t!=="p"||mm<10?" h":"")+'" style="left:'+(x+w/2)+'px"></i>';if(t!=="p"||mm<10)h+='<span class="rvl" style="left:'+(x+w/2)+'px">'+(t==="p"?pad2(tm2.getUTCHours())+":"+pad2(mm):pad2(tm2.getUTCHours()))+'</span>';
+if(!rg.length||rg[rg.length-1].t!==t)rg.push({t:t,a:x,b:x+w});else rg[rg.length-1].b=x+w;x+=w}
+var hp=Math.max(1,Math.round((now-fr[0])/3600)),hf=Math.max(1,Math.round(((fr[nr+FT.length-1]||fr[fr.length-1])-now)/3600));
+var lab={p:hp===1?tr2("1 ora fa","1 h ago"):hp+tr2(" ore fa"," h ago"),f:tr2("Prossime ","Next ")+hf+"h",t:tr2("Tendenza","Trend")};
+rg.forEach(function(r){h='<span class="rvr '+r.t+'" style="left:'+r.a+'px;width:'+(r.b-r.a)+'px">'+lab[r.t]+'</span>'+h});
+S.innerHTML=h;S.style.width=x+"px";RVN=fr.length}
+function pad2(n){return (n<10?"0":"")+n}
+function rvPos(i){return RVX[Math.max(0,Math.min(RVX.length-1,i))]||0}
+function rvUpd(i,free){if(!fr.length)return;if(RVN!==fr.length)rvBuild();var S=$("rvs"),tp=$("rvtip");if(!S||!RVX.length)return;var w=$("rvt").clientWidth||300,p=free!=null?free:rvPos(i);S.style.transform="translateX("+(w/2-p)+"px)";
+var now=fr[Math.max(0,nr-1)],T=fr[i],dm=Math.round((T-now)/60),F=i>=nr,TRF=!!(F&&D.tr&&D.tr.cols&&(i-nr)>=FT.length);
 var rel=dm===0?tr2("adesso","now"):dm<0?(dm>-90?(-dm)+tr2(" min. fa"," min ago"):Math.round(-dm/60)+tr2(" ore fa"," h ago")):(dm<90?tr2("tra ","in ")+dm+" min":tr2("tra ","in ")+Math.round(dm/60)+"h");
-tp.textContent=(TRF?tr2("TENDENZA · ","TREND · "):"")+new Date(T*1000).toISOString().substr(11,5)+"Z - "+rel;tp.className="rvtip"+(TRF?" tr3":F?" fc":"");
-var w=$("rvt").clientWidth||1,tw=tp.offsetWidth||120,lp=Math.min(Math.max(pc/100*w,tw/2+4),w-tw/2-4);tp.style.left=lp+"px";tp.style.setProperty("--ar",(50+((pc/100*w-lp)/tw*100))+"%")}
+tp.textContent=(TRF?tr2("TENDENZA · ","TREND · "):"")+new Date(T*1000).toISOString().substr(11,5)+"Z - "+rel;tp.className="rvtip"+(TRF?" tr3":F?" fc":"")}
+(function(){var rt=$("rvt"),S=$("rvs"),dn=false,x0=0,p0=0,ap=0;if(!rt)return;
+function near(p){var b=0,bd=1e9;for(var k=0;k<RVX.length;k++){var d=Math.abs(RVX[k]-p);if(d<bd){bd=d;b=k}}return b}
+rt.addEventListener("pointerdown",function(e){if(!RVX.length)return;dn=true;x0=e.clientX;p0=rvPos(ix);try{rt.setPointerCapture(e.pointerId)}catch(_){}run=false;$("pl").textContent="▶";clearTimeout(tm);$("rvs").classList.add("dr");rt.style.cursor="grabbing"});
+rt.addEventListener("pointermove",function(e){if(!dn)return;var p=Math.max(RVX[0],Math.min(RVX[RVX.length-1],p0-(e.clientX-x0))),k=near(p);if(k!==ix)show(k);rvUpd(k,p)});
+function up(){if(!dn)return;dn=false;$("rvs").classList.remove("dr");rt.style.cursor="";rvUpd(ix)}
+rt.addEventListener("pointerup",up);rt.addEventListener("pointercancel",up);
+rt.addEventListener("click",function(e){e.preventDefault()});
+window.addEventListener("resize",function(){try{rvUpd(ix)}catch(_){}})})();
 function show(i){ix=i;if(!fr.length)return;try{rvUpd(i)}catch(e){}try{cplSync()}catch(e){}var T=fr[i],F=i>=nr,h=i-nr;$("sl").value=i;
 var TRF=!!(F&&D.tr&&D.tr.cols&&h>=FT.length);$("tl").textContent=tx((TRF?"TENDENZA · +"+D.tr.cols[h-FT.length].lead+"h · ":F?"PREVISIONE · entro le ":"")+new Date(T*1000).toISOString().substr(11,5)+"Z");$("tl").className=TRF?"tr3":F?"fc":"";
 rad.forEach(function(l,k){l.setOpacity(!F&&k==i&&$("cr").checked?.7:0)});
@@ -6728,7 +6747,7 @@ def render(points, metars, now, missing=(), sat=None, grid=None, apdata=None, da
 <title>Briefing meteo LIRU</title><link rel="icon" type="image/png" href="favicon.png"><link rel="apple-touch-icon" href="icon-180.png"><link rel="manifest" href="manifest.webmanifest"><meta name="apple-mobile-web-app-title" content="Meteo LIRU"><meta name="application-name" content="Meteo LIRU"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="theme-color" content="#b00d26"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet"><style>{CSS}</style></head><body data-wx="{wx}">
 {GUARD_JS}{OMC_JS}{LANG_JS}{THEME_JS}
 {gate_html()}{tour_html()}
-<header class="appbar"><div class="ttl"><span class="sweep"></span><div><h1>Briefing meteo LIRU</h1><div class="mut sub">100 NM · {MODEL} · {now:%H:%M}Z · v11.47</div><div class="mut sub" id="eph-top"></div><div class="sub hnote">⚠ {T4("Solo indicativo · decide l'istruttore","Indicative only · instructor decides","Indicatif · décide l'instructeur","Indicativo · decide el instructor")}</div></div></div>
+<header class="appbar"><div class="ttl"><span class="sweep"></span><div><h1>Briefing meteo LIRU</h1><div class="mut sub">100 NM · {MODEL} · {now:%H:%M}Z · v11.48</div><div class="mut sub" id="eph-top"></div><div class="sub hnote">⚠ {T4("Solo indicativo · decide l'istruttore","Indicative only · instructor decides","Indicatif · décide l'instructeur","Indicativo · decide el instructor")}</div></div></div>
 <div class="rt">{age_js}<button id="rf" class="rf" aria-label="Aggiorna / Refresh" title="Aggiorna / Refresh">⟳</button><button id="thm" class="rf" type="button" aria-label="Schermo / Screen" title="Schermo / Screen">◐</button><div class="lang"><button data-l="it">IT</button><button data-l="en">EN</button><button data-l="fr">FR</button><button data-l="es">ES</button></div></div></header>
 {banner_html(points, now)}
 <main>
