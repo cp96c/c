@@ -4146,7 +4146,7 @@ function rdrBlock(tg,key){if(TSEL)return "";
 var sig=key+"|"+tg.map(function(p){return p.lat.toFixed(2)+","+p.lon.toFixed(2)}).join(";"),c=RDC[sig],ph='<div class="s">'+tr2("Radar: analisi in corso…","Radar: analysing…")+'</div>';
 if(c&&c.busy)return c.h||ph;if(c&&Date.now()-c.t<240000)return c.h;
 RDC[sig]={t:0,busy:1,h:c?c.h:""};rdrRun(tg,function(h){RDC[sig]={t:Date.now(),h:h};try{if(BRR)BRR()}catch(e){}});return c&&c.h?c.h:ph}
-window.__ubDbz=function(r,g,b){var A=[[81,197,232,15],[0,105,156,27],[255,210,0,37],[255,149,0,42],[205,13,0,50],[255,129,255,60]],bi=0,bd=1e9;for(var i=0;i<6;i++){var dr=r-A[i][0],dg=g-A[i][1],db=b-A[i][2],q=dr*dr+dg*dg+db*db;if(q<bd){bd=q;bi=i}}return A[bi][3]+bi*.001};
+window.__ubDbz=function(r,g,b){var A=[[136,221,238,15],[0,163,224,20],[0,119,170,25],[0,85,136,30],[255,238,0,35],[255,170,0,40],[255,68,0,45],[193,0,0,50],[255,170,255,55],[255,119,255,60]],bi=0,bd=1e9;for(var i=0;i<10;i++){var dr=r-A[i][0],dg=g-A[i][1],db=b-A[i][2],q=dr*dr+dg*dg+db*db;if(q<bd){bd=q;bi=i}}return A[bi][3]};
 window.__rdrRun=rdrRun;function rdrRun(tg,done){var fail=function(m){done('<div class="s">'+tr2("Radar non disponibile: ","Radar not available: ")+esc(m)+'</div>')};
 fetch("https://api.rainviewer.com/public/weather-maps.json").then(function(r){if(!r.ok)throw new Error("HTTP "+r.status);return r.json()}).then(function(j){
 var pa=(j.radar&&j.radar.past)||[];if(pa.length<3)throw new Error("poche immagini");var host=j.host||"https://tilecache.rainviewer.com",FR=pa.slice(-6),
@@ -4156,7 +4156,7 @@ for(;Z>=5;Z--){X0=Math.floor(gx(o0,Z));X1=Math.floor(gx(o1,Z));Y0=Math.floor(gy(
 var W=(X1-X0+1)*256,H=(Y1-Y0+1)*256,gw=W/2,gh=H/2;
 function load(fr){return new Promise(function(res,rej){var cv=document.createElement("canvas");cv.width=W;cv.height=H;var cx=cv.getContext("2d"),n=0,tot=(X1-X0+1)*(Y1-Y0+1),bad=0;
 function fin(){if(++n<tot)return;if(bad>=tot){rej(new Error("immagini non scaricabili"));return}try{var d=cx.getImageData(0,0,W,H).data,g=new Float32Array(gw*gh);for(var i=0;i<gw*gh;i++)g[i]=-99;
-for(var y=0;y<H;y++)for(var x=0;x<W;x++){var k=(y*W+x)*4;if(d[k+3]>0){var v=window.__ubDbz(d[k],d[k+1],d[k+2]),q=(y>>1)*gw+(x>>1);if(v>g[q])g[q]=v}}res({g:g,t:fr.time})}catch(e){rej(new Error("immagini non leggibili dal browser"))}}
+for(var y=0;y<H;y++)for(var x=0;x<W;x++){var k=(y*W+x)*4;if(d[k+3]>=200){var v=window.__ubDbz(d[k],d[k+1],d[k+2]),q=(y>>1)*gw+(x>>1);if(v>g[q])g[q]=v}}res({g:g,t:fr.time})}catch(e){rej(new Error("immagini non leggibili dal browser"))}}
 for(var X=X0;X<=X1;X++)for(var Y=Y0;Y<=Y1;Y++)(function(X,Y){var im=new Image();im.crossOrigin="anonymous";im.onload=function(){cx.drawImage(im,(X-X0)*256,(Y-Y0)*256);fin()};im.onerror=function(){bad++;fin()};im.src=host+fr.path+"/256/"+Z+"/"+X+"/"+Y+"/2/1_1.png"})(X,Y)})}
 return Promise.all(FR.map(load)).then(function(F){var A=F[F.length-3],B=F[F.length-1],kmpx=156.543*Math.cos((a0+a1)/2*Math.PI/180)/Math.pow(2,Z)*2*1.0,dtH=Math.max((B.t-A.t)/3600,.05),maxS=Math.min(22,Math.ceil(45/kmpx)),TH=25,mxB=-99;
 for(var i=0;i<B.g.length;i++)if(B.g[i]>mxB)mxB=B.g[i];
@@ -4437,7 +4437,7 @@ var wx=function(lo){return (lo+180)/360*n},wy=function(la){var r=la*Math.PI/180;
 var x0=Math.floor(wx(C[1]-SP/(60*cs))/256),x1=Math.floor(wx(C[1]+SP/(60*cs))/256),y0=Math.floor(wy(C[0]+SP/60)/256),y1=Math.floor(wy(C[0]-SP/60)/256),W=(x1-x0+1)*256,H=(y1-y0+1)*256,cv=document.createElement("canvas");cv.width=W;cv.height=H;var cx=cv.getContext("2d",{willReadFrequently:true}),tot=(x1-x0+1)*(y1-y0+1),dn=0,bad=0;
 function fin(){if(++dn<tot)return;if(bad){cb(null);return}var d;try{d=cx.getImageData(0,0,W,H).data}catch(e){cb(null);return}var f=new Float32Array(G*G);
 for(var j=0;j<G;j++)for(var i=0;i<G;i++){var la=C[0]+(j/(G-1)*2-1)*SP/60,lo=C[1]+(i/(G-1)*2-1)*SP/(60*cs),px=wx(lo)-x0*256,py=wy(la)-y0*256,sm=0,c=0;
-for(var a=-1;a<=1;a++)for(var b=-1;b<=1;b++){var X=Math.round(px+a*3),Y=Math.round(py+b*3);if(X<0||Y<0||X>=W||Y>=H)continue;var q=(Y*W+X)*4;c++;if(d[q+3]>0){var v=window.__ubDbz(d[q],d[q+1],d[q+2]);if(v>=14)sm+=Math.pow(Math.pow(10,v/10)/200,.625)}}
+for(var a=-1;a<=1;a++)for(var b=-1;b<=1;b++){var X=Math.round(px+a*3),Y=Math.round(py+b*3);if(X<0||Y<0||X>=W||Y>=H)continue;var q=(Y*W+X)*4;c++;if(d[q+3]>=200){var v=window.__ubDbz(d[q],d[q+1],d[q+2]);if(v>=14)sm+=Math.pow(Math.pow(10,v/10)/200,.625)}}
 f[j*G+i]=c?sm/c:0}cb(f)}
 for(var X=x0;X<=x1;X++)for(var Y=y0;Y<=y1;Y++)(function(X,Y){var im=new Image();im.crossOrigin="anonymous";im.onload=function(){cx.drawImage(im,(X-x0)*256,(Y-y0)*256);fin()};im.onerror=function(){bad++;fin()};im.src=tmpl.replace("{z}",Z).replace("{x}",X).replace("{y}",Y).replace("{s}","")})(X,Y)}
 window.__ncM=ncMotion;function ncMotion(A,B,dtm){var G=NC.G,S=8,M=[],best=1e18,bx=0,by=0,g=function(f,j,i){return (j<0||i<0||j>=G||i>=G)?-1:Math.sqrt(f[j*G+i])};
@@ -4764,7 +4764,7 @@ var W=(X1-X0+1)*256,H=(Y1-Y0+1)*256,cv=document.createElement("canvas");cv.width
 function fin(){if(++n<tot)return;if(tk!==R3E||!R3||bad>=tot)return;var d;try{d=cx.getImageData(0,0,W,H).data}catch(e){return}
 var N=Math.pow(2,Z)*256,mpp=40075016*Math.cos(c.lat*Math.PI/180)/N,bm=Math.max(6000,Math.min(30000,hl*2*111320/6)),bp=Math.max(4,Math.round(bm/mpp)),E=[],LB={},px=function(x,y){var xx=X0*256+x,yy=Y0*256+y;return [xx/N*360-180,Math.atan(Math.sinh(Math.PI*(1-2*yy/N)))*180/Math.PI]};
 var NR=Math.ceil(H/bp),NC=Math.ceil(W/bp),G=[];
-for(var gy=0;gy<NR;gy++){G.push([]);for(var gx=0;gx<NC;gx++){var m=-99,nn=0,t=0;for(var yy=gy*bp;yy<Math.min(H,gy*bp+bp);yy+=2)for(var xx=gx*bp;xx<Math.min(W,gx*bp+bp);xx+=2){t++;var k=(yy*W+xx)*4;if(d[k+3]>0){var v=window.__ubDbz(d[k],d[k+1],d[k+2]);if(v>=14){nn++;if(v>m)m=v}}}
+for(var gy=0;gy<NR;gy++){G.push([]);for(var gx=0;gx<NC;gx++){var m=-99,nn=0,t=0;for(var yy=gy*bp;yy<Math.min(H,gy*bp+bp);yy+=2)for(var xx=gx*bp;xx<Math.min(W,gx*bp+bp);xx+=2){t++;var k=(yy*W+xx)*4;if(d[k+3]>=200){var v=window.__ubDbz(d[k],d[k+1],d[k+2]);if(v>=14){nn++;if(v>m)m=v}}}
 G[gy].push(!t||nn/t<.12?0:(m>=40?3:(m>=25?2:1)))}}
 var SN=[];for(var r0=0;r0<NR;r0++)for(var c0=0;c0<NC;c0++){if(!G[r0][c0]||G[r0][c0]<0)continue;var cb=G[r0][c0]===3,q=[[r0,c0]],cells=[],mx=0;G[r0][c0]=-G[r0][c0];
 while(q.length){var p=q.pop();cells.push(p);mx=Math.max(mx,-G[p[0]][p[1]]);[[1,0],[-1,0],[0,1],[0,-1]].forEach(function(dd){var a=p[0]+dd[0],b=p[1]+dd[1];if(a<0||b<0||a>=NR||b>=NC)return;var g=G[a][b];if(g>0&&((g===3)===cb)){G[a][b]=-g;q.push([a,b])}})}
@@ -6781,7 +6781,7 @@ def render(points, metars, now, missing=(), sat=None, grid=None, apdata=None, da
 <title>Briefing meteo LIRU</title><link rel="icon" type="image/png" href="favicon.png"><link rel="apple-touch-icon" href="icon-180.png"><link rel="manifest" href="manifest.webmanifest"><meta name="apple-mobile-web-app-title" content="Meteo LIRU"><meta name="application-name" content="Meteo LIRU"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="theme-color" content="#b00d26"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet"><style>{CSS}</style></head><body data-wx="{wx}">
 {GUARD_JS}{OMC_JS}{LANG_JS}{THEME_JS}
 {gate_html()}{tour_html()}
-<header class="appbar"><div class="ttl"><span class="sweep"></span><div><h1>Briefing meteo LIRU</h1><div class="mut sub">100 NM · {MODEL} · {now:%H:%M}Z · v11.51</div><div class="mut sub" id="eph-top"></div><div class="sub hnote">⚠ {T4("Solo indicativo · decide l'istruttore","Indicative only · instructor decides","Indicatif · décide l'instructeur","Indicativo · decide el instructor")}</div></div></div>
+<header class="appbar"><div class="ttl"><span class="sweep"></span><div><h1>Briefing meteo LIRU</h1><div class="mut sub">100 NM · {MODEL} · {now:%H:%M}Z · v11.52</div><div class="mut sub" id="eph-top"></div><div class="sub hnote">⚠ {T4("Solo indicativo · decide l'istruttore","Indicative only · instructor decides","Indicatif · décide l'instructeur","Indicativo · decide el instructor")}</div></div></div>
 <div class="rt">{age_js}<button id="rf" class="rf" aria-label="Aggiorna / Refresh" title="Aggiorna / Refresh">⟳</button><button id="thm" class="rf" type="button" aria-label="Schermo / Screen" title="Schermo / Screen">◐</button><div class="lang"><button data-l="it">IT</button><button data-l="en">EN</button><button data-l="fr">FR</button><button data-l="es">ES</button></div></div></header>
 {banner_html(points, now)}
 <main>
