@@ -4420,9 +4420,9 @@ return {m:M,d:out}}
 function rasterOv(f,N,la,lo){var SP=(D.cl&&D.cl.sp)||50;var R=precipRGBA(f,N,10),cv=document.createElement("canvas");cv.width=cv.height=R.m;var cx=cv.getContext("2d"),im=cx.createImageData(R.m,R.m);im.data.set(R.d);cx.putImageData(im,0,0);
 var cs=Math.cos(la*Math.PI/180);return L.imageOverlay(cv.toDataURL("image/png"),[[la-SP/60,lo-SP/(60*cs)],[la+SP/60,lo+SP/(60*cs)]],{pane:"rad",opacity:1,interactive:false})}
 function prBlobs(f,N){var SP=(D.cl&&D.cl.sp)||50,cs=Math.cos(C[0]*Math.PI/180),seen={},out=[];if(!f)return out;
-for(var q0=0;q0<N*N;q0++){if(seen[q0]||!(f[q0]>=.15))continue;var st=[q0],m=0,sj=0,si=0,n=0;seen[q0]=1;
-while(st.length){var q=st.pop(),j=Math.floor(q/N),i=q%N,w=f[q];m+=w;sj+=w*j;si+=w*i;n++;for(var dj=-1;dj<=1;dj++)for(var di=-1;di<=1;di++){var jj=j+dj,ii=i+di,qq=jj*N+ii;if(jj>=0&&jj<N&&ii>=0&&ii<N&&!seen[qq]&&f[qq]>=.15){seen[qq]=1;st.push(qq)}}}
-if(n<2)continue;var cj=sj/m,ci=si/m;out.push({cj:cj,ci:ci,la:C[0]+(cj/(N-1)*2-1)*SP/60,lo:C[1]+(ci/(N-1)*2-1)*SP/(60*cs),m:m,n:n})}
+for(var q0=0;q0<N*N;q0++){if(seen[q0]||!(f[q0]>=.15))continue;var st=[q0],m=0,sj=0,si=0,n=0,pk=0;seen[q0]=1;
+while(st.length){var q=st.pop(),j=Math.floor(q/N),i=q%N,w=f[q];m+=w;sj+=w*j;si+=w*i;n++;if(w>pk)pk=w;for(var dj=-1;dj<=1;dj++)for(var di=-1;di<=1;di++){var jj=j+dj,ii=i+di,qq=jj*N+ii;if(jj>=0&&jj<N&&ii>=0&&ii<N&&!seen[qq]&&f[qq]>=.15){seen[qq]=1;st.push(qq)}}}
+if(n<3||pk<.5)continue;var cj=sj/m,ci=si/m;out.push({cj:cj,ci:ci,la:C[0]+(cj/(N-1)*2-1)*SP/60,lo:C[1]+(ci/(N-1)*2-1)*SP/(60*cs),m:m,n:n})}
 return out}
 function prArrows(g,h,sub){sub=sub||0;var hn=sub>=30?h+1:h,ng=ncGet(h,sub),N=ng?ng.G:D.cl.n,A=prBlobs(ng?ng.f:mdAt(h,sub),N),W=ng?[]:(D.cl.wd&&D.cl.wd[hn]),CL=D.cl.c[hn]||[],cs=Math.cos(C[0]*Math.PI/180),zm=Math.pow(2,8-map.getZoom()),dmin=.28*Math.max(.5,Math.min(1.6,zm)),used=[],k=0;if(!W)return;
 function pip(P,y,x){var ins=false;for(var i=0,j=P.length-1;i<P.length;j=i++){var yi=P[i][0],xi=P[i][1],yj=P[j][0],xj=P[j][1];if((yi>y)!==(yj>y)&&x<(xj-xi)*(y-yi)/(yj-yi)+xi)ins=!ins}return ins}
@@ -6795,7 +6795,7 @@ def render(points, metars, now, missing=(), sat=None, grid=None, apdata=None, da
 <title>Briefing meteo LIRU</title><link rel="icon" type="image/png" href="favicon.png"><link rel="apple-touch-icon" href="icon-180.png"><link rel="manifest" href="manifest.webmanifest"><meta name="apple-mobile-web-app-title" content="Meteo LIRU"><meta name="application-name" content="Meteo LIRU"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="theme-color" content="#b00d26"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet"><style>{CSS}</style></head><body data-wx="{wx}">
 {GUARD_JS}{OMC_JS}{LANG_JS}{THEME_JS}
 {gate_html()}{tour_html()}
-<header class="appbar"><div class="ttl"><span class="sweep"></span><div><h1>Briefing meteo LIRU</h1><div class="mut sub">100 NM · {MODEL} · {now:%H:%M}Z · v11.56</div><div class="mut sub" id="eph-top"></div><div class="sub hnote">⚠ {T4("Solo indicativo · decide l'istruttore","Indicative only · instructor decides","Indicatif · décide l'instructeur","Indicativo · decide el instructor")}</div></div></div>
+<header class="appbar"><div class="ttl"><span class="sweep"></span><div><h1>Briefing meteo LIRU</h1><div class="mut sub">100 NM · {MODEL} · {now:%H:%M}Z · v11.57</div><div class="mut sub" id="eph-top"></div><div class="sub hnote">⚠ {T4("Solo indicativo · decide l'istruttore","Indicative only · instructor decides","Indicatif · décide l'instructeur","Indicativo · decide el instructor")}</div></div></div>
 <div class="rt">{age_js}<button id="rf" class="rf" aria-label="Aggiorna / Refresh" title="Aggiorna / Refresh">⟳</button><button id="thm" class="rf" type="button" aria-label="Schermo / Screen" title="Schermo / Screen">◐</button><div class="lang"><button data-l="it">IT</button><button data-l="en">EN</button><button data-l="fr">FR</button><button data-l="es">ES</button></div></div></header>
 {banner_html(points, now)}
 <main>
