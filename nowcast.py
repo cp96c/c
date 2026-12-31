@@ -2385,7 +2385,7 @@ body{font-size:16px;max-width:780px}h1{font-size:23px;margin:2px 0}h2{font-size:
 .rvr.p{background:#4b4b4e}.rvr.f{background:#363638}.rvr.t{background:#2b2750}
 .rvx{position:absolute;bottom:0;width:1px;height:10px;background:rgba(255,255,255,.35)}.rvx.h{height:18px;background:rgba(255,255,255,.6)}
 .rvl{position:absolute;bottom:20px;transform:translateX(-50%);font:600 11px system-ui,sans-serif;color:rgba(255,255,255,.75)}
-.rvk{left:50%}
+.rvk{left:50%}.leaflet-rad-pane .leaflet-layer,.leaflet-rad-pane .leaflet-tile-container{transition:opacity .7s ease-in-out}.leaflet-rad-pane .leaflet-image-layer{animation:radfi .5s ease-out}@keyframes radfi{from{opacity:0}}
 .rvtip{position:absolute;left:50%;bottom:calc(100% + 9px);transform:translateX(-50%);background:#c8962e;color:#fff;font:600 15px system-ui,sans-serif;padding:7px 12px;border-radius:10px;white-space:nowrap;pointer-events:none;z-index:3;box-shadow:0 2px 8px rgba(0,0,0,.35)}
 .rvtip.fc{background:#e07b1f}.rvtip.tr3{background:#5b3fd0}
 .rvtip::after{content:"";position:absolute;top:100%;left:50%;margin-left:-7px;border:7px solid transparent;border-top-color:inherit;border-top-color:currentColor;color:#c8962e}
@@ -3677,9 +3677,9 @@ window.__openSec=function(k){openSec(k)};function openSec(k){if(window.__dockOpe
 var e=document.getElementById(id);if(e)e.scrollIntoView({behavior:"smooth",block:"start"});Object.keys(ZW).forEach(function(x){if(ZON[D.zs[x].z])ZW[x].setStyle({weight:x==k?3.5:1.6})})}
 Object.keys(D.sec).forEach(function(k){var s=D.sec[k];SW[k]=L.polygon(s.poly,{color:K.ring,weight:1,opacity:0,fillColor:"#888",fillOpacity:0,interactive:false}).addTo(map);
 SL[k]=L.marker(s.lab,{interactive:false,icon:L.divIcon({className:"sl",iconSize:[0,0],html:""})}).addTo(map)});
-map.on("click",function(e){if(APM||BRK)return;var tg0=e.originalEvent&&e.originalEvent.target;if(tg0&&tg0.closest&&tg0.closest(".leaflet-interactive,.leaflet-marker-icon,.leaflet-tooltip"))return;var y=e.latlng.lat,x=e.latlng.lng,hit=null,Z=D.zs||{};function inside(P){var ins=false;for(var i=0,j=P.length-1;i<P.length;j=i++){if((P[i][0]>y)!==(P[j][0]>y)&&x<(P[j][1]-P[i][1])*(y-P[i][0])/(P[j][0]-P[i][0])+P[i][1])ins=!ins}return ins}
+map.on("click",function(e){if(window.SECTAP===false||APM||BRK)return;var tg0=e.originalEvent&&e.originalEvent.target;if(tg0&&tg0.closest&&tg0.closest(".leaflet-interactive,.leaflet-marker-icon,.leaflet-tooltip"))return;var y=e.latlng.lat,x=e.latlng.lng,hit=null,Z=D.zs||{};function inside(P){var ins=false;for(var i=0,j=P.length-1;i<P.length;j=i++){if((P[i][0]>y)!==(P[j][0]>y)&&x<(P[j][1]-P[i][1])*(y-P[i][0])/(P[j][0]-P[i][0])+P[i][1])ins=!ins}return ins}
 Object.keys(Z).forEach(function(k){if(!hit&&ZON[Z[k].z]&&inside(Z[k].poly))hit=k});Object.keys(Z).forEach(function(k){if(!hit&&inside(Z[k].poly))hit=k});if(hit)openSec(hit)});
-Object.keys(D.zs||{}).forEach(function(k){var s=D.zs[k];ZW[k]=L.polygon(s.poly,{pane:"zsp",color:K.ring,weight:1,opacity:0,fillColor:"#888",fillOpacity:0,bubblingMouseEvents:false}).addTo(map);ZW[k].on("click",function(){openSec(k)});
+Object.keys(D.zs||{}).forEach(function(k){var s=D.zs[k];ZW[k]=L.polygon(s.poly,{pane:"zsp",color:K.ring,weight:1,opacity:0,fillColor:"#888",fillOpacity:0,bubblingMouseEvents:false}).addTo(map);ZW[k].on("click",function(){if(window.SECTAP!==false)openSec(k)});
 ZL[k]=L.marker(s.lab,{interactive:false,icon:L.divIcon({className:"sl",iconSize:[0,0],html:""})}).addTo(map)});
 function zsecs(F,h){Object.keys(D.zs||{}).forEach(function(k){var s=D.zs[k],c=null,t=null,on=ZON[s.z]&&!TG&&!CONS;
 if(!on){ZW[k].setStyle({fillOpacity:0,opacity:0});ZL[k].setIcon(L.divIcon({className:"sl",iconSize:[0,0],html:""}));return}
@@ -4400,7 +4400,7 @@ window.__consOpen=function(id){map.closePopup();openBr("cons");CSEL=id};window._
 window.__brShow=function(){};
 window.__brLang=function(){brBtns();if(BRR)BRR()};
 window.__br={risk:vfrRisk,open:openBr};
-var LAY={geocolour:"mtg_fd:rgb_geocolour",ir:"mtg_fd:ir105_hrfi"},fr=[],rad=[],sat=[],ix=0,tm=null,run=true,nr=0,FG=[];
+window.SECTAP=false;var LAY={geocolour:"mtg_fd:rgb_geocolour",ir:"mtg_fd:ir105_hrfi"},fr=[],rad=[],sat=[],ix=0,tm=null,run=true,nr=0,FG=[];
 function legend(){$("lg").innerHTML=[tr2("pioggia debole","light rain"),tr2("pioggia/neve","rain/snow"),tr2("rovesci","showers"),tr2("temporale","thunderstorm")].map(function(t,i){return '<span class="lgd" style="background:'+SC[i]+';color:'+(i===3?"#fff":"#111")+'">'+t+'</span>'}).join(" ")}legend();
 function arrow(g,lat,lon,m,v){var d=Math.min(v/2,26)*1852,a=m*Math.PI/180,la=lat+d*Math.cos(a)/111320,lo=lon+d*Math.sin(a)/(111320*Math.cos(lat*Math.PI/180));
 g.push(L.polyline([[lat,lon],[la,lo]],{color:K.ar,weight:2.2,interactive:false,className:"flow"}));
@@ -4423,11 +4423,16 @@ for(var q0=0;q0<N*N;q0++){if(seen[q0]||!(f[q0]>=.15))continue;var st=[q0],m=0,sj
 while(st.length){var q=st.pop(),j=Math.floor(q/N),i=q%N,w=f[q];m+=w;sj+=w*j;si+=w*i;n++;for(var dj=-1;dj<=1;dj++)for(var di=-1;di<=1;di++){var jj=j+dj,ii=i+di,qq=jj*N+ii;if(jj>=0&&jj<N&&ii>=0&&ii<N&&!seen[qq]&&f[qq]>=.15){seen[qq]=1;st.push(qq)}}}
 if(n<2)continue;var cj=sj/m,ci=si/m;out.push({cj:cj,ci:ci,la:C[0]+(cj/(N-1)*2-1)*SP/60,lo:C[1]+(ci/(N-1)*2-1)*SP/(60*cs),m:m,n:n})}
 return out}
-function prArrows(g,h){var N=D.cl.n,A=prBlobs(D.cl.pr[h],N),W=D.cl.wd&&D.cl.wd[h];if(!W)return;var k=0;
+function prArrows(g,h){var N=D.cl.n,A=prBlobs(D.cl.pr[h],N),W=D.cl.wd&&D.cl.wd[h],CL=D.cl.c[h]||[],cs=Math.cos(C[0]*Math.PI/180),zm=Math.pow(2,8-map.getZoom()),dmin=.28*Math.max(.5,Math.min(1.6,zm)),used=[],k=0;if(!W)return;
+function pip(P,y,x){var ins=false;for(var i=0,j=P.length-1;i<P.length;j=i++){var yi=P[i][0],xi=P[i][1],yj=P[j][0],xj=P[j][1];if((yi>y)!==(yj>y)&&x<(xj-xi)*(y-yi)/(yj-yi)+xi)ins=!ins}return ins}
 A.sort(function(a,b){return b.m-a.m});
-A.forEach(function(a){if(k>=10)return;var q=Math.round(a.cj)*N+Math.round(a.ci),u=W[2*q],v=W[2*q+1],sp=Math.hypot(u||0,v||0);if(sp<4)return;arrow(g,a.la,a.lo,(Math.atan2(u,v)*180/Math.PI+360)%360,Math.round(sp));k++})}
-function mkC(h){var g=mkCl(D.cl.c[h]||[]);if(D.cl.pr&&D.cl.pr[h]&&D.cl.n){g.addLayer(rasterOv(D.cl.pr[h],D.cl.n,C[0],C[1]));var ag=[];try{prArrows(ag,h)}catch(e){}ag.forEach(function(l){g.addLayer(l)})}return g}
-function mkCl(list){var g=[],kept=[];list=list.slice().sort(function(a,b){return (b.k-a.k)||((b.L||0)*(b.W||0)-(a.L||0)*(a.W||0))});
+A.forEach(function(a){if(k>=8)return;var q=Math.round(a.cj)*N+Math.round(a.ci),u=W[2*q],v=W[2*q+1],sp=Math.hypot(u||0,v||0);if(sp<4)return;
+if(used.some(function(p){return Math.hypot(p[0]-a.la,(p[1]-a.lo)*cs)<dmin}))return;used.push([a.la,a.lo]);
+arrow(g,a.la,a.lo,(Math.atan2(u,v)*180/Math.PI+360)%360,Math.round(sp));k++;
+var c=null,bd=1e9;CL.forEach(function(q2){if(q2.p&&pip(q2.p,a.la,a.lo)){c=q2;bd=-1}else if(bd>=0){var d=Math.hypot(q2.c[0]-a.la,(q2.c[1]-a.lo)*cs)*60;if(d<bd&&d<30){bd=d;c=q2}}});
+if(c)g.push(L.marker([a.la,a.lo],{interactive:false,zIndexOffset:500,icon:L.divIcon({className:"cl",iconSize:[0,0],html:'<div class="clb k'+c.k+'"><b>'+c.x+'</b><span>'+Math.round(sp)+" kt</span></div>"})}))})}
+function mkC(h){var g=mkCl(D.cl.c[h]||[],!!(D.cl.pr&&D.cl.pr[h]&&D.cl.n&&D.cl.wd&&D.cl.wd[h]),h);if(D.cl.pr&&D.cl.pr[h]&&D.cl.n){g.addLayer(rasterOv(D.cl.pr[h],D.cl.n,C[0],C[1]));var ag=[];try{prArrows(ag,h)}catch(e){}ag.forEach(function(l){g.addLayer(l)})}return g}
+function mkCl(list,noL,hh){var g=[],kept=[];if(noL)return L.layerGroup(g);list=list.slice().sort(function(a,b){return (b.k-a.k)||((b.L||0)*(b.W||0)-(a.L||0)*(a.W||0))});
 list.forEach(function(c){var col=SC[c.k],show=false;
 if(c.lb){var dm=0.22*Math.max(.5,Math.min(1.6,(map.getMaxZoom?1:1)*Math.pow(2,8-map.getZoom())));show=kept.length<3&&kept.every(function(q){return Math.hypot(q[0]-c.c[0],(q[1]-c.c[1])*.75)>dm});if(show)kept.push(c.c)}
 
@@ -4477,7 +4482,7 @@ window.addEventListener("resize",function(){try{rvUpd(ix)}catch(_){}})})();
 function show(i){ix=i;if(!fr.length)return;try{rvUpd(i)}catch(e){}try{cplSync()}catch(e){}var T=fr[i],F=i>=nr,h=i-nr;$("sl").value=i;
 var TRF=!!(F&&D.tr&&D.tr.cols&&h>=FT.length);$("tl").textContent=tx((TRF?"TENDENZA · +"+D.tr.cols[h-FT.length].lead+"h · ":F?"PREVISIONE · entro le ":"")+new Date(T*1000).toISOString().substr(11,5)+"Z");$("tl").className=TRF?"tr3":F?"fc":"";
 rad.forEach(function(l,k){l.setOpacity(!F&&k==i&&$("cr").checked?.7:0)});
-FG.forEach(function(g,k){if(F&&k==h&&!APM)g.addTo(map);else map.removeLayer(g)});AFG.forEach(function(g,k){if(F&&k==h)g.addTo(map);else map.removeLayer(g)});
+FG.forEach(function(g,k){if(F&&k==h&&!APM)g.addTo(map);else if(map.hasLayer(g)){setTimeout(function(){if(!(ix>=nr&&ix-nr===k&&!APM))map.removeLayer(g)},420)}});AFG.forEach(function(g,k){if(F&&k==h)g.addTo(map);else map.removeLayer(g)});
 var k=$("cs").value,ts=D.s[k]||[],b=-1;ts.forEach(function(t,j){if(Date.parse(t)/1000<=T+300)b=j});if(b<0)b=0;
 sat.forEach(function(l,j){l.setOpacity(!F&&j==b?.6:0)});(APM?asecs:secs)(F,h);mlab(F,TRF);tinfo(TRF,h);swllUpd(T);try{windSet(F,h)}catch(e){}try{isbSet()}catch(e){}try{sgSet()}catch(e){}}
 /* vento tipo Windy: particelle animate dal modello (10 m); locale 100 NM oppure tutta Italia (con i punti) */
@@ -6747,7 +6752,7 @@ def render(points, metars, now, missing=(), sat=None, grid=None, apdata=None, da
 <title>Briefing meteo LIRU</title><link rel="icon" type="image/png" href="favicon.png"><link rel="apple-touch-icon" href="icon-180.png"><link rel="manifest" href="manifest.webmanifest"><meta name="apple-mobile-web-app-title" content="Meteo LIRU"><meta name="application-name" content="Meteo LIRU"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="theme-color" content="#b00d26"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet"><style>{CSS}</style></head><body data-wx="{wx}">
 {GUARD_JS}{OMC_JS}{LANG_JS}{THEME_JS}
 {gate_html()}{tour_html()}
-<header class="appbar"><div class="ttl"><span class="sweep"></span><div><h1>Briefing meteo LIRU</h1><div class="mut sub">100 NM · {MODEL} · {now:%H:%M}Z · v11.48</div><div class="mut sub" id="eph-top"></div><div class="sub hnote">⚠ {T4("Solo indicativo · decide l'istruttore","Indicative only · instructor decides","Indicatif · décide l'instructeur","Indicativo · decide el instructor")}</div></div></div>
+<header class="appbar"><div class="ttl"><span class="sweep"></span><div><h1>Briefing meteo LIRU</h1><div class="mut sub">100 NM · {MODEL} · {now:%H:%M}Z · v11.49</div><div class="mut sub" id="eph-top"></div><div class="sub hnote">⚠ {T4("Solo indicativo · decide l'istruttore","Indicative only · instructor decides","Indicatif · décide l'instructeur","Indicativo · decide el instructor")}</div></div></div>
 <div class="rt">{age_js}<button id="rf" class="rf" aria-label="Aggiorna / Refresh" title="Aggiorna / Refresh">⟳</button><button id="thm" class="rf" type="button" aria-label="Schermo / Screen" title="Schermo / Screen">◐</button><div class="lang"><button data-l="it">IT</button><button data-l="en">EN</button><button data-l="fr">FR</button><button data-l="es">ES</button></div></div></header>
 {banner_html(points, now)}
 <main>
