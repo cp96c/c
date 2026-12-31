@@ -2382,7 +2382,7 @@ body{font-size:16px;max-width:780px}h1{font-size:23px;margin:2px 0}h2{font-size:
 .rvt{position:relative;flex:1;height:52px;min-width:0;border-radius:0 14px 14px 0;touch-action:none;cursor:grab}
 .rvt{overflow:visible}.rvc{position:absolute;inset:0;overflow:hidden;border-radius:0 14px 14px 0}.rvs{position:absolute;left:0;top:0;bottom:0;transition:transform .22s ease-out;will-change:transform}.rvs.dr{transition:none}
 .rvr{position:absolute;top:0;bottom:0;display:flex;align-items:flex-start;padding-top:5px;box-sizing:border-box;color:#fff;font:600 14px system-ui,sans-serif;white-space:nowrap;padding-left:10px}
-.rvr.p{background:#4b4b4e}.rvr.f{background:#363638}.rvr.t{background:#2b2750}
+.rvr.p{background:#4b4b4e}.rvr.f{background:#363638}.rvr.n{background:#24483a}.rvr.t{background:#2b2750}
 .rvx{position:absolute;bottom:0;width:1px;height:10px;background:rgba(255,255,255,.35)}.rvx.h{height:18px;background:rgba(255,255,255,.6)}
 .rvl{position:absolute;bottom:20px;transform:translateX(-50%);font:600 11px system-ui,sans-serif;color:rgba(255,255,255,.75)}
 .rvk{left:50%}.leaflet-rad-pane .leaflet-layer,.leaflet-rad-pane .leaflet-tile-container{transition:opacity .7s ease-in-out}.leaflet-rad-pane .leaflet-image-layer{animation:radfi .5s ease-out}@keyframes radfi{from{opacity:0}}
@@ -4423,15 +4423,40 @@ for(var q0=0;q0<N*N;q0++){if(seen[q0]||!(f[q0]>=.15))continue;var st=[q0],m=0,sj
 while(st.length){var q=st.pop(),j=Math.floor(q/N),i=q%N,w=f[q];m+=w;sj+=w*j;si+=w*i;n++;for(var dj=-1;dj<=1;dj++)for(var di=-1;di<=1;di++){var jj=j+dj,ii=i+di,qq=jj*N+ii;if(jj>=0&&jj<N&&ii>=0&&ii<N&&!seen[qq]&&f[qq]>=.15){seen[qq]=1;st.push(qq)}}}
 if(n<2)continue;var cj=sj/m,ci=si/m;out.push({cj:cj,ci:ci,la:C[0]+(cj/(N-1)*2-1)*SP/60,lo:C[1]+(ci/(N-1)*2-1)*SP/(60*cs),m:m,n:n})}
 return out}
-function prArrows(g,h){var N=D.cl.n,A=prBlobs(D.cl.pr[h],N),W=D.cl.wd&&D.cl.wd[h],CL=D.cl.c[h]||[],cs=Math.cos(C[0]*Math.PI/180),zm=Math.pow(2,8-map.getZoom()),dmin=.28*Math.max(.5,Math.min(1.6,zm)),used=[],k=0;if(!W)return;
+function prArrows(g,h){var ng=ncGet(h),N=ng?ng.G:D.cl.n,A=prBlobs(ng?ng.f:D.cl.pr[h],N),W=ng?[]:(D.cl.wd&&D.cl.wd[h]),CL=D.cl.c[h]||[],cs=Math.cos(C[0]*Math.PI/180),zm=Math.pow(2,8-map.getZoom()),dmin=.28*Math.max(.5,Math.min(1.6,zm)),used=[],k=0;if(!W)return;
 function pip(P,y,x){var ins=false;for(var i=0,j=P.length-1;i<P.length;j=i++){var yi=P[i][0],xi=P[i][1],yj=P[j][0],xj=P[j][1];if((yi>y)!==(yj>y)&&x<(xj-xi)*(y-yi)/(yj-yi)+xi)ins=!ins}return ins}
 A.sort(function(a,b){return b.m-a.m});
-A.forEach(function(a){if(k>=8)return;var q=Math.round(a.cj)*N+Math.round(a.ci),u=W[2*q],v=W[2*q+1],sp=Math.hypot(u||0,v||0);if(sp<4)return;
+A.forEach(function(a){if(k>=8)return;var q=Math.round(a.cj)*N+Math.round(a.ci),u=ng?NC.u:W[2*q],v=ng?NC.vv:W[2*q+1],sp=Math.hypot(u||0,v||0);if(sp<4)return;
 if(used.some(function(p){return Math.hypot(p[0]-a.la,(p[1]-a.lo)*cs)<dmin}))return;used.push([a.la,a.lo]);
 arrow(g,a.la,a.lo,(Math.atan2(u,v)*180/Math.PI+360)%360,Math.round(sp));k++;
 var c=null,bd=1e9;CL.forEach(function(q2){if(q2.p&&pip(q2.p,a.la,a.lo)){c=q2;bd=-1}else if(bd>=0){var d=Math.hypot(q2.c[0]-a.la,(q2.c[1]-a.lo)*cs)*60;if(d<bd&&d<30){bd=d;c=q2}}});
 if(c)g.push(L.marker([a.la,a.lo],{interactive:false,zIndexOffset:500,icon:L.divIcon({className:"cl",iconSize:[0,0],html:'<div class="clb k'+c.k+'"><b>'+c.x+'</b><span>'+Math.round(sp)+" kt</span></div>"})}))})}
-function mkC(h){var g=mkCl(D.cl.c[h]||[],!!(D.cl.pr&&D.cl.pr[h]&&D.cl.n&&D.cl.wd&&D.cl.wd[h]),h);if(D.cl.pr&&D.cl.pr[h]&&D.cl.n){g.addLayer(rasterOv(D.cl.pr[h],D.cl.n,C[0],C[1]));var ag=[];try{prArrows(ag,h)}catch(e){}ag.forEach(function(l){g.addLayer(l)})}return g}
+var NC=window.__NC={ok:0,G:64,C:{}};
+function ncLoad(k,cb){var G=NC.G,SP=(D.cl&&D.cl.sp)||100,cs=Math.cos(C[0]*Math.PI/180),Z=7,n=Math.pow(2,Z)*256,tmpl=rad[k]&&rad[k]._url;if(!tmpl){cb(null);return}
+var wx=function(lo){return (lo+180)/360*n},wy=function(la){var r=la*Math.PI/180;return (1-Math.log(Math.tan(r)+1/Math.cos(r))/Math.PI)/2*n};
+var x0=Math.floor(wx(C[1]-SP/(60*cs))/256),x1=Math.floor(wx(C[1]+SP/(60*cs))/256),y0=Math.floor(wy(C[0]+SP/60)/256),y1=Math.floor(wy(C[0]-SP/60)/256),W=(x1-x0+1)*256,H=(y1-y0+1)*256,cv=document.createElement("canvas");cv.width=W;cv.height=H;var cx=cv.getContext("2d",{willReadFrequently:true}),tot=(x1-x0+1)*(y1-y0+1),dn=0,bad=0;
+function fin(){if(++dn<tot)return;if(bad){cb(null);return}var d;try{d=cx.getImageData(0,0,W,H).data}catch(e){cb(null);return}var f=new Float32Array(G*G);
+for(var j=0;j<G;j++)for(var i=0;i<G;i++){var la=C[0]+(j/(G-1)*2-1)*SP/60,lo=C[1]+(i/(G-1)*2-1)*SP/(60*cs),px=wx(lo)-x0*256,py=wy(la)-y0*256,sm=0,c=0;
+for(var a=-1;a<=1;a++)for(var b=-1;b<=1;b++){var X=Math.round(px+a*3),Y=Math.round(py+b*3);if(X<0||Y<0||X>=W||Y>=H)continue;var q=(Y*W+X)*4;c++;if(d[q+3]>0){var v=window.__ubDbz(d[q],d[q+1],d[q+2]);if(v>=14)sm+=Math.pow(Math.pow(10,v/10)/200,.625)}}
+f[j*G+i]=c?sm/c:0}cb(f)}
+for(var X=x0;X<=x1;X++)for(var Y=y0;Y<=y1;Y++)(function(X,Y){var im=new Image();im.crossOrigin="anonymous";im.onload=function(){cx.drawImage(im,(X-x0)*256,(Y-y0)*256);fin()};im.onerror=function(){bad++;fin()};im.src=tmpl.replace("{z}",Z).replace("{x}",X).replace("{y}",Y).replace("{s}","")})(X,Y)}
+window.__ncM=ncMotion;function ncMotion(A,B,dtm){var G=NC.G,S=8,M=[],best=1e18,bx=0,by=0,g=function(f,j,i){return (j<0||i<0||j>=G||i>=G)?-1:Math.sqrt(f[j*G+i])};
+for(var sy=-S;sy<=S;sy++){M.push([]);for(var sx=-S;sx<=S;sx++){var e=0,c=0;for(var j=0;j<G;j+=1)for(var i=0;i<G;i+=1){var b=g(B,j,i),a=g(A,j-sy,i-sx);if(a<0)continue;if(b<.05&&a<.05)continue;e+=(b-a)*(b-a);c++}
+var v=c>40?e/c+.0004*(sx*sx+sy*sy):1e9;M[sy+S].push(v);if(v<best){best=v;bx=sx;by=sy}}}
+if(best>=1e9)return null;var rf=function(m,z,p){var d=m-2*z+p;return d>1e-12?(m-p)/(2*d):0},fx=0,fy=0,r=M[by+S];if(bx>-S&&bx<S)fx=rf(r[bx+S-1],r[bx+S],r[bx+S+1]);if(by>-S&&by<S)fy=rf(M[by+S-1][bx+S],r[bx+S],M[by+S+1][bx+S]);
+return {x:(bx+Math.max(-.5,Math.min(.5,fx)))/dtm,y:(by+Math.max(-.5,Math.min(.5,fy)))/dtm}}
+function ncRun(){if(NC.ok||nr<5||NC.busy)return;NC.busy=1;var kB=nr-1,kA=nr-4;ncLoad(kB,function(B){if(!B){NC.busy=0;NC.err=1;return}ncLoad(kA,function(A){if(!A){NC.busy=0;NC.err=1;return}
+var dtm=(fr[kB]-fr[kA])/60,mv=dtm>0?ncMotion(A,B,dtm):null;if(!mv){NC.busy=0;NC.err=1;return}var SP=(D.cl&&D.cl.sp)||100,cn=2*SP/(NC.G-1);NC.B=B;NC.v=mv;NC.cn=cn;NC.t0=fr[kB];NC.ok=1;NC.busy=0;NC.C={};
+var ukt=mv.x*cn*60,vkt=mv.y*cn*60;NC.u=ukt;NC.vv=vkt;NC.kt=Math.round(Math.hypot(ukt,vkt));RVN=-1;
+FG.forEach(function(g,h){if(ncDt(h)<120&&D.cl&&D.cl.c[h]){var on=map.hasLayer(g);if(on)map.removeLayer(g);FG[h]=mkC(h);if(on)FG[h].addTo(map)}});try{show(ix)}catch(e){}})})}
+function ncDt(h){var t=fr[nr+h];return t==null||!NC.t0?1e9:Math.max(0,(t-NC.t0)/60)}
+function ncGet(h){if(!NC.ok)return null;var dt=ncDt(h);if(dt>=120)return null;if(NC.C[h])return NC.C[h];var G=NC.G,B=NC.B,mx=NC.v.x*dt,my=NC.v.y*dt,w=dt<=60?1:(120-dt)/60,dec=1-.25*dt/120,M=D.cl.pr&&D.cl.pr[h],N=D.cl.n,f=new Float32Array(G*G);
+var smp=function(F,Nn,j,i){var gj=j/(G-1)*(Nn-1),gi=i/(G-1)*(Nn-1),j0=Math.min(Nn-2,Math.floor(gj)),i0=Math.min(Nn-2,Math.floor(gi)),tj=gj-j0,ti=gi-i0;return ((F[j0*Nn+i0]||0)*(1-ti)+(F[j0*Nn+i0+1]||0)*ti)*(1-tj)+((F[(j0+1)*Nn+i0]||0)*(1-ti)+(F[(j0+1)*Nn+i0+1]||0)*ti)*tj};
+for(var j=0;j<G;j++)for(var i=0;i<G;i++){var sj=j-my,si=i-mx,mod=M?smp(M,N,j,i):0,val;
+if(sj<0||si<0||sj>G-1||si>G-1){val=mod}else{var j0=Math.min(G-2,Math.floor(sj)),i0=Math.min(G-2,Math.floor(si)),tj=sj-j0,ti=si-i0,r=(B[j0*G+i0]*(1-ti)+B[j0*G+i0+1]*ti)*(1-tj)+(B[(j0+1)*G+i0]*(1-ti)+B[(j0+1)*G+i0+1]*ti)*tj;r*=dec;val=w*r+(1-w)*mod}
+f[j*G+i]=val}
+return NC.C[h]={f:f,G:G,dt:dt}}
+function mkC(h){var g=mkCl(D.cl.c[h]||[],!!(D.cl.pr&&D.cl.pr[h]&&D.cl.n&&D.cl.wd&&D.cl.wd[h]),h);if(D.cl.pr&&D.cl.pr[h]&&D.cl.n){var ng=ncGet(h);g.addLayer(ng?rasterOv(ng.f,ng.G,C[0],C[1]):rasterOv(D.cl.pr[h],D.cl.n,C[0],C[1]));var ag=[];try{prArrows(ag,h)}catch(e){}ag.forEach(function(l){g.addLayer(l)})}return g}
 function mkCl(list,noL,hh){var g=[],kept=[];if(noL)return L.layerGroup(g);list=list.slice().sort(function(a,b){return (b.k-a.k)||((b.L||0)*(b.W||0)-(a.L||0)*(a.W||0))});
 list.forEach(function(c){var col=SC[c.k],show=false;
 if(c.lb){var dm=0.22*Math.max(.5,Math.min(1.6,(map.getMaxZoom?1:1)*Math.pow(2,8-map.getZoom())));show=kept.length<3&&kept.every(function(q){return Math.hypot(q[0]-c.c[0],(q[1]-c.c[1])*.75)>dm});if(show)kept.push(c.c)}
@@ -4457,12 +4482,12 @@ addSt(" · Previsione: "+FT.length+" ore"+(D.cl?" (griglia)":" (solo punti)")+(D
 function mkSat(){sat.forEach(function(l){map.removeLayer(l)});sat=[];var k=$("cs").value;if(!k)return;
 (D.s[k]||[]).forEach(function(t){sat.push(L.tileLayer.wms("https://view.eumetsat.int/geoserver/wms",{layers:LAY[k],format:"image/png",version:"1.3.0",time:t,pane:"sat",opacity:0}).addTo(map))});show(ix)}
 var RVX=[],RVN=-1,RVD=0,RVP=0;
-function rvBuild(){var S=$("rvs");if(!S||!fr.length)return;var now=fr[Math.max(0,nr-1)],x=0,h="",rg=[],ty=function(i){return i<nr?"p":(i-nr<FT.length?"f":"t")},wd=function(t){return t==="p"?26:t==="f"?72:34};RVX=[];
+function rvBuild(){var S=$("rvs");if(!S||!fr.length)return;var now=fr[Math.max(0,nr-1)],x=0,h="",rg=[],ty=function(i){return i<nr?"p":(i-nr<FT.length?(NC.ok&&ncDt(i-nr)<120?"n":"f"):"t")},wd=function(t){return t==="p"?26:(t==="f"||t==="n")?72:34};RVX=[];
 for(var i=0;i<fr.length;i++){var t=ty(i),w=wd(t);RVX.push(x+w/2);var tm2=new Date(fr[i]*1000),mm=tm2.getUTCMinutes();
 h+='<i class="rvx'+(t!=="p"||mm<10?" h":"")+'" style="left:'+(x+w/2)+'px"></i>';if(t!=="p"||mm<10)h+='<span class="rvl" style="left:'+(x+w/2)+'px">'+(t==="p"?pad2(tm2.getUTCHours())+":"+pad2(mm):pad2(tm2.getUTCHours()))+'</span>';
 if(!rg.length||rg[rg.length-1].t!==t)rg.push({t:t,a:x,b:x+w});else rg[rg.length-1].b=x+w;x+=w}
 var hp=Math.max(1,Math.round((now-fr[0])/3600)),hf=Math.max(1,Math.round(((fr[nr+FT.length-1]||fr[fr.length-1])-now)/3600));
-var lab={p:hp===1?tr2("1 ora fa","1 h ago"):hp+tr2(" ore fa"," h ago"),f:tr2("Prossime ","Next ")+hf+"h",t:tr2("Tendenza","Trend")};
+var lab={n:tr2("Radar estrapolato","Radar nowcast"),p:hp===1?tr2("1 ora fa","1 h ago"):hp+tr2(" ore fa"," h ago"),f:tr2("Prossime ","Next ")+hf+"h",t:tr2("Tendenza","Trend")};
 rg.forEach(function(r){h='<span class="rvr '+r.t+'" style="left:'+r.a+'px;width:'+(r.b-r.a)+'px">'+lab[r.t]+'</span>'+h});
 S.innerHTML=h;S.style.width=x+"px";RVN=fr.length}
 function pad2(n){return (n<10?"0":"")+n}
@@ -4791,7 +4816,7 @@ RWG=L.layerGroup().addTo(RWM);circuit(340,1,"#ffd54f",0,"RWY 34 · LH",RWG,RM);c
 fetch("https://api.rainviewer.com/public/weather-maps.json").then(function(r){return r.json()}).then(function(j){var pa=(j.radar&&j.radar.past)||[],p=pa[pa.length-1];if(!p||!RWM)return;L.tileLayer((j.host||"https://tilecache.rainviewer.com")+p.path+"/256/{z}/{x}/{y}/2/1_1.png",{opacity:.75,maxNativeZoom:7,maxZoom:18}).addTo(RWM)}).catch(function(){})}
 setInterval(function(){if(!RWM)rwMiniInit();else{try{cmSync()}catch(e){}try{m3Auto();m3Upd()}catch(e){}var w=document.getElementById("t-office");if(w&&w.classList.contains("on"))RWM.invalidateSize()}},1200);
 function step(){if(!run)return;show((ix+1)%fr.length);tm=setTimeout(step,ix==fr.length-1?2500:({1:1500,2:900,3:450})[$("cv").value])}
-function go(){nr=fr.length;addF();$("sl").max=Math.max(fr.length-1,0);ix=Math.max(nr-1,0);mkSat();run=false;$("pl").textContent="▶";show(ix)}
+function go(){nr=fr.length;addF();$("sl").max=Math.max(fr.length-1,0);ix=Math.max(nr-1,0);mkSat();run=false;$("pl").textContent="▶";show(ix);setTimeout(function(){try{ncRun()}catch(e){}},600)}
 /* striscia oraria: rischio VFR dell'aeroporto in vista, ora per ora */
 var MSK="",MSB=0;
 function stripRun(){var ap=($("ap")&&$("ap").value)||"",a=null,nm="LIRU";if(ap==="IT")return;if(ap&&D.ap&&D.ap[ap]){a=D.ap[ap];nm=ap}else a={lat:C[0],lon:C[1]};
@@ -6752,7 +6777,7 @@ def render(points, metars, now, missing=(), sat=None, grid=None, apdata=None, da
 <title>Briefing meteo LIRU</title><link rel="icon" type="image/png" href="favicon.png"><link rel="apple-touch-icon" href="icon-180.png"><link rel="manifest" href="manifest.webmanifest"><meta name="apple-mobile-web-app-title" content="Meteo LIRU"><meta name="application-name" content="Meteo LIRU"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="theme-color" content="#b00d26"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet"><style>{CSS}</style></head><body data-wx="{wx}">
 {GUARD_JS}{OMC_JS}{LANG_JS}{THEME_JS}
 {gate_html()}{tour_html()}
-<header class="appbar"><div class="ttl"><span class="sweep"></span><div><h1>Briefing meteo LIRU</h1><div class="mut sub">100 NM · {MODEL} · {now:%H:%M}Z · v11.49</div><div class="mut sub" id="eph-top"></div><div class="sub hnote">⚠ {T4("Solo indicativo · decide l'istruttore","Indicative only · instructor decides","Indicatif · décide l'instructeur","Indicativo · decide el instructor")}</div></div></div>
+<header class="appbar"><div class="ttl"><span class="sweep"></span><div><h1>Briefing meteo LIRU</h1><div class="mut sub">100 NM · {MODEL} · {now:%H:%M}Z · v11.50</div><div class="mut sub" id="eph-top"></div><div class="sub hnote">⚠ {T4("Solo indicativo · decide l'istruttore","Indicative only · instructor decides","Indicatif · décide l'instructeur","Indicativo · decide el instructor")}</div></div></div>
 <div class="rt">{age_js}<button id="rf" class="rf" aria-label="Aggiorna / Refresh" title="Aggiorna / Refresh">⟳</button><button id="thm" class="rf" type="button" aria-label="Schermo / Screen" title="Schermo / Screen">◐</button><div class="lang"><button data-l="it">IT</button><button data-l="en">EN</button><button data-l="fr">FR</button><button data-l="es">ES</button></div></div></header>
 {banner_html(points, now)}
 <main>
