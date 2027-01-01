@@ -1,6 +1,20 @@
 # Traduzioni FR / ES. Chiave: testo inglese esatto -> (francese, spagnolo).
 # Se una voce manca, la pagina mostra l'inglese. Per aggiungere una frase basta aggiungere una riga.
 TR = {
+'Training': ('Training', 'Training'),
+'All': ('Tous', 'Todos'),
+'CS · Cirrostratus': ('CS · Cirrostratus', 'CS · Cirroestratos'),
+'CI · Cirrus': ('CI · Cirrus', 'CI · Cirros'),
+'AS · Altostratus': ('AS · Altostratus', 'AS · Altoestratos'),
+'AC · Altocumulus': ('AC · Altocumulus', 'AC · Altocúmulos'),
+'NS · Nimbostratus': ('NS · Nimbostratus', 'NS · Nimboestratos'),
+'ST · Stratus': ('ST · Stratus', 'ST · Estratos'),
+'SC · Stratocumulus': ('SC · Stratocumulus', 'SC · Estratocúmulos'),
+'CU · Cumulus': ('CU · Cumulus', 'CU · Cúmulos'),
+'CB · Cumulonimbus': ('CB · Cumulonimbus', 'CB · Cumulonimbos'),
+'cloud base ': ('base des nuages ', 'base de nubes '),
+'Cloud base ~': ('Base des nuages ~', 'Base de nubes ~'),
+'Heights in ft above ground (AGL) · simulated sky: model estimate': ('Hauteurs en ft au-dessus du sol (AGL) · ciel simulé : estimation du modèle', 'Alturas en ft sobre el suelo (AGL) · cielo simulado: estimación del modelo'),
 'FICTITIOUS METAR/TAF (no official data)': ('METAR/TAF FICTIFS (pas de donnée officielle)', 'METAR/TAF FICTICIOS (sin dato oficial)'),
 'FICTITIOUS METAR/TAF (no official data): for demonstration only': ('METAR/TAF FICTIFS (pas de donnée officielle) : démonstration uniquement', 'METAR/TAF FICTICIOS (sin dato oficial): solo demostración'),
 'Coloured slabs = sectors at 25 NM (chosen hour); ribbons = circuits; ★ runway in use': ('Dalles colorées = secteurs à 25 NM (heure choisie) ; rubans = circuits ; ★ piste en service', 'Losas de color = sectores a 25 NM (hora elegida); cintas = circuitos; ★ pista en uso'),
