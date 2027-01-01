@@ -1,6 +1,14 @@
 # Traduzioni FR / ES. Chiave: testo inglese esatto -> (francese, spagnolo).
 # Se una voce manca, la pagina mostra l'inglese. Per aggiungere una frase basta aggiungere una riga.
 TR = {
+'no official METAR received': ('aucun METAR officiel reçu', 'ningún METAR oficial recibido'),
+'Open Weather office': ('Ouvrir le Bureau météo', 'Abrir Oficina meteorológica'),
+'View here': ('Vue ici', 'Vista aquí'),
+'Computing sectors…': ('Calcul des secteurs…', 'Calculando sectores…'),
+'Sectors not available: ': ('Secteurs non disponibles : ', 'Sectores no disponibles: '),
+'Runway in use: calm/variable wind or no METAR': ('Piste en service : vent calme/variable ou METAR absent', 'Pista en uso: viento calmo/variable o METAR ausente'),
+'Runways not available': ('Pistes non disponibles', 'Pistas no disponibles'),
+'Data not available': ('Données non disponibles', 'Datos no disponibles'),
 'Radar/forecast intensity (mm/h) and typical code': ('Intensité radar/prévision (mm/h) et code typique', 'Intensidad radar/previsión (mm/h) y código típico'),
 'Radar + genesis': ('Radar + genèse', 'Radar + génesis'),
 'Radar nowcast': ('Radar extrapolé', 'Radar extrapolado'),
