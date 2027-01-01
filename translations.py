@@ -1,6 +1,7 @@
 # Traduzioni FR / ES. Chiave: testo inglese esatto -> (francese, spagnolo).
 # Se una voce manca, la pagina mostra l'inglese. Per aggiungere una frase basta aggiungere una riga.
 TR = {
+'Full data, VFR risk and TAF: Briefing tab.': ('Données complètes, risque VFR et TAF : onglet Briefing.', 'Datos completos, riesgo VFR y TAF: pestaña Briefing.'),
 'Sector ': ('Secteur ', 'Sector '),
 'Show only this sector': ('Afficher seulement ce secteur', 'Mostrar solo este sector'),
 'Training': ('Training', 'Training'),
