@@ -1,6 +1,12 @@
 # Traduzioni FR / ES. Chiave: testo inglese esatto -> (francese, spagnolo).
 # Se una voce manca, la pagina mostra l'inglese. Per aggiungere una frase basta aggiungere una riga.
 TR = {
+'FICTITIOUS METAR/TAF (no official data)': ('METAR/TAF FICTIFS (pas de donnée officielle)', 'METAR/TAF FICTICIOS (sin dato oficial)'),
+'FICTITIOUS METAR/TAF (no official data): for demonstration only': ('METAR/TAF FICTIFS (pas de donnée officielle) : démonstration uniquement', 'METAR/TAF FICTICIOS (sin dato oficial): solo demostración'),
+'Coloured slabs = sectors at 25 NM (chosen hour); ribbons = circuits; ★ runway in use': ('Dalles colorées = secteurs à 25 NM (heure choisie) ; rubans = circuits ; ★ piste en service', 'Losas de color = sectores a 25 NM (hora elegida); cintas = circuitos; ★ pista en uso'),
+'Low cloud ~': ('Nuages bas ~', 'Nubes bajas ~'),
+'No low cloud': ('Pas de nuages bas', 'Sin nubes bajas'),
+'Simulated sky: model estimate': ('Ciel simulé : estimation du modèle', 'Cielo simulado: estimación del modelo'),
 'no official METAR received': ('aucun METAR officiel reçu', 'ningún METAR oficial recibido'),
 'Open Weather office': ('Ouvrir le Bureau météo', 'Abrir Oficina meteorológica'),
 'View here': ('Vue ici', 'Vista aquí'),
