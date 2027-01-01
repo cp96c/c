@@ -4571,9 +4571,9 @@ var tgt=(F&&!APM)?((SUB&&h<FT.length-1&&D.cl&&D.cl.c[h])?subG(h,SUB):FG[h]):null
 var k=$("cs").value,ts=D.s[k]||[],b=-1;ts.forEach(function(t,j){if(Date.parse(t)/1000<=T+300)b=j});if(b<0)b=0;
 sat.forEach(function(l,j){l.setOpacity(!F&&j==b?.6:0)});(APM?asecs:secs)(F,h);mlab(F,TRF);tinfo(TRF,h);swllUpd(T);try{windSet(F,h)}catch(e){}try{isbSet()}catch(e){}try{sgSet()}catch(e){}try{gfSet()}catch(e){}}
 /* vento tipo Windy: particelle animate dal modello (10 m); locale 100 NM oppure tutta Italia (con i punti) */
-var WN={on:false,it:false,cv:null,cx:null,raf:0,P:[],dom:{}};
+var WN={on:false,it:true,cv:null,cx:null,raf:0,P:[],dom:{}};
 function wnMk(c,la,lo,n){return {c:c,la:la,lo:lo,n:n,D:null,u:null,v:null,t:0,busy:0,err:"",k:-1}}
-WN.dom.loc=wnMk(C,1.7,2.3,9);WN.dom.it=wnMk([41.9,12.6],5.9,6.4,11);
+WN.dom.loc=wnMk(C,1.7,2.3,9);WN.dom.it=wnMk([41.9,12.6],5.9,6.4,15);
 function WD(){return WN.it?WN.dom.it:WN.dom.loc}
 function wnPts(d){var P=[];for(var i=0;i<d.n;i++)for(var j=0;j<d.n;j++)P.push([+(d.c[0]+d.la*(1-2*i/(d.n-1))).toFixed(3),+(d.c[1]-d.lo+2*d.lo*j/(d.n-1)).toFixed(3)]);return P}
 function wnFetch(d){if(d.busy)return;d.busy=1;var P=wnPts(d),ch=[],i;for(i=0;i<P.length;i+=40)ch.push(P.slice(i,i+40));
@@ -4668,7 +4668,7 @@ function gfSet(){var cb=$("cgf");if(!cb)return;var k=(cb.checked?1:0)+":"+(D.gf&
 if($("cgf"))$("cgf").onchange=function(){GFK="";gfDraw()};
 if($("cgf")&&!(D.gf&&D.gf.p)){$("cgf").disabled=true;$("cgf").parentNode.style.opacity=.45}
 function windSet(F,h){if(!WN.on)return;var d=WD();if(d.D&&Date.now()-d.t>1500000)wnFetch(d);if(d.D&&wnKey(d)!==d.k)wnField(d)}
-function wnDomSync(){var it=!!((($("ccp")&&$("ccp").checked)||($("cnp")&&$("cnp").checked))&&!(ZON.tg||ZON.co||ZON.nv));if(it===WN.it)return;WN.it=it;if(!WN.on)return;if(WN.cx)WN.cx.clearRect(0,0,WN.cv.width,WN.cv.height);var d=WD();if(!d.D)wnFetch(d);else wnField(d);wnLegend();WN.P.forEach(wnSeed)}
+function wnDomSync(){var it=true;if(it===WN.it)return;WN.it=it;if(!WN.on)return;if(WN.cx)WN.cx.clearRect(0,0,WN.cv.width,WN.cv.height);var d=WD();if(!d.D)wnFetch(d);else wnField(d);wnLegend();WN.P.forEach(wnSeed)}
 function wnSync(){var on=!!($("cwd")&&$("cwd").checked);WN.on=on;if(on){wnInit();WN.cv.style.display="";var d=WD();if(!d.D)wnFetch(d);else wnField(d);wnLegend();if(!WN.raf)WN.raf=requestAnimationFrame(wnTick)}else{WNM.clearLayers();if(WN.cv){WN.cv.style.display="none";WN.cx&&WN.cx.clearRect(0,0,WN.cv.width,WN.cv.height)}clearTimeout(WN.raf);WN.raf=0;wnLegend()}}
 if($("cwd"))$("cwd").onchange=wnSync;if($("cwd")&&$("cwd").checked)setTimeout(wnSync,600);
 /* mini mappa nella scheda Briefing: satellite + radar + circuiti, con la pista in uso illuminata */
@@ -4978,7 +4978,7 @@ rq(D.br.best||"icon_eu").catch(function(){return rq("icon_eu")}).then(function(d
 for(var g=0;g<n;g+=6){var m=Math.min(6,n-g);o+='<div class="cb-grid">';for(var i=0;i<m;i++)o+='<span class="cb-t">'+h.time[st+g+i].slice(11,16)+'Z</span>';o+='</div><div class="cb-grid">';for(var i=0;i<m;i++){var x=row[g+i];o+='<span class="cb-c c'+x.l+'" title="'+esc(tr2(x.w[0],x.w[1]))+'">'+(x.l?esc(tr2(x.s[0],x.s[1])):"OK")+'</span>'}o+='</div>'}
 box.innerHTML=o}).catch(function(){if(my===AWS)box.textContent=tr2("Dati non disponibili","Data not available")})}
 document.addEventListener("click",function(e){var t=e.target&&e.target.closest?e.target.closest(".aw-modes button,#aw-back"):null;if(!t)return;if(t.id==="aw-back"){if(window.__openTab)window.__openTab("map");return}AWMODE=t.dataset.m;document.querySelectorAll(".aw-modes button").forEach(function(x){x.classList.toggle("on",x===t)});awDraw()});
-/* ===== v11.69: metar fittizi, 3D e cielo simulato per aeroporto ===== */
+/* ===== v11.70: metar fittizi, 3D e cielo simulato per aeroporto ===== */
 var AWH=null,AWHK="",AW3=null,AW3K=[],AW3Z="c",SKYB=null;
 function awFake(c){var R=awRw(c)[0],d=new Date(),p2=function(n){return ("0"+n).slice(-2)},wd=R?R[2]:270,w=("00"+(Math.round(wd/10)*10%360||360)).slice(-3),dd=p2(d.getUTCDate()),hh=p2(d.getUTCHours()),e=new Date(d.getTime()+86400000);
 return {m:c+" "+dd+hh+"20Z "+w+"07KT CAVOK 22/12 Q1016 NOSIG",t:"TAF "+c+" "+dd+hh+"00Z "+dd+p2(d.getUTCHours())+"/"+p2(e.getUTCDate())+p2(e.getUTCHours())+" "+w+"07KT CAVOK BECMG "+p2(e.getUTCDate())+"00/"+p2(e.getUTCDate())+"02 VRB03KT"}}
@@ -5081,7 +5081,7 @@ function awSkyRedraw(){if(AWMODE==="sky")awSky()}
 function skyDrag(){var dn=null,cvs=document.getElementById("aw-sky");if(!cvs)return;cvs.addEventListener("pointerdown",function(e){dn=e.clientX;try{cvs.setPointerCapture(e.pointerId)}catch(x){}});cvs.addEventListener("pointermove",function(e){if(dn==null)return;var k=cvs.clientWidth/100;SKYB=((SKYB||0)-(e.clientX-dn)/k+360)%360;dn=e.clientX;if(!cvs.__r){cvs.__r=1;requestAnimationFrame(function(){cvs.__r=0;awSky()})}});cvs.addEventListener("pointerup",function(){dn=null});cvs.addEventListener("pointercancel",function(){dn=null})}if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",skyDrag);else skyDrag();
 document.addEventListener("click",function(e){var t=e.target&&e.target.closest?e.target.closest("#aw-z button,#aw-skyc button,#aw-rb"):null;if(!t)return;if(t.id==="aw-rb"){AWRON=!AWRON;awRadApply();return}if(t.dataset.z){AW3Z=t.dataset.z;aw3Apply();return}var s=t.dataset.s;if(s==="l")SKYB=((SKYB||0)-45+360)%360;else if(s==="r")SKYB=((SKYB||0)+45)%360;else if(s==="rw")SKYB=awHdg(AWC);else if(s==="sun"){var a=D.ap[AWC]||{lat:C[0],lon:C[1]},hr=awHour();SKYB=awSun(a.lat,a.lon,new Date((hr?hr.t:new Date().toISOString().slice(0,13)+":00")+":00Z")).az}awSky()});
 (function(){var IB=L.latLngBounds([35.3,6.0],[47.8,19.5]);function lim(){try{var el=map.getContainer();if(!el.offsetWidth)return;var z=map.getBoundsZoom(IB,true);if(Math.abs((map.getMinZoom()||0)-z)>.01)map.setMinZoom(z);if(!map.options.maxBounds){map.setMaxBounds(IB.pad(.15));map.options.maxBoundsViscosity=.8}}catch(e){}}setInterval(lim,1500);setTimeout(lim,300)})();
-/* ===== v11.69: cielo simulato nel Briefing, colori vento stile Windy ===== */
+/* ===== v11.70: cielo simulato nel Briefing, colori vento stile Windy ===== */
 var CMSKY=false,CMSK="";
 function cmSkyHr(){var t=TSEL||new Date().toISOString().slice(0,13)+":00",j=AWD?AWD.t.indexOf(t):-1;AWJ=j<0?0:j}
 function cmSkyLoad(){AWC="LIRU";AWMODE="sky";if(D.sec){var k0=Object.keys(D.sec)[0],sc={};Object.keys(D.sec).forEach(function(k){sc[k]=D.sec[k].c});AWD={t:D.sec[k0].t,sec:sc}}
@@ -7078,7 +7078,7 @@ def render(points, metars, now, missing=(), sat=None, grid=None, apdata=None, da
 <title>Briefing meteo LIRU</title><link rel="icon" type="image/png" href="favicon.png"><link rel="apple-touch-icon" href="icon-180.png"><link rel="manifest" href="manifest.webmanifest"><meta name="apple-mobile-web-app-title" content="Meteo LIRU"><meta name="application-name" content="Meteo LIRU"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="theme-color" content="#b00d26"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet"><style>{CSS}</style></head><body data-wx="{wx}">
 {GUARD_JS}{OMC_JS}{LANG_JS}{THEME_JS}
 {gate_html()}{tour_html()}
-<header class="appbar"><div class="ttl"><span class="sweep"></span><div><h1>Briefing meteo LIRU</h1><div class="mut sub">100 NM · {MODEL} · {now:%H:%M}Z · v11.69</div><div class="mut sub" id="eph-top"></div><div class="sub hnote">⚠ {T4("Solo indicativo · decide l'istruttore","Indicative only · instructor decides","Indicatif · décide l'instructeur","Indicativo · decide el instructor")}</div></div></div>
+<header class="appbar"><div class="ttl"><span class="sweep"></span><div><h1>Briefing meteo LIRU</h1><div class="mut sub">100 NM · {MODEL} · {now:%H:%M}Z · v11.70</div><div class="mut sub" id="eph-top"></div><div class="sub hnote">⚠ {T4("Solo indicativo · decide l'istruttore","Indicative only · instructor decides","Indicatif · décide l'instructeur","Indicativo · decide el instructor")}</div></div></div>
 <div class="rt">{age_js}<button id="rf" class="rf" aria-label="Aggiorna / Refresh" title="Aggiorna / Refresh">⟳</button><button id="thm" class="rf" type="button" aria-label="Schermo / Screen" title="Schermo / Screen">◐</button><div class="lang"><button data-l="it">IT</button><button data-l="en">EN</button><button data-l="fr">FR</button><button data-l="es">ES</button></div></div></header>
 {banner_html(points, now)}
 <main>
