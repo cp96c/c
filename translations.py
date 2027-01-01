@@ -1,6 +1,8 @@
 # Traduzioni FR / ES. Chiave: testo inglese esatto -> (francese, spagnolo).
 # Se una voce manca, la pagina mostra l'inglese. Per aggiungere una frase basta aggiungere una riga.
 TR = {
+'Sector ': ('Secteur ', 'Sector '),
+'Show only this sector': ('Afficher seulement ce secteur', 'Mostrar solo este sector'),
 'Training': ('Training', 'Training'),
 'All': ('Tous', 'Todos'),
 'CS · Cirrostratus': ('CS · Cirrostratus', 'CS · Cirroestratos'),
