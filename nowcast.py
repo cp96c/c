@@ -4982,7 +4982,7 @@ rq(D.br.best||"icon_eu").catch(function(){return rq("icon_eu")}).then(function(d
 for(var g=0;g<n;g+=6){var m=Math.min(6,n-g);o+='<div class="cb-grid">';for(var i=0;i<m;i++)o+='<span class="cb-t">'+h.time[st+g+i].slice(11,16)+'Z</span>';o+='</div><div class="cb-grid">';for(var i=0;i<m;i++){var x=row[g+i];o+='<span class="cb-c c'+x.l+'" title="'+esc(tr2(x.w[0],x.w[1]))+'">'+(x.l?esc(tr2(x.s[0],x.s[1])):"OK")+'</span>'}o+='</div>'}
 box.innerHTML=o}).catch(function(){if(my===AWS)box.textContent=tr2("Dati non disponibili","Data not available")})}
 document.addEventListener("click",function(e){var t=e.target&&e.target.closest?e.target.closest(".aw-modes button,#aw-back"):null;if(!t)return;if(t.id==="aw-back"){if(window.__openTab)window.__openTab("map");return}AWMODE=t.dataset.m;document.querySelectorAll(".aw-modes button").forEach(function(x){x.classList.toggle("on",x===t)});awDraw()});
-/* ===== v11.94: metar fittizi, 3D e cielo simulato per aeroporto ===== */
+/* ===== v0.1.0: metar fittizi, 3D e cielo simulato per aeroporto ===== */
 var AWH=null,AWHK="",AW3=null,AW3K=[],AW3Z="c",SKYB=null;
 function awFake(c){var R=awRw(c)[0],d=new Date(),p2=function(n){return ("0"+n).slice(-2)},wd=R?R[2]:270,w=("00"+(Math.round(wd/10)*10%360||360)).slice(-3),dd=p2(d.getUTCDate()),hh=p2(d.getUTCHours()),e=new Date(d.getTime()+86400000);
 return {m:c+" "+dd+hh+"20Z "+w+"07KT CAVOK 22/12 Q1016 NOSIG",t:"TAF "+c+" "+dd+hh+"00Z "+dd+p2(d.getUTCHours())+"/"+p2(e.getUTCDate())+p2(e.getUTCHours())+" "+w+"07KT CAVOK BECMG "+p2(e.getUTCDate())+"00/"+p2(e.getUTCDate())+"02 VRB03KT"}}
@@ -5102,7 +5102,7 @@ function awSkyRedraw(){if(AWMODE==="sky")awSky()}
 function skyDrag(){var dn=null,cvs=document.getElementById("aw-sky");if(!cvs)return;[cvs,document.getElementById("aw2-sky")].forEach(function(cvs){if(!cvs)return;cvs.addEventListener("pointerdown",function(e){dn=e.clientX;try{cvs.setPointerCapture(e.pointerId)}catch(x){}});cvs.addEventListener("pointermove",function(e){if(dn==null)return;var k=cvs.clientWidth/100;if(FLYON&&FLY&&!AWTAB)FLYO=(((FLYO-(e.clientX-dn)/k)%360)+360)%360;else SKYB=((SKYB||0)-(e.clientX-dn)/k+360)%360;dn=e.clientX;if(!cvs.__r){cvs.__r=1;requestAnimationFrame(function(){cvs.__r=0;awSky()})}});cvs.addEventListener("pointerup",function(){dn=null});cvs.addEventListener("pointercancel",function(){dn=null})})}if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",skyDrag);else skyDrag();
 document.addEventListener("click",function(e){var t=e.target&&e.target.closest?e.target.closest("#aw-z button,#aw-skyc button,#aw2-skyc button,#aw-rb"):null;if(!t)return;if(t.id==="aw-rb"){AWRON=!AWRON;awRadApply();return}if(t.dataset.z){AW3Z=t.dataset.z;aw3Apply();return}var s=t.dataset.s;if(!AWTAB&&FLYON&&FLY&&(s==="l"||s==="r"||s==="rw"||s==="sun")){if(s==="l")FLYO=(FLYO-45+360)%360;else if(s==="r")FLYO=(FLYO+45)%360;else if(s==="rw")FLYO=0;else{var hr2=awHour(),sn=awSun(FLY.wla,FLY.wlo,new Date((hr2?hr2.t:new Date().toISOString().slice(0,13)+":00")+":00Z"));FLYO=((sn.az-(FLYH||0))%360+360)%360}return}if(s==="l")SKYB=((SKYB||0)-45+360)%360;else if(s==="r")SKYB=((SKYB||0)+45)%360;else if(s==="rw")SKYB=AWOB?awBrg(AWOB):awHdg(AWC);else if(s==="sun"){var a=D.ap[AWC]||{lat:C[0],lon:C[1]},hr=awHour();SKYB=awSun(a.lat,a.lon,new Date((hr?hr.t:new Date().toISOString().slice(0,13)+":00")+":00Z")).az}awSky()});
 (function(){var IB=L.latLngBounds([35.3,6.0],[47.8,19.5]);function lim(){try{var el=map.getContainer();if(!el.offsetWidth)return;var z=map.getBoundsZoom(IB,true);if(Math.abs((map.getMinZoom()||0)-z)>.01)map.setMinZoom(z);if(!map.options.maxBounds){map.setMaxBounds(IB.pad(.15));map.options.maxBoundsViscosity=.8}}catch(e){}}setInterval(lim,1500);setTimeout(lim,300)})();
-/* ===== v11.94: cielo simulato nel Briefing, colori vento stile Windy ===== */
+/* ===== v0.1.0: cielo simulato nel Briefing, colori vento stile Windy ===== */
 var CMSKY=false,CMSK="",AWTAB=false;function SI(n){return (AWTAB?"aw2-":"aw-")+n}
 function cmSkyHr(){var t=TSEL||new Date().toISOString().slice(0,13)+":00",j=AWD?AWD.t.indexOf(t):-1;AWJ=j<0?0:j}
 function cmObs(){if(BRK==="cons"&&CSEL&&CSEL!=="ALL"){var q=(D.cpt||[]).filter(function(x){return x.id===CSEL})[0];if(q){var nm=String(q.n||"").toLowerCase(),al=(nm.indexOf("colleverde")>=0||nm.indexOf("giustiniana")>=0)?1500:3000;return {lat:q.lat,lon:q.lon,alt:al,name:q.n,key:"P"+q.id}}}return null}
@@ -5112,15 +5112,15 @@ function rq(m){return fetch("https://api.open-meteo.com/v1/forecast?latitude="+a
 rq(D.br.best||"icon_eu").catch(function(){return rq("icon_eu")}).then(function(d){AWH=d.hourly;AWHK=key;CMSK="";if(CMSKY)awSky()}).catch(function(){})}
 document.addEventListener("click",function(e){var b=e.target&&e.target.closest?e.target.closest("#cm-sky"):null;if(!b)return;var w=document.querySelector("#cm-card .cm-wrap");if(!w)return;CMSKY=!CMSKY;w.classList.toggle("skym",CMSKY);b.classList.toggle("on",CMSKY);if(CMSKY){SKYB=null;cmSkyLoad()}else{AWMODE="sec";AWOB=null}});
 setInterval(function(){if(!CMSKY||FLYON)return;var w=document.getElementById("t-office");if(!w||!w.classList.contains("on"))return;var ob=cmObs(),ok=ob?ob.key:"LIRU";if((AWOB?AWOB.key:"LIRU")!==ok){SKYB=null;AWH=null;cmSkyLoad();return}var k=TSEL+"|"+(AWH?1:0)+"|"+w.clientWidth;if(k!==CMSK){CMSK=k;cmSkyHr();awSky()}},800);
-/* ===== v11.94: tocco sulla mappa = vento nel punto (entro 100 NM da LIRU) ===== */
+/* ===== v0.1.0: tocco sulla mappa = vento nel punto (entro 100 NM da LIRU) ===== */
 map.on("click",function(e){if(APM||BRK||NSEL||window.WINDTAP===false)return;var tg0=e.originalEvent&&e.originalEvent.target;var ia=tg0&&tg0.closest?tg0.closest(".leaflet-interactive,.leaflet-marker-icon,.leaflet-tooltip,.leaflet-popup"):null;if(ia&&!(ia.closest&&ia.closest(".leaflet-isb-pane")))return;var cw=$("cwd");if(!cw||!cw.checked)return;var ll=e.latlng,dn=nmD(C[0],C[1],ll.lat,ll.lng);if(dn>100)return;var sp=wnSample(ll.lat,ll.lng);if(!sp)return;
 var kt=Math.hypot(sp[0],sp[1])*1.944,dr=(Math.atan2(-sp[0],-sp[1])*180/Math.PI+360)%360,br=(Math.atan2(Math.sin((ll.lng-C[1])*Math.PI/180)*Math.cos(ll.lat*Math.PI/180),Math.cos(C[0]*Math.PI/180)*Math.sin(ll.lat*Math.PI/180)-Math.sin(C[0]*Math.PI/180)*Math.cos(ll.lat*Math.PI/180)*Math.cos((ll.lng-C[1])*Math.PI/180))*180/Math.PI+360)%360,cp=["N","NE","E","SE","S","SW","W","NW"][Math.round(br/45)%8],tt=new Date((fr.length?fr[ix]+SUB*60:Date.now()/1000)*1000).toISOString().substr(11,5)+"Z";
 var h='<div class="awpu"><b>'+(WN.lv==="10m"?tr2("Vento a 10 m","Wind at 10 m"):tr2("Vento a ","Wind at ")+WLV.filter(function(x){return x[0]===WN.lv})[0][1])+' · '+tt+'</b><div style="font-size:22px;font-weight:800;margin:4px 0"><span style="display:inline-block;transform:rotate('+Math.round(dr+90)+'deg)">&#10148;</span> '+String(Math.round(dr)).padStart(3,"0")+'&deg; / '+Math.round(kt)+' kt</div><div class="s">'+Math.round(dn)+' NM '+cp+' '+tr2("da LIRU","from LIRU")+' &middot; '+tr2("stima del modello, indicativa","model estimate, indicative")+'</div></div>';
 L.popup({maxWidth:260,minWidth:200,className:"awpop"}).setLatLng(ll).setContent(h).openOn(map)});
-/* ===== v11.94: Bollettino LIRU spostato nel Briefing (Tessere meteo) ===== */
+/* ===== v0.1.0: Bollettino LIRU spostato nel Briefing (Tessere meteo) ===== */
 (function(){function mv(){var b=document.querySelector('#t-bul .osec[data-s="b"]'),r=document.querySelector("#trn-cols .trn-r");if(b&&r&&b.firstChild){while(b.firstChild)r.appendChild(b.firstChild)}}
 if(document.readyState==="complete")mv();else window.addEventListener("load",mv);setTimeout(mv,1500);setTimeout(mv,4000)})();
-/* ===== v11.94: Cielo in volo, prima persona (circuito / consolidation / navigation) ===== */
+/* ===== v0.1.0: Cielo in volo, prima persona (circuito / consolidation / navigation) ===== */
 var FLY=null,FLYON=true,FLYP=false,FLYK="",FLYO=0,FLYH=null,FLYT=0,FLYL=0;
 function flyAlt(q){var nm=String(q.n||"").toLowerCase();return (nm.indexOf("colleverde")>=0||nm.indexOf("giustiniana")>=0)?1500:3000}
 function flyAt(fl,d){var P=fl.path,cu=fl.cum,i=1;while(i<P.length-1&&cu[i]<d)i++;var a=P[i-1],b=P[i],sl=cu[i]-cu[i-1]||1,f=Math.max(0,Math.min(1,(d-cu[i-1])/sl));return [a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f,(a[2]||0)+((b[2]||0)-(a[2]||0))*f]}
@@ -6962,7 +6962,7 @@ CSS += r"""
 """
 
 CSS += r"""
-/* ===== v11.94: Radar a tutto schermo stile Windy ===== */
+/* ===== v0.1.0: Radar a tutto schermo stile Windy ===== */
 #mnb{display:none}
 .appbar{padding-top:calc(10px + env(safe-area-inset-top))}
 body:has(#t-map.on)::before{content:"";position:fixed;top:0;left:0;right:0;height:calc(env(safe-area-inset-top) + 8px);background:linear-gradient(rgba(0,0,0,.55),transparent);z-index:300;pointer-events:none}
@@ -7002,7 +7002,7 @@ body:has(#t-map.on) .tabbar button.on{color:#2a0507}
 """
 
 CSS += r"""
-/* ===== v11.94: stile unico dei riquadrini ===== */
+/* ===== v0.1.0: stile unico dei riquadrini ===== */
 :root .ct-c.c0,:root .cb-c.c0,:root .tile.c0,:root #of-tiles .tile.c0,:root .tr.c0,:root .ct-c.c1,:root .cb-c.c1,:root .tile.c1,:root #of-tiles .tile.c1,:root .tr.c1,:root .ct-c.c2,:root .cb-c.c2,:root .tile.c2,:root #of-tiles .tile.c2,:root .tr.c2,:root .ct-c.c3,:root .cb-c.c3,:root .tile.c3,:root #of-tiles .tile.c3,:root .tr.c3,:root .ct-c.cn,:root .cb-c.cn,:root .tile.cn,:root #of-tiles .tile.cn,:root .tr.cn{border:0!important;border-radius:13px!important;box-shadow:inset 0 -3px 0 rgba(0,0,0,.14)!important;color:#14201a!important;font-family:Inter,sans-serif;transition:transform .12s,box-shadow .12s}
 :root .ct-c.c0,:root .cb-c.c0,:root .tile.c0,:root #of-tiles .tile.c0,:root .tr.c0{background:linear-gradient(#54d08e,#35b572)!important}
 :root .ct-c.c1,:root .cb-c.c1,:root .tile.c1,:root #of-tiles .tile.c1,:root .tr.c1{background:linear-gradient(#f7d862,#eec23c)!important}
@@ -7015,7 +7015,7 @@ CSS += r"""
 """
 
 CSS += r"""
-/* ===== v11.94: micro-movimento radar, carte pressione ===== */
+/* ===== v0.1.0: micro-movimento radar, carte pressione ===== */
 @keyframes radDrift{0%{transform:translate(-2px,1px)}25%{transform:translate(1px,-2px)}50%{transform:translate(2px,1px)}75%{transform:translate(-1px,2px)}100%{transform:translate(-2px,1px)}}
 .leaflet-rad-pane{animation:radDrift 11s ease-in-out infinite}
 body.noanim .leaflet-rad-pane{animation:none}
@@ -7219,7 +7219,7 @@ def render(points, metars, now, missing=(), sat=None, grid=None, apdata=None, da
 <title>Briefing meteo LIRU</title><link rel="icon" type="image/png" href="favicon.png"><link rel="apple-touch-icon" href="icon-180.png"><link rel="manifest" href="manifest.webmanifest"><meta name="apple-mobile-web-app-title" content="Meteo LIRU"><meta name="application-name" content="Meteo LIRU"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="mobile-web-app-capable" content="yes"><meta name="theme-color" content="#b00d26"><style>{FONT_CSS}</style><style>{CSS}</style></head><body data-wx="{wx}">
 {GUARD_JS}{OMC_JS}{LANG_JS}{THEME_JS}
 {gate_html()}{tour_html()}
-<header class="appbar"><div class="ttl"><span class="sweep"></span><div><h1>Briefing meteo LIRU</h1><div class="mut sub">100 NM · {MODEL} · {now:%H:%M}Z · v11.94</div><div class="mut sub" id="eph-top"></div><div class="sub hnote">⚠ {T4("Solo indicativo · decide l'istruttore","Indicative only · instructor decides","Indicatif · décide l'instructeur","Indicativo · decide el instructor")}</div></div></div>
+<header class="appbar"><div class="ttl"><span class="sweep"></span><div><h1>Briefing meteo LIRU</h1><div class="mut sub">100 NM · {MODEL} · {now:%H:%M}Z · v0.1.0 alpha</div><div class="mut sub" id="eph-top"></div><div class="sub hnote">⚠ {T4("Solo indicativo · decide l'istruttore","Indicative only · instructor decides","Indicatif · décide l'instructeur","Indicativo · decide el instructor")}</div></div></div>
 <div class="rt">{age_js}<button id="rf" class="rf" aria-label="Aggiorna / Refresh" title="Aggiorna / Refresh">⟳</button><button id="thm" class="rf" type="button" aria-label="Schermo / Screen" title="Schermo / Screen">◐</button><div class="lang"><button data-l="it">IT</button><button data-l="en">EN</button><button data-l="fr">FR</button><button data-l="es">ES</button></div></div></header><button type="button" id="mnb" aria-label="Menu" title="Menu">☰</button>
 {banner_html(points, now)}
 <main>
