@@ -1,6 +1,9 @@
 # Traduzioni FR / ES. Chiave: testo inglese esatto -> (francese, spagnolo).
 # Se una voce manca, la pagina mostra l'inglese. Per aggiungere una frase basta aggiungere una riga.
 TR = {
+'Possible': ('Possible', 'Posible'),
+'Limited': ('Limité', 'Limitado'),
+'Times in Z · tap an hour to choose it': ('Heures en Z · touchez une heure pour la choisir', 'Horas en Z · toque una hora para elegirla'),
 'Full data, VFR risk and TAF: Briefing tab.': ('Données complètes, risque VFR et TAF : onglet Briefing.', 'Datos completos, riesgo VFR y TAF: pestaña Briefing.'),
 'Sector ': ('Secteur ', 'Sector '),
 'Show only this sector': ('Afficher seulement ce secteur', 'Mostrar solo este sector'),
